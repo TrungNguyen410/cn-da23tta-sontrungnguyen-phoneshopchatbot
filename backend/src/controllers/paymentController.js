@@ -8,7 +8,8 @@ const getConfig = (_req, res) => {
 
 const sepayWebhook = asyncHandler(async (req, res) => {
   const result = await paymentService.processSepayWebhook(req.body, req.get('Authorization'));
-  res.status(200).json({ success: true, ...result });
+  // SePay only needs HTTP 200 with success: true; the result goes in the usual envelope.
+  successResponse(res, result, result.matched ? 'SePay transfer processed' : 'SePay transfer ignored');
 });
 
 const reconcileManualPayment = asyncHandler(async (req, res) => {

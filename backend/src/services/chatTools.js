@@ -5,6 +5,7 @@ const knowledgeArticleRepository = require('../repositories/knowledgeArticleRepo
 const productRepository = require('../repositories/productRepository');
 const settingRepository = require('../repositories/settingRepository');
 const voucherRepository = require('../repositories/voucherRepository');
+const { DAY_MS, vietnamDayStart } = require('../utils/vietnamTime');
 const { consumeRateLimit } = require('../repositories/rateLimitRepository');
 const orderService = require('./orderService');
 const voucherService = require('./voucherService');
@@ -377,13 +378,14 @@ const handlers = {
         return { valid: false, message: error.message };
       }
     }
-    const now = new Date();
+    // Same Vietnam-calendar-day window that checkout uses (voucherRepository.reserve).
+    const dayStart = vietnamDayStart(new Date());
     const vouchers = await voucherRepository.findAll(
       {
         active: true,
         assignedUserId: null,
-        startDate: { $lte: now },
-        endDate: { $gte: new Date(now.getTime() - 86400000) },
+        startDate: { $lt: new Date(dayStart.getTime() + DAY_MS) },
+        endDate: { $gte: dayStart },
       },
       { sort: { createdAt: -1 }, limit: 10 },
     );

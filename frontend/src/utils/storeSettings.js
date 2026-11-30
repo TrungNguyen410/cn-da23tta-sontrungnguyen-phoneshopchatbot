@@ -11,6 +11,12 @@ export const DEFAULT_STORE_SETTINGS = {
   instagram: 'https://instagram.com/phoneshopai',
   youtube: 'https://youtube.com/@phoneshopai',
   zaloUrl: '',
+  // Free shipping inside this radius around the store's ward; flat fee outside it.
+  storeProvince: 'TP. Hồ Chí Minh',
+  storeWard: 'Phường Sài Gòn',
+  freeShippingRadiusKm: 5,
+  provinceShippingFee: 40000,
+  freeShippingThreshold: 10000000,
 };
 
 export const STORE_SETTINGS_EVENT = 'store-settings-updated';

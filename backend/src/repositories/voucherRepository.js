@@ -1,5 +1,6 @@
 const BaseRepository = require('./baseRepository');
 const Voucher = require('../models/Voucher');
+const { DAY_MS, vietnamDayStart } = require('../utils/vietnamTime');
 
 class VoucherRepository extends BaseRepository {
   constructor() {
@@ -19,15 +20,16 @@ class VoucherRepository extends BaseRepository {
   }
 
   async reserve(code, subtotal, now = new Date(), session, userId = null) {
-    const dayStart = new Date(now);
-    dayStart.setHours(0, 0, 0, 0);
+    // Valid when today (Vietnam calendar) lies between the start day and the end day, inclusive.
+    const dayStart = vietnamDayStart(now);
+    const nextDayStart = new Date(dayStart.getTime() + DAY_MS);
     const voucher = await Voucher.findOneAndUpdate(
       {
         code: code.trim().toUpperCase(),
         isDeleted: false,
         active: true,
         minOrder: { $lte: Number(subtotal) },
-        startDate: { $lte: now },
+        startDate: { $lt: nextDayStart },
         endDate: { $gte: dayStart },
         // Public vouchers have no owner; a gift voucher is reserved only by its owner.
         assignedUserId: { $in: userId ? [null, userId] : [null] },

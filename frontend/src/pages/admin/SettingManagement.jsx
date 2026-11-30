@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
-import { FiGlobe, FiMail, FiMapPin, FiPhone, FiSave, FiSettings } from 'react-icons/fi';
+import { FiGlobe, FiMail, FiMapPin, FiPhone, FiSave, FiSettings, FiTruck } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import { settingsApi } from '../../api/settingsApi';
 import { getStoreSettings, saveStoreSettings } from '../../utils/storeSettings';
 import { isValidEmail, validateRequired } from '../../utils/validators';
 import AdminImageUpload from '../../components/admin/AdminImageUpload';
+import { useWards } from '../../hooks/useWards';
+import { SHIPPING_PROVINCES } from '../../utils/shipping';
+import { matchWard } from '../../utils/wards';
+
+const SHIPPING_NUMBER_FIELDS = [
+  ['freeShippingRadiusKm', 'Bán kính miễn phí'],
+  ['provinceShippingFee', 'Phí giao ngoài bán kính'],
+  ['freeShippingThreshold', 'Ngưỡng miễn phí'],
+];
 
 export default function SettingManagement() {
   const [form, setForm] = useState(getStoreSettings);
@@ -25,7 +34,8 @@ export default function SettingManagement() {
     return () => { active = false; };
   }, []);
 
-  const update = (key, value) => setForm({ ...form, [key]: value });
+  const { wards } = useWards(form.storeProvince);
+  const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const save = async (event) => {
     event.preventDefault();
     if (saving) return;
@@ -40,9 +50,16 @@ export default function SettingManagement() {
       address: form.address,
     });
     if (form.email && !isValidEmail(form.email)) errors.email = 'Email không đúng định dạng';
+    for (const [key, label] of SHIPPING_NUMBER_FIELDS) {
+      const value = Number(form[key]);
+      if (String(form[key]).trim() === '' || !Number.isFinite(value) || value < 0) errors[key] = `${label} phải là số không âm`;
+    }
     if (Object.keys(errors).length) return toast.error(Object.values(errors)[0]);
     const nextSettings = Object.fromEntries(
-      Object.entries(form).map(([key, value]) => [key, typeof value === 'string' ? value.trim() : value]),
+      Object.entries(form).map(([key, value]) => {
+        if (SHIPPING_NUMBER_FIELDS.some(([field]) => field === key)) return [key, Number(value)];
+        return [key, typeof value === 'string' ? value.trim() : value];
+      }),
     );
     setSaving(true);
     try {
@@ -65,6 +82,31 @@ export default function SettingManagement() {
           <label className="form-field"><span><FiMail /> Email</span><input value={form.email} onChange={(event) => update('email', event.target.value)} /></label>
           <label className="form-field full"><span><FiMapPin /> Địa chỉ</span><textarea rows="3" value={form.address} onChange={(event) => update('address', event.target.value)} /></label>
           <AdminImageUpload label="Logo cửa hàng" value={form.logo} onChange={(value) => update('logo', value)} />
+        </div>
+      </section>
+      <section className="admin-card settings-card">
+        <div className="settings-heading"><FiTruck /><div><h2>Vận chuyển</h2><p>Miễn phí giao hàng cho khách ở trong bán kính quanh phường của cửa hàng (đo trên bản đồ OpenStreetMap). Đổi phường thì vùng miễn phí đổi theo.</p></div></div>
+        <div className="form-grid">
+          <label className="form-field"><span>Tỉnh/thành của cửa hàng</span>
+            <select value={form.storeProvince} onChange={(event) => setForm((current) => ({ ...current, storeProvince: event.target.value, storeWard: '' }))}>
+              <option value="">Chọn tỉnh/thành phố</option>
+              {SHIPPING_PROVINCES.map((province) => <option key={province} value={province}>{province}</option>)}
+            </select>
+          </label>
+          <label className="form-field"><span>Phường/xã của cửa hàng (tâm vùng miễn phí)</span>
+            <input
+              list={wards.length ? 'store-ward-options' : undefined}
+              value={form.storeWard}
+              disabled={!form.storeProvince}
+              placeholder="Gõ để tìm, ví dụ: Sài Gòn"
+              onChange={(event) => update('storeWard', event.target.value)}
+              onBlur={() => { const official = matchWard(wards, form.storeWard); if (official) update('storeWard', official); }}
+            />
+            {wards.length > 0 && <datalist id="store-ward-options">{wards.map((ward) => <option key={ward} value={ward} />)}</datalist>}
+          </label>
+          <label className="form-field"><span>Bán kính miễn phí (km)</span><input type="number" min="0" step="0.5" value={form.freeShippingRadiusKm} onChange={(event) => update('freeShippingRadiusKm', event.target.value)} /></label>
+          <label className="form-field"><span>Phí giao ngoài bán kính (đ)</span><input type="number" min="0" step="1000" value={form.provinceShippingFee} onChange={(event) => update('provinceShippingFee', event.target.value)} /></label>
+          <label className="form-field full"><span>Miễn phí cho đơn từ (đ)</span><input type="number" min="0" step="100000" value={form.freeShippingThreshold} onChange={(event) => update('freeShippingThreshold', event.target.value)} /></label>
         </div>
       </section>
       <section className="admin-card settings-card">

@@ -111,4 +111,10 @@ const lookup = [
   query('phone').trim().notEmpty().withMessage('Số điện thoại là bắt buộc'),
 ];
 
-module.exports = { createDirect, update, updateStatus, reconcilePayment, lookup };
+const shippingQuote = [
+  query('province').trim().notEmpty().isLength({ max: 100 }).withMessage('Tỉnh/thành là bắt buộc'),
+  query('ward').optional({ checkFalsy: true }).trim().isLength({ max: 100 }),
+  query('subtotal').optional().isFloat({ min: 0 }).withMessage('Tạm tính phải là số không âm'),
+];
+
+module.exports = { createDirect, update, updateStatus, reconcilePayment, lookup, shippingQuote };

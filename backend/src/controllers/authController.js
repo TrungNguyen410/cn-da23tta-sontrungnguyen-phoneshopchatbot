@@ -23,7 +23,7 @@ const resetPassword = asyncHandler(async (req, res) => {
 });
 
 const login = asyncHandler(async (req, res) => {
-  const session = await authService.login(req.body);
+  const session = await authService.login(req.body, { ip: req.ip });
   successResponse(res, session, 'Login successful');
 });
 

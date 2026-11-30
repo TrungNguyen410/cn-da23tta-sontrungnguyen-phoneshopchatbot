@@ -303,7 +303,7 @@ const run = async () => {
   await Voucher.insertMany([
     { _id: 'voucher-1', code: 'TECH10', type: 'percent', value: 10, minOrder: 5000000, maxDiscount: 1000000, quantity: 100, used: 12, startDate: '2026-01-01', endDate: '2026-12-31', active: true },
     { _id: 'voucher-2', code: 'GIAM200K', type: 'fixed', value: 200000, minOrder: 3000000, maxDiscount: 200000, quantity: 200, used: 28, startDate: '2026-01-01', endDate: '2026-12-31', active: true },
-    { _id: 'voucher-3', code: 'FREESHIP', type: 'shipping', value: 30000, minOrder: 500000, maxDiscount: 30000, quantity: 500, used: 75, startDate: '2026-01-01', endDate: '2026-12-31', active: true },
+    { _id: 'voucher-3', code: 'FREESHIP', type: 'shipping', value: 0, minOrder: 500000, maxDiscount: 0, quantity: 500, used: 75, startDate: '2026-01-01', endDate: '2026-12-31', active: true },
     { _id: 'voucher-4', code: 'EXPIRED50', type: 'percent', value: 50, minOrder: 1000000, maxDiscount: 500000, quantity: 20, used: 4, startDate: '2025-01-01', endDate: '2025-12-31', active: true },
     { _id: 'voucher-5', code: 'USEDUP', type: 'fixed', value: 500000, minOrder: 5000000, maxDiscount: 500000, quantity: 10, used: 10, startDate: '2026-01-01', endDate: '2026-12-31', active: true },
     { _id: 'voucher-6', code: 'OFFLINE', type: 'percent', value: 5, minOrder: 1000000, maxDiscount: 200000, quantity: 50, used: 0, startDate: '2026-01-01', endDate: '2026-12-31', active: false },
@@ -463,6 +463,10 @@ const run = async () => {
     { _id: 'setting-3', key: 'email', value: 'support@phoneshopai.vn', group: 'general', label: 'Support email' },
     { _id: 'setting-4', key: 'address', value: '123 Nguyen Hue, District 1, Ho Chi Minh City', group: 'general', label: 'Store address' },
     { _id: 'setting-5', key: 'freeShippingThreshold', value: 10000000, group: 'checkout', label: 'Free shipping threshold' },
+    { _id: 'setting-9', key: 'storeProvince', value: 'TP. Hồ Chí Minh', group: 'checkout', label: 'Store province' },
+    { _id: 'setting-10', key: 'storeWard', value: 'Phường Sài Gòn', group: 'checkout', label: 'Store ward' },
+    { _id: 'setting-7', key: 'freeShippingRadiusKm', value: 5, group: 'checkout', label: 'Free shipping radius (km)' },
+    { _id: 'setting-8', key: 'provinceShippingFee', value: 40000, group: 'checkout', label: 'Shipping fee outside the radius' },
     { _id: 'setting-6', key: 'maintenanceMode', value: false, group: 'system', label: 'Maintenance mode' },
   ]);
 
@@ -489,8 +493,9 @@ const run = async () => {
       title: 'Giao hàng và phí vận chuyển',
       category: 'shipping',
       keywords: ['giao hàng', 'giao hang', 'ship', 'vận chuyển', 'van chuyen', 'phí ship', 'bao lâu'],
-      content: 'Miễn phí giao hàng cho đơn từ 10.000.000đ. TP. Hồ Chí Minh: 20.000đ, nhận trong 1 ngày. '
-        + 'Hà Nội, Đà Nẵng: 30.000đ, 2 ngày. Tỉnh thành khác: 40.000đ, 3-4 ngày. Khách được kiểm tra hàng trước khi nhận.',
+      content: 'Miễn phí giao hàng cho địa chỉ trong bán kính 5 km quanh cửa hàng, nhận trong 1 ngày. '
+        + 'Ngoài bán kính đó phí giao hàng đồng giá 40.000đ, 3-4 ngày. Đơn từ 10.000.000đ được miễn phí giao hàng. '
+        + 'Mã FREESHIP miễn toàn bộ phí giao hàng. Khách được kiểm tra hàng trước khi nhận.',
     },
     {
       _id: 'kb-payment',

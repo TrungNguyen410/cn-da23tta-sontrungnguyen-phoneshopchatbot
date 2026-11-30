@@ -164,6 +164,16 @@ const env = {
   firebase: {
     projectId: String(process.env.FIREBASE_PROJECT_ID || '').trim(),
   },
+  // Address -> coordinates for the free-shipping radius (OpenStreetMap Nominatim, no API key).
+  // Off in tests so they never call the network; tests inject a fake geocoder instead.
+  geocoding: {
+    enabled: process.env.GEOCODER_ENABLED
+      ? process.env.GEOCODER_ENABLED === 'true'
+      : nodeEnv !== 'test',
+    url: String(process.env.GEOCODER_URL || 'https://nominatim.openstreetmap.org/search').trim(),
+    userAgent: String(process.env.GEOCODER_USER_AGENT || 'PhoneShopAI/1.0').trim(),
+    timeoutMs: Number(process.env.GEOCODER_TIMEOUT_MS || 5000),
+  },
   sms: {
     accountSid: process.env.TWILIO_ACCOUNT_SID || '',
     authToken: process.env.TWILIO_AUTH_TOKEN || '',

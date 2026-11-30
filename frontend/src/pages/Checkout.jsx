@@ -12,7 +12,6 @@ import { useWards } from '../hooks/useWards';
 import { PAYMENT_METHODS } from '../utils/constants';
 import { calculateVoucherDiscount } from '../utils/checkoutPricing';
 import { formatCurrency } from '../utils/formatCurrency';
-import { getShippingQuote } from '../utils/shipping';
 import {
   emptyShippingAddress,
   formatShippingAddress,
@@ -68,15 +67,44 @@ export default function Checkout() {
     return () => { active = false; };
   }, []);
 
-  const shipping = useMemo(
-    () => getShippingQuote({ province: form.province, subtotal: cart.subtotal }),
-    [cart.subtotal, form.province],
-  );
+  // The fee depends on the distance from the store, so the server quotes it for the chosen ward.
+  // A quote only counts while it matches the current address and subtotal.
+  // Quoted only once the ward matches the official list (or the list could not load), so a
+  // half-typed ward does not send a request on every pause.
+  const quoteWard = wardsFailed ? form.ward.trim() : (wardsReady && matchWard(wards, form.ward)) || '';
+  const quoteKey = form.province && quoteWard ? `${form.province}|${quoteWard}|${cart.subtotal}` : '';
+  const [quote, setQuote] = useState({ key: '', fee: 0, eta: '', failed: false });
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
+  useEffect(() => {
+    if (!quoteKey) return undefined;
+    let active = true;
+    const timer = setTimeout(() => {
+      orderApi.getShippingQuote({ province: form.province, ward: quoteWard, subtotal: cart.subtotal })
+        .then((result) => {
+          if (active) setQuote({ ...result, key: quoteKey, failed: false });
+        })
+        .catch(() => {
+          if (active) setQuote({ key: quoteKey, fee: 0, eta: '', failed: true });
+        });
+    }, 400);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [cart.subtotal, form.province, quoteAttempt, quoteKey, quoteWard]);
+  const shippingCalculated = Boolean(quoteKey) && quote.key === quoteKey && !quote.failed;
+  const shippingFailed = Boolean(quoteKey) && quote.key === quoteKey && quote.failed;
+  const shipping = shippingCalculated ? quote : { fee: 0, eta: '' };
+  // FREESHIP is pointless (and would be refused) when the order already ships free.
+  const freeShippingVoucherUnused = cart.voucher?.type === 'shipping' && shippingCalculated && shipping.fee === 0;
   const checkoutDiscount = useMemo(
-    () => calculateVoucherDiscount(cart.voucher, cart.subtotal, shipping.fee),
-    [cart.subtotal, cart.voucher, shipping.fee],
+    () => (freeShippingVoucherUnused ? 0 : calculateVoucherDiscount(cart.voucher, cart.subtotal, shipping.fee)),
+    [cart.subtotal, cart.voucher, freeShippingVoucherUnused, shipping.fee],
   );
   const orderTotal = Math.max(0, cart.subtotal + shipping.fee - checkoutDiscount);
+  let shippingLabel = quoteKey ? 'Đang tính…' : 'Chọn phường/xã để tính';
+  if (shippingFailed) shippingLabel = 'Chưa tính được';
+  if (shippingCalculated) shippingLabel = shipping.fee ? formatCurrency(shipping.fee) : 'Miễn phí';
 
   useEffect(() => {
     if (checkoutTrackedRef.current || !cart.cartItems.length) return;
@@ -152,7 +180,7 @@ export default function Checkout() {
     saveAddress: shouldSaveAddress,
     note: form.note.trim(),
     paymentMethod: form.paymentMethod,
-    voucherCode: cart.voucher?.code || null,
+    voucherCode: freeShippingVoucherUnused ? null : cart.voucher?.code || null,
   });
 
   const createOrder = async () => {
@@ -276,12 +304,21 @@ export default function Checkout() {
             </div>
             <div className="summary-lines">
               <div><span>Tạm tính</span><strong>{formatCurrency(cart.subtotal)}</strong></div>
-              <div><span>Phí vận chuyển</span><strong>{shipping.fee ? formatCurrency(shipping.fee) : 'Miễn phí'}</strong></div>
-              <div><span>Dự kiến giao</span><strong>{shipping.eta}</strong></div>
+              <div><span>Phí vận chuyển</span><strong>{shippingLabel}</strong></div>
+              <div><span>Dự kiến giao</span><strong>{shipping.eta || '—'}</strong></div>
               <div className="discount-line"><span>Giảm giá</span><strong>-{formatCurrency(checkoutDiscount)}</strong></div>
+              {shippingFailed && (
+                <p className="checkout-address-note">
+                  Chưa tính được phí vận chuyển.{' '}
+                  <button type="button" className="btn btn-link p-0 align-baseline" onClick={() => setQuoteAttempt((count) => count + 1)}>Thử lại</button>
+                </p>
+              )}
+              {freeShippingVoucherUnused && (
+                <p className="checkout-address-note">Đơn đã được miễn phí vận chuyển nên mã {cart.voucher.code} sẽ không được dùng (không tốn lượt).</p>
+              )}
             </div>
             <div className="summary-total"><span>Tổng thanh toán</span><strong>{formatCurrency(orderTotal)}</strong></div>
-            <button className="btn btn-primary checkout-button" disabled={submitting}>
+            <button className="btn btn-primary checkout-button" disabled={submitting || (Boolean(quoteKey) && !shippingCalculated)}>
               {submitting ? 'Đang tạo đơn hàng...' : 'Xác nhận đặt hàng'}
             </button>
             <p className="checkout-address-note"><FiMapPin /> Giao đến địa chỉ bạn đã cung cấp</p>

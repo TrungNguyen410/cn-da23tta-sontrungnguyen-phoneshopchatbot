@@ -19,7 +19,8 @@ const orderItemSnapshotSchema = new mongoose.Schema(
 const customerSchema = new mongoose.Schema(
   {
     fullName: { type: String, required: true },
-    email: { type: String, required: true },
+    // Accounts registered by phone or Facebook may have no email, so it is optional (matches the validator).
+    email: { type: String, default: '' },
     phone: { type: String, required: true },
     address: { type: String, required: true },
     province: { type: String, default: '' },
@@ -54,6 +55,8 @@ const orderSchema = new mongoose.Schema(
       default: 'pending',
     },
     paymentReference: { type: String, default: '' },
+    // Bumped inside every payment/cancel transaction so concurrent ones conflict and retry in order.
+    paymentLockVersion: { type: Number, default: 0 },
     paymentAudit: {
       confirmedBy: { type: String, ref: 'User', default: null },
       confirmedAt: { type: Date, default: null },

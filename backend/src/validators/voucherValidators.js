@@ -1,4 +1,17 @@
 const { body } = require('express-validator');
+const { vietnamDayEnd, vietnamDayStart } = require('../utils/vietnamTime');
+
+const percentAtMost100 = body('value').optional().custom((value, { req }) => {
+  if (req.body.type === 'percent' && Number(value) > 100) throw new Error('Giảm theo phần trăm tối đa 100%');
+  return true;
+});
+// Compared as Vietnam calendar days, the same rule voucherService applies.
+const endNotBeforeStart = body('endDate').optional().custom((value, { req }) => {
+  if (req.body.startDate && vietnamDayEnd(value) < vietnamDayStart(req.body.startDate)) {
+    throw new Error('Ngày kết thúc phải từ ngày bắt đầu trở đi');
+  }
+  return true;
+});
 
 const create = [
   body('code').trim().notEmpty().withMessage('Mã giảm giá là bắt buộc'),
@@ -10,6 +23,8 @@ const create = [
   body('startDate').isISO8601().withMessage('Ngày bắt đầu không hợp lệ'),
   body('endDate').isISO8601().withMessage('Ngày kết thúc không hợp lệ'),
   body('active').optional().isBoolean().withMessage('Trạng thái kích hoạt phải là kiểu boolean'),
+  percentAtMost100,
+  endNotBeforeStart,
 ];
 
 const update = [
@@ -22,6 +37,8 @@ const update = [
   body('startDate').optional().isISO8601().withMessage('Ngày bắt đầu không hợp lệ'),
   body('endDate').optional().isISO8601().withMessage('Ngày kết thúc không hợp lệ'),
   body('active').optional().isBoolean().withMessage('Trạng thái kích hoạt phải là kiểu boolean'),
+  percentAtMost100,
+  endNotBeforeStart,
 ];
 
 const check = [

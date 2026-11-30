@@ -2,11 +2,15 @@ const crypto = require('crypto');
 const AppError = require('../utils/AppError');
 const accessoryRepository = require('../repositories/accessoryRepository');
 const orderRepository = require('../repositories/orderRepository');
+const paymentTransactionRepository = require('../repositories/paymentTransactionRepository');
+const paymentService = require('./paymentService');
+const shippingService = require('./shippingService');
 const productRepository = require('../repositories/productRepository');
 const userRepository = require('../repositories/userRepository');
 const voucherService = require('./voucherService');
 const withTransaction = require('../utils/withTransaction');
 const { normalizeVietnamesePhone } = require('../utils/phone');
+const { vietnamDatePart } = require('../utils/vietnamTime');
 const { isCompleteShippingAddress, toShippingAddress } = require('../utils/shippingAddress');
 
 const allowedStatuses = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
@@ -99,21 +103,8 @@ class OrderService {
     }
   }
 
-  shippingQuote(customer = {}, subtotal = 0) {
-    if (subtotal >= 10000000) return { fee: 0, days: 1 };
-    const province = String(customer.province || customer.address || '').toLowerCase();
-    if (province.includes('hồ chí minh') || province.includes('ho chi minh') || province.includes('tp.hcm')) {
-      return { fee: 20000, days: 1 };
-    }
-    if (province.includes('hà nội') || province.includes('ha noi') || province.includes('đà nẵng') || province.includes('da nang')) {
-      return { fee: 30000, days: 2 };
-    }
-    return { fee: 40000, days: 4 };
-  }
-
   async generateOrderNumber(session) {
-    const now = new Date();
-    const datePart = now.toISOString().slice(2, 10).replaceAll('-', '');
+    const datePart = vietnamDatePart(new Date());
     const sequence = await orderRepository.nextSequence(datePart, session);
     return `TP${datePart}${String(sequence).padStart(4, '0')}`;
   }
@@ -177,7 +168,8 @@ class OrderService {
       return Math.round(Math.min((subtotal * voucher.value) / 100, voucher.maxDiscount || Infinity));
     }
     if (voucher.type === 'fixed') return Math.min(voucher.value, subtotal);
-    if (voucher.type === 'shipping') return Math.min(voucher.value, shippingFee);
+    // A shipping voucher with value 0 (FREESHIP) waives the whole fee; a positive value caps the discount.
+    if (voucher.type === 'shipping') return Number(voucher.value) > 0 ? Math.min(voucher.value, shippingFee) : shippingFee;
     return 0;
   }
 
@@ -251,6 +243,17 @@ class OrderService {
       customer,
     );
     await orderRepository.ensureIndexes();
+    // A retry of an order that already exists is answered straight away, before any geocoding.
+    if (idempotencyKey) {
+      const existing = await orderRepository.findByIdempotencyKey(idempotencyKey);
+      if (existing) {
+        this.assertMatchingIntent(existing, requestFingerprint, paymentMethod);
+        return existing;
+      }
+    }
+    // The free-shipping zone may need the geocoding service, so it is resolved outside the transaction.
+    const shippingSettings = await shippingService.settings();
+    const shippingZone = await shippingService.zoneFor(customer, shippingSettings);
     try {
       return await withTransaction(async (session) => {
         if (idempotencyKey) {
@@ -263,16 +266,24 @@ class OrderService {
             return existing;
           }
         }
+        // Checked after the idempotent replay, so retrying an order that already exists still returns it.
+        if (paymentMethod === 'bank' && !paymentService.getConfig().providers.bank.enabled) {
+          throw new AppError('Cửa hàng chưa bật thanh toán chuyển khoản. Vui lòng chọn thanh toán khi nhận hàng.', 422);
+        }
 
         const requestedItems = this.normalizeRequestedItems(payload.items);
         const items = await this.normalizeItems(requestedItems, session);
         if (!items.length) throw new AppError('Đơn hàng phải có ít nhất một sản phẩm', 422);
         const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-        const shipping = this.shippingQuote(customer, subtotal);
+        const shipping = shippingService.feeFor(shippingZone, subtotal, shippingSettings);
         const shippingFee = shipping.fee;
         const voucher = payload.voucherCode
           ? await voucherService.reserve(payload.voucherCode, subtotal, session, user)
           : null;
+        // Throwing aborts the transaction, so the voucher use reserved above is not spent.
+        if (voucher?.type === 'shipping' && shippingFee === 0) {
+          throw new AppError('Đơn hàng đã được miễn phí vận chuyển nên không cần dùng mã miễn phí vận chuyển', 422);
+        }
         const discount = this.calculateDiscount(voucher, subtotal, shippingFee);
         const total = Math.max(0, subtotal + shippingFee - discount);
 
@@ -412,16 +423,32 @@ class OrderService {
       );
     }
     if (status === 'cancelled') return this.cancelOrder(order.id);
-    return orderRepository.update(id, { status });
+    // Bank-transfer orders ship only after the money arrived; COD is paid on delivery.
+    const requiresPayment = ['shipping', 'delivered', 'completed'].includes(status);
+    if (requiresPayment && order.paymentMethod === 'bank' && order.paymentStatus !== 'paid') {
+      throw new AppError('Đơn chuyển khoản chưa được thanh toán nên chưa thể giao hàng', 400);
+    }
+    const updated = await orderRepository.updateState(
+      id,
+      {
+        status: order.status,
+        ...(requiresPayment && order.paymentMethod === 'bank' ? { paymentStatus: 'paid' } : {}),
+      },
+      { status },
+    );
+    if (!updated) throw new AppError('Đơn hàng vừa thay đổi. Vui lòng tải lại và thử lại.', 409);
+    return updated;
   }
 
   async cancelOrderInSession(id, user, session) {
-    const order = await orderRepository.findById(id, { session });
-    if (!order) throw new AppError('Không tìm thấy đơn hàng', 404);
-    if (user && user.role !== 'admin' && order.userId !== user.id) {
+    const found = await orderRepository.findById(id, { session });
+    if (!found) throw new AppError('Không tìm thấy đơn hàng', 404);
+    if (user && user.role !== 'admin' && found.userId !== user.id) {
       throw new AppError('Bạn không có quyền truy cập đơn hàng này', 403);
     }
-    if (order.status === 'cancelled') return order;
+    if (found.status === 'cancelled') return found;
+    // Same lock as the SePay webhook, so a transfer arriving during the cancel is not missed.
+    const order = await orderRepository.lockForPayment(id, session);
     if (['paid', 'refund_required', 'refunded'].includes(order.paymentStatus)) {
       throw new AppError('Không thể tự động hủy đơn hàng đã thanh toán', 400);
     }
@@ -453,7 +480,27 @@ class OrderService {
       await voucherService.release(previous.voucherCode, session);
       await orderRepository.claimVoucherUsageRelease(id, session);
     }
+    await this.flagPartialTransfersForRefund(previous, session);
     return orderRepository.findById(id, { session });
+  }
+
+  // A bank order can be cancelled after the customer already sent part of the money
+  // (split transfers); that money has to be refunded, so admins must see it.
+  async flagPartialTransfersForRefund(order, session) {
+    if (order.paymentMethod !== 'bank') return;
+    const received = await paymentTransactionRepository.sumPartialTransfers(order.id, session);
+    if (!received.total) return;
+    await orderRepository.updateState(order.id, {}, {
+      paymentStatus: 'refund_required',
+      paymentAudit: {
+        confirmedBy: null,
+        confirmedAt: new Date(),
+        note: [
+          order.paymentAudit?.note,
+          `Đơn bị hủy khi đã nhận ${received.total.toLocaleString('vi-VN')}đ qua ${received.count} lần chuyển khoản, cần hoàn cho khách.`,
+        ].filter(Boolean).join(' '),
+      },
+    }, session);
   }
 
   async cancelOrder(id, user) {

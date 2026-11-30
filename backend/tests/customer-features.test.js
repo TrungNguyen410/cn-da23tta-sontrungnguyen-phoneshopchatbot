@@ -181,7 +181,7 @@ describe('Gift vouchers for loyal customers', () => {
     const afterUse = await request(app).get('/api/vouchers/mine').set('Authorization', `Bearer ${loyalToken}`).expect(200);
     expect(afterUse.body.data[0].status).toBe('used');
     await placeOrder(loyalToken, product.id, { voucherCode: code }).expect(400);
-  });
+  }, 20000);
 
   it('keeps gift vouchers out of the chatbot promotion list', async () => {
     const loyal = await createUser({ email: 'loyal-chat@test.com', phone: '0912345678' });

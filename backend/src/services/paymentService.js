@@ -60,20 +60,25 @@ class PaymentService {
     }
 
     const shouldConfirmOrder = payload.status === 'paid' && order.status === 'pending';
+    // Money confirmed for a cancelled order must be refunded, the same rule the SePay webhook applies.
+    const paidAfterCancel = payload.status === 'paid' && order.status === 'cancelled';
+    const note = paidAfterCancel
+      ? [payload.note, 'Đơn đã hủy trước khi xác nhận thanh toán, cần hoàn tiền cho khách.'].filter(Boolean).join(' ')
+      : payload.note || '';
     const updatedOrder = await orderRepository.updateState(
       orderId,
       {
         paymentMethod: order.paymentMethod,
         paymentStatus: order.paymentStatus,
-        ...(shouldConfirmOrder ? { status: order.status } : {}),
+        status: order.status,
       },
       {
-        paymentStatus: payload.status,
+        paymentStatus: paidAfterCancel ? 'refund_required' : payload.status,
         paymentReference: payload.reference || '',
         paymentAudit: {
           confirmedBy: actor.id,
           confirmedAt: new Date(),
-          note: payload.note || '',
+          note,
         },
         ...(shouldConfirmOrder ? { status: 'confirmed' } : {}),
       },
@@ -93,6 +98,49 @@ class PaymentService {
     }
   }
 
+  // Money that reaches a cancelled order (in one or several transfers) has to go back to the customer.
+  async recordTransferForCancelledOrder(order, transfer, session) {
+    const { amount, reference, providerTransactionId, payload, orderNumber } = transfer;
+    const earlier = await paymentTransactionRepository.sumAllTransfers(order.id, session);
+    await paymentTransactionRepository.create({
+      orderId: order.id,
+      provider: 'sepay',
+      method: 'bank',
+      amount,
+      reference,
+      status: 'paid',
+      providerTransactionId,
+      bankCode: String(payload.gateway || ''),
+      responseCode: 'CANCELLED_ORDER',
+      rawResponse: payload,
+      paidAt: new Date(),
+    }, session);
+    const received = earlier.total + amount;
+    // The order is locked for this transaction, so its payment state can be overwritten safely
+    // (a cancelled order that was already refunded needs a refund again for new money).
+    const updatedOrder = await orderRepository.updateState(
+      order.id,
+      { status: 'cancelled' },
+      {
+        paymentStatus: 'refund_required',
+        paymentReference: reference,
+        paymentAudit: {
+          confirmedBy: null,
+          confirmedAt: new Date(),
+          note: [
+            order.paymentAudit?.note,
+            `Nhận ${amount.toLocaleString('vi-VN')}đ (${reference}) sau khi đơn đã hủy, cần hoàn ${amount.toLocaleString('vi-VN')}đ này cho khách (tổng các lần chuyển cho đơn: ${received.toLocaleString('vi-VN')}đ, gồm cả khoản đã hoàn nếu có).`,
+          ].filter(Boolean).join(' '),
+        },
+      },
+      session,
+    );
+    if (!updatedOrder) {
+      throw new AppError('Trạng thái thanh toán của đơn hàng vừa thay đổi. Vui lòng thử lại.', 409);
+    }
+    return { matched: true, orderNumber, paymentStatus: updatedOrder.paymentStatus, refundRequired: true };
+  }
+
   extractOrderNumber(...texts) {
     return extractOrderNumber(...texts);
   }
@@ -109,6 +157,16 @@ class PaymentService {
       return { matched: false, reason: 'not_incoming' };
     }
 
+    // Only money that reached the shop's own account settles an order (the SePay account may
+    // watch several bank accounts).
+    // Banks with virtual accounts report the main account in accountNumber and the VA in subAccount.
+    const compact = (value) => String(value ?? '').replace(/\s+/g, '');
+    const shopAccount = compact(env.bank.accountNumber);
+    const receivingAccounts = [compact(payload.accountNumber), compact(payload.subAccount)].filter(Boolean);
+    if (shopAccount && !receivingAccounts.includes(shopAccount)) {
+      return { matched: false, reason: 'account_mismatch' };
+    }
+
     const orderNumber = this.extractOrderNumber(payload.code, payload.content, payload.description);
     if (!orderNumber) return { matched: false, reason: 'order_number_missing' };
 
@@ -120,9 +178,20 @@ class PaymentService {
           return { matched: true, duplicate: true, orderNumber };
         }
 
-        const order = await orderRepository.findByOrderNumber(orderNumber, session);
-        if (!order || order.paymentMethod !== 'bank') {
+        const found = await orderRepository.findByOrderNumber(orderNumber, session);
+        if (!found || found.paymentMethod !== 'bank') {
           return { matched: false, reason: 'order_not_found', orderNumber };
+        }
+        // Serialises concurrent webhooks (and cancellations) for this order, so split transfers
+        // arriving together are summed against each other instead of each seeing a stale total.
+        const order = await orderRepository.lockForPayment(found.id, session);
+
+        // Any money reaching a cancelled order goes back to the customer, including transfers that
+        // arrive after it was already flagged for a refund.
+        if (order.status === 'cancelled') {
+          return this.recordTransferForCancelledOrder(order, {
+            amount, reference, providerTransactionId, payload, orderNumber,
+          }, session);
         }
 
         const alreadySettled = SETTLED_PAYMENT_STATUSES.includes(order.paymentStatus);
@@ -163,12 +232,11 @@ class PaymentService {
           return { matched: true, orderNumber, paymentStatus: order.paymentStatus, underpaid: true };
         }
 
-        const cancelled = order.status === 'cancelled';
         const updatedOrder = await orderRepository.updateState(
           order.id,
           { paymentStatus: { $nin: SETTLED_PAYMENT_STATUSES } },
           {
-            paymentStatus: cancelled ? 'refund_required' : 'paid',
+            paymentStatus: 'paid',
             paymentReference: reference,
             paymentAudit: {
               confirmedBy: null,
@@ -177,7 +245,7 @@ class PaymentService {
                 ? `Tự động xác nhận qua SePay (${payload.gateway || 'ngân hàng'}), đã nhận đủ qua ${earlier.count + 1} lần chuyển`
                 : `Tự động xác nhận qua SePay (${payload.gateway || 'ngân hàng'})`,
             },
-            ...(!cancelled && order.status === 'pending' ? { status: 'confirmed' } : {}),
+            ...(order.status === 'pending' ? { status: 'confirmed' } : {}),
           },
           session,
         );

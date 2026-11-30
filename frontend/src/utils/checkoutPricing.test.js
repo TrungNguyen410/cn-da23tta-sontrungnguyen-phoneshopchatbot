@@ -5,9 +5,10 @@ import { calculateVoucherDiscount } from './checkoutPricing';
 import { storage } from './storage';
 
 describe('calculateVoucherDiscount', () => {
-  it('caps a shipping voucher at the province-specific fee', () => {
-    const voucher = { type: 'shipping', value: 30000 };
-    expect(calculateVoucherDiscount(voucher, 1000000, 20000)).toBe(20000);
+  it('waives the whole shipping fee with value 0 and caps it with a positive value', () => {
+    expect(calculateVoucherDiscount({ type: 'shipping', value: 0 }, 1000000, 40000)).toBe(40000);
+    expect(calculateVoucherDiscount({ type: 'shipping', value: 30000 }, 1000000, 40000)).toBe(30000);
+    expect(calculateVoucherDiscount({ type: 'shipping', value: 0 }, 1000000, 0)).toBe(0);
   });
 
   it('invalidates a voucher after subtotal drops below its minimum', () => {
@@ -46,7 +47,7 @@ describe('mock checkout invariants', () => {
       {
         code: 'SHIP',
         type: 'shipping',
-        value: 30000,
+        value: 0,
         minOrder: 0,
         quantity: 1,
         used: 0,
@@ -67,7 +68,7 @@ describe('mock checkout invariants', () => {
         email: 'test@example.com',
         phone: '0911111111',
         address: 'Test address',
-        province: 'TP. Hồ Chí Minh',
+        province: 'Cần Thơ',
       },
       subtotal: 1,
       shippingFee: 0,
@@ -82,8 +83,8 @@ describe('mock checkout invariants', () => {
     expect(second.id).toBe(first.id);
     expect(first.items[0].price).toBe(1000000);
     expect(first.subtotal).toBe(1000000);
-    expect(first.shippingFee).toBe(20000);
-    expect(first.discount).toBe(20000);
+    expect(first.shippingFee).toBe(40000);
+    expect(first.discount).toBe(40000);
     expect(first.total).toBe(1000000);
     expect(storage.get(STORAGE_KEYS.mockProducts)[0].stock).toBe(1);
   });

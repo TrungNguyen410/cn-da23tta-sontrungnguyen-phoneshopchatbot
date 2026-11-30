@@ -1,6 +1,7 @@
 import { STORAGE_KEYS } from '../utils/constants';
 import { calculateVoucherDiscount } from '../utils/checkoutPricing';
 import { getShippingQuote } from '../utils/shipping';
+import { getStoreSettings } from '../utils/storeSettings';
 import { storage } from '../utils/storage';
 import { getNextOrderStatuses, getOrderStatus } from '../utils/orderStatus';
 import { mockAccessories } from './mockAccessories';
@@ -336,7 +337,7 @@ export const mockDb = {
     if (!items.length) fail('Đơn hàng phải có ít nhất một sản phẩm', 422);
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const shipping = getShippingQuote({ province: payload.customer?.province, subtotal });
+    const shipping = getShippingQuote({ province: payload.customer?.province, subtotal, settings: getStoreSettings() });
     const voucher = payload.voucherCode
       ? read('vouchers').find(
           (item) => item.code.toLowerCase() === String(payload.voucherCode).trim().toLowerCase(),
@@ -352,6 +353,9 @@ export const mockDb = {
         && now <= new Date(`${voucher.endDate}T23:59:59`)
         && (!Number(voucher.quantity) || Number(voucher.used || 0) < Number(voucher.quantity));
       if (!usable) fail('Mã giảm giá không hợp lệ');
+      if (voucher.type === 'shipping' && shipping.fee === 0) {
+        fail('Đơn hàng đã được miễn phí vận chuyển nên không cần dùng mã miễn phí vận chuyển', 422);
+      }
     }
     if (voucher) voucher.used = Number(voucher.used || 0) + 1;
     const discount = calculateVoucherDiscount(voucher, subtotal, shipping.fee);

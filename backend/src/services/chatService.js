@@ -27,6 +27,15 @@ const DEFAULT_CONFIG = {
 
 const formatVnd = (value) => `${Number(value || 0).toLocaleString('vi-VN')}đ`;
 
+// What a voucher gives, in words. A shipping voucher with value 0 waives the whole shipping fee.
+const describeVoucherBenefit = (voucher) => {
+  if (voucher.type === 'percent') return `giảm ${voucher.value}%`;
+  if (voucher.type === 'shipping') {
+    return Number(voucher.value) > 0 ? `giảm phí giao hàng tối đa ${formatVnd(voucher.value)}` : 'miễn phí giao hàng';
+  }
+  return `giảm ${formatVnd(voucher.value)}`;
+};
+
 const buildSystemInstruction = (store = {}, user = null) => [
   `Bạn là trợ lý tư vấn bán hàng AI của cửa hàng điện thoại ${store.storeName || 'PhoneShopAI'}.`,
   `Hotline: ${store.hotline || 'đang cập nhật'}. Địa chỉ: ${store.address || 'đang cập nhật'}. Hôm nay là ${new Date().toLocaleDateString('vi-VN')}.`,
@@ -343,8 +352,7 @@ class ChatService {
       const { result } = await run('list_promotions', {});
       const lines = result.vouchers?.length
         ? ['Các mã giảm giá đang áp dụng:', ...result.vouchers.map((voucher) => {
-          const value = voucher.type === 'percent' ? `${voucher.value}%` : formatVnd(voucher.value);
-          return `- **${voucher.code}**: giảm ${voucher.type === 'shipping' ? 'phí giao hàng ' : ''}${value}, đơn từ ${formatVnd(voucher.minOrder)}`;
+          return `- **${voucher.code}**: ${describeVoucherBenefit(voucher)}, đơn từ ${formatVnd(voucher.minOrder)}`;
         })]
         : ['Hiện cửa hàng chưa có mã giảm giá nào đang áp dụng.'];
       return done([prefix, ...lines].filter(Boolean).join('\n'));
@@ -360,10 +368,10 @@ class ChatService {
       const { result } = await run('list_promotions', { code: voucherCode, ...(subtotal ? { subtotal } : {}) });
       if (!result.valid) return listPromotions(`Mã **${voucherCode}** chưa áp dụng được: ${result.message}.`);
       const { voucher } = result;
-      const value = voucher.type === 'percent' ? `${voucher.value}%` : formatVnd(voucher.value);
+      const benefit = describeVoucherBenefit(voucher);
       return done([
         `Mã **${voucher.code}** dùng được${subtotal ? ` cho đơn ${formatVnd(subtotal)}` : ''}:`,
-        `- Giảm ${voucher.type === 'shipping' ? 'phí giao hàng ' : ''}${value}${voucher.maxDiscount ? `, tối đa ${formatVnd(voucher.maxDiscount)}` : ''}`,
+        `- ${benefit.charAt(0).toUpperCase()}${benefit.slice(1)}${voucher.type === 'percent' && voucher.maxDiscount ? `, tối đa ${formatVnd(voucher.maxDiscount)}` : ''}`,
         `- Đơn tối thiểu ${formatVnd(voucher.minOrder)}`,
       ].join('\n'));
     }

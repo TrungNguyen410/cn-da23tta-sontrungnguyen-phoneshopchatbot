@@ -73,9 +73,7 @@ describe('SePay bank-transfer webhook', () => {
 
     expect(response.body).toMatchObject({
       success: true,
-      matched: true,
-      orderNumber: 'TP2610200001',
-      paymentStatus: 'paid',
+      data: { matched: true, orderNumber: 'TP2610200001', paymentStatus: 'paid' },
     });
     const order = await Order.findOne({ orderNumber: 'TP2610200001' });
     expect(order.paymentStatus).toBe('paid');
@@ -91,7 +89,7 @@ describe('SePay bank-transfer webhook', () => {
     await sendWebhook(webhookPayload()).expect(200);
     const retry = await sendWebhook(webhookPayload()).expect(200);
 
-    expect(retry.body.duplicate).toBe(true);
+    expect(retry.body.data.duplicate).toBe(true);
     expect(await PaymentTransaction.countDocuments({ reference: 'SEPAY-92704' })).toBe(1);
   });
 
@@ -100,7 +98,7 @@ describe('SePay bank-transfer webhook', () => {
 
     const response = await sendWebhook(webhookPayload({ transferAmount: 1000000 })).expect(200);
 
-    expect(response.body.underpaid).toBe(true);
+    expect(response.body.data.underpaid).toBe(true);
     const order = await Order.findOne({ orderNumber: 'TP2610200001' });
     expect(order.paymentStatus).toBe('pending');
     expect(order.status).toBe('pending');
@@ -112,9 +110,9 @@ describe('SePay bank-transfer webhook', () => {
     await createBankOrder();
 
     const first = await sendWebhook(webhookPayload({ id: 1, transferAmount: 2000000 })).expect(200);
-    expect(first.body.underpaid).toBe(true);
+    expect(first.body.data.underpaid).toBe(true);
     const second = await sendWebhook(webhookPayload({ id: 2, transferAmount: 3020000 })).expect(200);
-    expect(second.body.paymentStatus).toBe('paid');
+    expect(second.body.data.paymentStatus).toBe('paid');
 
     const order = await Order.findOne({ orderNumber: 'TP2610200001' });
     expect(order).toMatchObject({ paymentStatus: 'paid', status: 'confirmed', paymentReference: 'SEPAY-2' });
@@ -127,7 +125,7 @@ describe('SePay bank-transfer webhook', () => {
 
     const response = await sendWebhook(webhookPayload({ id: 11 })).expect(200);
 
-    expect(response.body).toMatchObject({ duplicate: true, overpaid: true });
+    expect(response.body.data).toMatchObject({ duplicate: true, overpaid: true });
     const order = await Order.findOne({ orderNumber: 'TP2610200001' });
     expect(order.paymentStatus).toBe('paid');
     expect(order.paymentAudit.note).toContain('Nhận thêm 5.020.000đ (SEPAY-11)');
@@ -163,10 +161,34 @@ describe('SePay bank-transfer webhook', () => {
     const unmatched = await sendWebhook(webhookPayload({ id: 1, content: 'tien an trua' })).expect(200);
     const cod = await sendWebhook(webhookPayload({ id: 2, content: 'TP2610209999' })).expect(200);
 
-    expect(outgoing.body).toMatchObject({ matched: false, reason: 'not_incoming' });
-    expect(unmatched.body).toMatchObject({ matched: false, reason: 'order_number_missing' });
-    expect(cod.body).toMatchObject({ matched: false, reason: 'order_not_found' });
+    expect(outgoing.body.data).toMatchObject({ matched: false, reason: 'not_incoming' });
+    expect(unmatched.body.data).toMatchObject({ matched: false, reason: 'order_number_missing' });
+    expect(cod.body.data).toMatchObject({ matched: false, reason: 'order_not_found' });
     expect(await PaymentTransaction.countDocuments()).toBe(0);
+  });
+
+  it('serialises split transfers that arrive at the same time so the order is still confirmed', async () => {
+    await createBankOrder({ total: 10000000, subtotal: 10000000 });
+
+    await Promise.all([
+      sendWebhook(webhookPayload({ id: 501, transferAmount: 5000000 })).expect(200),
+      sendWebhook(webhookPayload({ id: 502, transferAmount: 5000000 })).expect(200),
+    ]);
+
+    const order = await Order.findOne({ orderNumber: 'TP2610200001' });
+    expect(order.paymentStatus).toBe('paid');
+    expect(order.status).toBe('confirmed');
+  });
+
+  it('flags a refund when part of the money reaches an order that was already cancelled', async () => {
+    await createBankOrder({ status: 'cancelled', total: 10000000, subtotal: 10000000 });
+
+    const response = await sendWebhook(webhookPayload({ id: 601, transferAmount: 3000000 })).expect(200);
+
+    expect(response.body.data).toMatchObject({ refundRequired: true, paymentStatus: 'refund_required' });
+    const order = await Order.findOne({ orderNumber: 'TP2610200001' });
+    expect(order.paymentStatus).toBe('refund_required');
+    expect(order.paymentAudit.note).toContain('3.000.000đ');
   });
 
   it('rejects malformed payloads', async () => {

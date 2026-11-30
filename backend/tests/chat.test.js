@@ -331,8 +331,15 @@ describe('AI chatbot', () => {
         code: 'TECH10', type: 'percent', value: 10, minOrder: 5000000,
         startDate: new Date(Date.now() - 86400000), endDate: new Date(Date.now() + 86400000 * 10),
       });
+      await Voucher.create({
+        code: 'FREESHIP', type: 'shipping', value: 0, minOrder: 500000,
+        startDate: new Date(Date.now() - 86400000), endDate: new Date(Date.now() + 86400000 * 10),
+      });
       const response = await send({ message: 'Có mã giảm giá nào không', visitorId: VISITOR }).expect(201);
       expect(response.body.data.message.content).toContain('TECH10');
+      // A full shipping waiver is described as free shipping, not as "0đ off".
+      expect(response.body.data.message.content).toContain('**FREESHIP**: miễn phí giao hàng');
+      expect(response.body.data.message.content).not.toContain('0đ,');
 
       // Uppercase words that are not codes must still list the promotions.
       for (const message of ['Có VOUCHER nào không?', 'CÓ MÃ KHUYẾN MÃI NÀO KHÔNG', 'Mã giảm giá khi trả bằng VNPAY']) {

@@ -2,6 +2,8 @@ import { USE_MOCK } from '../utils/constants';
 import { mockDb } from '../mock/mockDb';
 import axiosClient from './axiosClient';
 import { adminApi } from './adminApi';
+import { getShippingQuote, shippingEta } from '../utils/shipping';
+import { getStoreSettings } from '../utils/storeSettings';
 
 export const orderApi = {
   create: (payload, idempotencyKey) =>
@@ -10,6 +12,12 @@ export const orderApi = {
       : axiosClient.post('/orders', payload, {
           headers: { 'Idempotency-Key': idempotencyKey },
         }),
+  // Shipping fee for a delivery address: free inside the radius around the store, flat fee outside.
+  getShippingQuote: async ({ province, ward, subtotal }) => {
+    if (USE_MOCK) return getShippingQuote({ province, subtotal, settings: getStoreSettings() });
+    const quote = await axiosClient.get('/orders/shipping-quote', { params: { province, ward, subtotal } });
+    return { ...quote, eta: shippingEta(quote.inZone), provider: 'PhoneShopAI Express' };
+  },
   getMyOrders: (userId) =>
     USE_MOCK ? mockDb.ordersForUser(userId) : axiosClient.get('/orders/my-orders'),
   getById: (id) => (USE_MOCK ? mockDb.get('orders', id) : axiosClient.get(`/orders/${id}`)),

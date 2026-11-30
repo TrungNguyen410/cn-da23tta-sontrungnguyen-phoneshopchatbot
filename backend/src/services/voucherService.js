@@ -2,17 +2,22 @@ const crypto = require('crypto');
 const AppError = require('../utils/AppError');
 const userRepository = require('../repositories/userRepository');
 const voucherRepository = require('../repositories/voucherRepository');
+const { vietnamDayEnd, vietnamDayStart } = require('../utils/vietnamTime');
+
+// Fields an admin may set on a voucher; usage counters and ownership are managed by the system.
+const EDITABLE_FIELDS = ['code', 'type', 'value', 'minOrder', 'maxDiscount', 'quantity', 'startDate', 'endDate', 'active', 'note'];
+const pickEditable = (payload = {}) => Object.fromEntries(
+  Object.entries(payload).filter(([key]) => EDITABLE_FIELDS.includes(key)),
+);
 
 const GIFT_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const giftCode = () => `TRIAN${Array.from(
   crypto.randomBytes(6),
   (byte) => GIFT_CODE_ALPHABET[byte % GIFT_CODE_ALPHABET.length],
 ).join('')}`;
-const endOfDay = (value) => {
-  const date = new Date(value);
-  date.setHours(23, 59, 59, 999);
-  return date;
-};
+// A voucher is valid from 00:00 of its start day to 23:59:59 of its end day, Vietnam time.
+const endOfDay = (value) => vietnamDayEnd(value);
+const startOfDay = (value) => vietnamDayStart(value);
 
 class VoucherService {
   async list() {
@@ -25,13 +30,27 @@ class VoucherService {
     return voucher;
   }
 
+  assertConsistent(voucher) {
+    if (voucher.type === 'percent' && Number(voucher.value) > 100) {
+      throw new AppError('Giảm theo phần trăm tối đa 100%', 422);
+    }
+    if (voucher.startDate && voucher.endDate && endOfDay(voucher.endDate) < startOfDay(voucher.startDate)) {
+      throw new AppError('Ngày kết thúc phải từ ngày bắt đầu trở đi', 422);
+    }
+  }
+
   async create(payload) {
-    return voucherRepository.create({ ...payload, code: payload.code.toUpperCase() });
+    const fields = pickEditable(payload);
+    this.assertConsistent(fields);
+    return voucherRepository.create({ ...fields, code: fields.code.toUpperCase() });
   }
 
   async update(id, payload) {
-    const nextPayload = { ...payload };
-    if (payload.code) nextPayload.code = payload.code.toUpperCase();
+    const current = await this.getById(id);
+    const nextPayload = pickEditable(payload);
+    if (nextPayload.code) nextPayload.code = nextPayload.code.toUpperCase();
+    // Checked against the stored values too, e.g. a new end date before the existing start date.
+    this.assertConsistent({ ...current, ...nextPayload });
     return voucherRepository.update(id, nextPayload);
   }
 
@@ -50,10 +69,7 @@ class VoucherService {
     if (Number(subtotal) < voucher.minOrder) throw new AppError('Đơn hàng chưa đạt giá trị tối thiểu để dùng mã giảm giá', 400);
 
     const today = new Date();
-    const start = new Date(voucher.startDate);
-    const end = new Date(voucher.endDate);
-    end.setHours(23, 59, 59, 999);
-    if (today < start || today > end) throw new AppError('Mã giảm giá chưa đến hạn hoặc đã hết hạn sử dụng', 400);
+    if (today < startOfDay(voucher.startDate) || today > endOfDay(voucher.endDate)) throw new AppError('Mã giảm giá chưa đến hạn hoặc đã hết hạn sử dụng', 400);
 
     return voucher;
   }
@@ -73,7 +89,7 @@ class VoucherService {
     if (voucher.quantity && voucher.used >= voucher.quantity) return 'used';
     if (now > endOfDay(voucher.endDate)) return 'expired';
     if (!voucher.active) return 'inactive';
-    if (now < new Date(voucher.startDate)) return 'upcoming';
+    if (now < startOfDay(voucher.startDate)) return 'upcoming';
     return 'available';
   }
 

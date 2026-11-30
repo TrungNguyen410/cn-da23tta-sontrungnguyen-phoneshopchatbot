@@ -26,10 +26,18 @@ const publicLookupTargetLimit = rateLimit({
   ].join(':'),
 });
 
+// Each new address may call the geocoding service, so quotes are rate limited per IP.
+const shippingQuoteLimit = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  namespace: 'shipping-quote-ip',
+});
+
 router.post('/', protect, validators.createDirect, validate, orderController.create);
 router.get('/', protect, orderController.list);
 router.get('/my-orders', protect, orderController.myOrders);
 router.get('/lookup', publicLookupIpLimit, publicLookupTargetLimit, validators.lookup, validate, orderController.lookup);
+router.get('/shipping-quote', shippingQuoteLimit, validators.shippingQuote, validate, orderController.shippingQuote);
 router.get('/:id', protect, idParam, validate, orderController.getById);
 router.put('/:id', protect, authorize('admin'), idParam, validators.update, validate, orderController.update);
 router.put('/:id/cancel', protect, idParam, validate, orderController.cancel);

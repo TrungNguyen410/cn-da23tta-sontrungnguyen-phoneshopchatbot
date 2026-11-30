@@ -1,4 +1,5 @@
 const orderService = require('../services/orderService');
+const shippingService = require('../services/shippingService');
 const asyncHandler = require('../utils/asyncHandler');
 const { successResponse } = require('../utils/apiResponse');
 
@@ -44,9 +45,17 @@ const cancel = asyncHandler(async (req, res) => {
   successResponse(res, order, 'Order cancelled');
 });
 
+const shippingQuote = asyncHandler(async (req, res) => {
+  const quote = await shippingService.quote(
+    { province: req.query.province, ward: req.query.ward },
+    Number(req.query.subtotal) || 0,
+  );
+  successResponse(res, quote, 'Shipping quote calculated');
+});
+
 const remove = asyncHandler(async (req, res) => {
   const result = await orderService.remove(req.params.id);
   successResponse(res, result, 'Order deleted');
 });
 
-module.exports = { create, list, myOrders, getById, lookup, update, updateStatus, cancel, remove };
+module.exports = { create, list, myOrders, getById, lookup, shippingQuote, update, updateStatus, cancel, remove };

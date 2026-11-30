@@ -58,4 +58,8 @@ async function consumeRateLimit({ key, windowMs, max, now = new Date() }) {
   return { allowed: true, resetAt: bucket.resetAt };
 }
 
-module.exports = { consumeRateLimit };
+async function clearRateLimit(key) {
+  await RateLimitBucket.deleteOne({ _id: hashKey(key) });
+}
+
+module.exports = { clearRateLimit, consumeRateLimit };

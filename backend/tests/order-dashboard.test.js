@@ -397,7 +397,7 @@ describe('Orders and dashboard APIs', () => {
     expect(second.status).toBe(201);
     expect(second.body.data.id).toBe(first.body.data.id);
     expect(first.body.data.subtotal).toBe(product.price);
-    expect(first.body.data.total).toBe(product.price + 20000);
+    expect(first.body.data.total).toBe(product.price + 40000);
     const productAfter = await Product.findById(product.id);
     expect(productAfter.stock).toBe(2);
   });

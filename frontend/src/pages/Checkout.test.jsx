@@ -7,7 +7,12 @@ import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import Checkout from './Checkout';
 
-vi.mock('../api/orderApi', () => ({ orderApi: { create: vi.fn() } }));
+vi.mock('../api/orderApi', () => ({
+  orderApi: {
+    create: vi.fn(),
+    getShippingQuote: vi.fn().mockResolvedValue({ fee: 40000, eta: '3-4 ngày', inZone: false }),
+  },
+}));
 vi.mock('../api/paymentApi', () => ({
   paymentApi: {
     getConfig: vi.fn(),
@@ -16,6 +21,13 @@ vi.mock('../api/paymentApi', () => ({
 vi.mock('../hooks/useAuth', () => ({ useAuth: vi.fn() }));
 vi.mock('../hooks/useCart', () => ({ useCart: vi.fn() }));
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), info: vi.fn() } }));
+
+// The order button turns on once the shipping fee for the current address has been quoted.
+const clickPlaceOrder = async () => {
+  const button = await screen.findByRole('button', { name: 'Xác nhận đặt hàng' });
+  await waitFor(() => expect(button).not.toBeDisabled(), { timeout: 2000 });
+  fireEvent.click(button);
+};
 
 describe('Checkout payment methods', () => {
   let cart;
@@ -55,6 +67,7 @@ describe('Checkout payment methods', () => {
     };
     useCart.mockReturnValue(cart);
     orderApi.create.mockResolvedValue({ id: 'order-1' });
+    orderApi.getShippingQuote.mockResolvedValue({ fee: 40000, eta: '3-4 ngày', inZone: false });
     paymentApi.getConfig.mockResolvedValue({
       providers: {
         cod: { enabled: true },
@@ -102,7 +115,7 @@ describe('Checkout payment methods', () => {
     }];
     render(<MemoryRouter><Checkout /></MemoryRouter>);
     completeCurrentAddress();
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt hàng' }));
+    await clickPlaceOrder();
 
     await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
     expect(orderApi.create.mock.calls[0][0].paymentMethod).toBe('cod');
@@ -117,7 +130,7 @@ describe('Checkout payment methods', () => {
     render(<MemoryRouter><Checkout /></MemoryRouter>);
     completeCurrentAddress();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt hàng' }));
+    await clickPlaceOrder();
 
     await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
     const payload = orderApi.create.mock.calls[0][0];
@@ -128,6 +141,18 @@ describe('Checkout payment methods', () => {
     expect(payload).not.toHaveProperty('shippingFee');
     expect(payload).not.toHaveProperty('discount');
     expect(payload).not.toHaveProperty('total');
+  });
+
+  it('quotes shipping only once the ward matches the official list', async () => {
+    render(<MemoryRouter><Checkout /></MemoryRouter>);
+    fireEvent.change(screen.getByRole('combobox', { name: /Tỉnh\/thành phố/i }), { target: { value: 'TP. Hồ Chí Minh' } });
+    fireEvent.change(screen.getByLabelText(/Phường\/xã\/đặc khu/i), { target: { value: 'Phường Sài' } });
+    await new Promise((resolve) => { setTimeout(resolve, 700); });
+    expect(orderApi.getShippingQuote).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/Phường\/xã\/đặc khu/i), { target: { value: 'Phường Sài Gòn' } });
+    await waitFor(() => expect(orderApi.getShippingQuote).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    expect(orderApi.getShippingQuote).toHaveBeenCalledWith(expect.objectContaining({ ward: 'Phường Sài Gòn' }));
   });
 
   it('uses one stable idempotency key and synchronously blocks duplicate submits', async () => {
@@ -164,7 +189,7 @@ describe('Checkout payment methods', () => {
     render(<MemoryRouter><Checkout /></MemoryRouter>);
     completeCurrentAddress();
     fireEvent.click(await screen.findByRole('radio', { name: /Chuyển khoản ngân hàng/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt hàng' }));
+    await clickPlaceOrder();
 
     await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
     expect(orderApi.create.mock.calls[0][0].paymentMethod).toBe('bank');
@@ -173,7 +198,7 @@ describe('Checkout payment methods', () => {
 
   it('connects inline validation errors to invalid fields', async () => {
     render(<MemoryRouter><Checkout /></MemoryRouter>);
-    fireEvent.click(await screen.findByRole('button', { name: 'Xác nhận đặt hàng' }));
+    await clickPlaceOrder();
 
     const province = screen.getByRole('combobox', { name: /Tỉnh\/thành phố/i });
     const ward = screen.getByLabelText(/Phường\/xã\/đặc khu/i);
@@ -202,12 +227,34 @@ describe('Checkout payment methods', () => {
       });
     });
 
+    it('waits for a shipping quote and offers a retry when it fails', async () => {
+      orderApi.getShippingQuote.mockRejectedValueOnce(new Error('429'));
+      render(<MemoryRouter><Checkout /></MemoryRouter>);
+
+      expect(await screen.findByText('Chưa tính được', {}, { timeout: 2000 })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Xác nhận đặt hàng' })).toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+      await clickPlaceOrder();
+      await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
+    });
+
+    it('drops FREESHIP without spending it when the address already ships free', async () => {
+      useCart.mockReturnValue({ ...cart, voucher: { code: 'FREESHIP', type: 'shipping', value: 0 } });
+      orderApi.getShippingQuote.mockResolvedValue({ fee: 0, eta: '1 ngày', inZone: true });
+      render(<MemoryRouter><Checkout /></MemoryRouter>);
+
+      expect(await screen.findByText(/mã FREESHIP sẽ không được dùng/, {}, { timeout: 2000 })).toBeInTheDocument();
+      await clickPlaceOrder();
+      await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
+      expect(orderApi.create.mock.calls[0][0].voucherCode).toBeNull();
+    });
+
     it('ships to the saved address without showing the form', async () => {
       render(<MemoryRouter><Checkout /></MemoryRouter>);
 
       expect(screen.getByText('45 Lê Lợi, Phường Sài Gòn, TP. Hồ Chí Minh')).toBeInTheDocument();
       expect(screen.queryByLabelText(/Phường\/xã\/đặc khu/i)).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt hàng' }));
+      await clickPlaceOrder();
 
       await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
       const payload = orderApi.create.mock.calls[0][0];
@@ -226,7 +273,7 @@ describe('Checkout payment methods', () => {
       fireEvent.change(screen.getByLabelText(/Phường\/xã\/đặc khu/i), { target: { value: 'Phường Ba Đình' } });
       fireEvent.change(screen.getByLabelText(/Số nhà, tên đường/i), { target: { value: '8 Phan Đình Phùng' } });
       fireEvent.click(screen.getByRole('checkbox', { name: /Lưu làm địa chỉ mặc định/i }));
-      fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt hàng' }));
+      await clickPlaceOrder();
 
       await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
       const payload = orderApi.create.mock.calls[0][0];
@@ -255,7 +302,7 @@ describe('Checkout payment methods', () => {
       await waitFor(() => expect(ward).toHaveAttribute('list'));
       fireEvent.change(ward, { target: { value: 'sai gon' } });
       fireEvent.change(screen.getByLabelText(/Số nhà, tên đường/i), { target: { value: '1 Nguyễn Huệ' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt hàng' }));
+      await clickPlaceOrder();
 
       await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
       const payload = orderApi.create.mock.calls[0][0];
@@ -273,7 +320,7 @@ describe('Checkout payment methods', () => {
       const ward = screen.getByLabelText(/Phường\/xã\/đặc khu/i);
       await waitFor(() => expect(ward).toHaveAttribute('list'));
       fireEvent.change(ward, { target: { value: 'Phường Ba Đình' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Xác nhận đặt hàng' }));
+      await clickPlaceOrder();
 
       expect(await screen.findByText(/có trong danh sách của tỉnh\/thành đã chọn/)).toBeInTheDocument();
       expect(orderApi.create).not.toHaveBeenCalled();

@@ -7,6 +7,7 @@ const { hashToken, signAccessToken, signRefreshToken } = require('../utils/token
 const refreshTokenRepository = require('../repositories/refreshTokenRepository');
 const verificationCodeRepository = require('../repositories/verificationCodeRepository');
 const userRepository = require('../repositories/userRepository');
+const { clearRateLimit, consumeRateLimit } = require('../repositories/rateLimitRepository');
 const otpDeliveryService = require('./otpDeliveryService');
 const firebaseTokenVerifier = require('./firebaseTokenVerifier');
 const { normalizeVietnamesePhone } = require('../utils/phone');
@@ -15,6 +16,8 @@ const { toShippingAddress } = require('../utils/shippingAddress');
 const publicUser = (user) => (typeof user.toJSON === 'function' ? user.toJSON() : user);
 
 // Firebase sign-in provider ids accepted by POST /auth/social, mapped to User.authProvider.
+const MAX_LOGIN_FAILURES = 5;
+const LOGIN_FAILURE_WINDOW_MS = 15 * 60 * 1000;
 const SOCIAL_PROVIDERS = { 'google.com': 'google', 'facebook.com': 'facebook' };
 const FULL_NAME_MAX = 100;
 
@@ -186,8 +189,23 @@ class AuthService {
     return { message: 'Password reset successfully' };
   }
 
-  async login({ identifier, email, phone, password }) {
+  // Password attempts are counted per account and IP: one source can only make 5 guesses at an
+  // account per window (the route also caps each IP across all accounts), while someone guessing
+  // from another IP cannot lock the real owner out. The attempt is counted atomically before the
+  // password is checked, so parallel requests cannot slip past the limit; a successful login clears it.
+  loginFailureKey(loginIdentifier, ip) {
+    const raw = String(loginIdentifier || '').trim();
+    return `login-failures:${normalizeVietnamesePhone(raw) || raw.toLowerCase()}:${ip || 'unknown'}`;
+  }
+
+  async login({ identifier, email, phone, password }, { ip } = {}) {
     const loginIdentifier = identifier || email || phone;
+    const failureKey = this.loginFailureKey(loginIdentifier, ip);
+    const attempt = await consumeRateLimit({ key: failureKey, windowMs: LOGIN_FAILURE_WINDOW_MS, max: MAX_LOGIN_FAILURES });
+    if (!attempt.allowed) {
+      const minutes = Math.max(1, Math.ceil((attempt.resetAt.getTime() - Date.now()) / 60000));
+      throw new AppError(`Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${minutes} phút hoặc dùng chức năng quên mật khẩu.`, 429);
+    }
     const user = await userRepository.findByIdentifier(loginIdentifier, true);
     if (!user) throw new AppError('Thông tin đăng nhập không chính xác', 401);
     if (user.status === 'locked') throw new AppError('Tài khoản đã bị khóa', 403);
@@ -196,6 +214,7 @@ class AuthService {
     const passwordMatches = Boolean(user.password) && await bcrypt.compare(password, user.password);
     if (!passwordMatches) throw new AppError('Thông tin đăng nhập không chính xác', 401);
 
+    await clearRateLimit(failureKey);
     return this.issueSession(user);
   }
 

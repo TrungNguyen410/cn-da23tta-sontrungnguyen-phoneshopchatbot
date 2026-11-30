@@ -97,6 +97,17 @@ class OrderRepository extends BaseRepository {
     return order?.toJSON() || null;
   }
 
+  // Writes to the order first so two transactions touching its payment conflict
+  // (MongoDB aborts one with a WriteConflict and withTransaction retries it after the other commits).
+  async lockForPayment(id, session) {
+    const order = await Order.findOneAndUpdate(
+      { _id: id, isDeleted: false },
+      { $inc: { paymentLockVersion: 1 } },
+      { returnDocument: 'after', session },
+    );
+    return order?.toJSON() || null;
+  }
+
   async updateState(id, filter, payload, session) {
     const order = await Order.findOneAndUpdate(
       { _id: id, isDeleted: false, ...filter },

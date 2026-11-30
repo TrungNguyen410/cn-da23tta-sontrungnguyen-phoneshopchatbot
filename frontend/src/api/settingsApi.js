@@ -16,6 +16,11 @@ const settingMetadata = {
   instagram: { group: 'social', label: 'Instagram URL' },
   youtube: { group: 'social', label: 'YouTube URL' },
   zaloUrl: { group: 'social', label: 'Zalo URL' },
+  storeProvince: { group: 'checkout', label: 'Store province' },
+  storeWard: { group: 'checkout', label: 'Store ward' },
+  freeShippingRadiusKm: { group: 'checkout', label: 'Free shipping radius (km)' },
+  provinceShippingFee: { group: 'checkout', label: 'Shipping fee outside the radius' },
+  freeShippingThreshold: { group: 'checkout', label: 'Free shipping threshold' },
 };
 
 export const settingsApi = {
