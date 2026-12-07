@@ -207,6 +207,22 @@ describe('order and payment rules from the code review', () => {
     expect(retry.body.data.id).toBe(first.body.data.id);
   });
 
+  it('limits the quantity of one line by stock only, not by a fixed cap', async () => {
+    await createUser({ email: 'bulk@test.com', phone: '0912345678' });
+    const token = await login('0912345678');
+    const product = await seedProduct('bulk-phone', { stock: 30 });
+    const place = (quantity) => request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ items: [{ productId: product.id, quantity }], customer: customer(), paymentMethod: 'cod' });
+
+    const order = await place(25).expect(201);
+    expect(order.body.data.items[0].quantity).toBe(25);
+
+    const tooMany = await place(6).expect(400);
+    expect(tooMany.body.message).toMatch(/không đủ số lượng tồn kho/);
+  });
+
   it('uses the Vietnam calendar for voucher validity and order numbers', async () => {
     // 31/12/2026 23:30 Vietnam = 16:30 UTC; 01/01/2027 06:30 Vietnam = 31/12/2026 23:30 UTC.
     const lastEvening = new Date('2026-12-31T16:30:00Z');

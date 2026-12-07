@@ -43,7 +43,8 @@ const commonCreate = [
   body('items.*.accessoryId').optional({ checkFalsy: true }).isString().trim()
     .isLength({ min: 1, max: MAX_ITEM_ID_LENGTH }),
   body('items.*.type').optional().isIn(['product', 'accessory']).withMessage('Loại mặt hàng không hợp lệ'),
-  body('items.*.quantity').isInt({ min: 1, max: 20 }).withMessage('Số lượng mặt hàng không hợp lệ'),
+  // No fixed per-line cap: orderService checks the quantity against current stock.
+  body('items.*.quantity').isInt({ min: 1 }).withMessage('Số lượng mặt hàng không hợp lệ'),
   body('customer.fullName').trim().notEmpty().isLength({ max: 120 }),
   body('customer.email').optional({ checkFalsy: true }).isEmail().normalizeEmail(),
   body('customer.phone').trim().custom((value) => Boolean(normalizeVietnamesePhone(value))),
