@@ -11,7 +11,7 @@ const voucherService = require('./voucherService');
 const withTransaction = require('../utils/withTransaction');
 const { normalizeVietnamesePhone } = require('../utils/phone');
 const { vietnamDatePart } = require('../utils/vietnamTime');
-const { isCompleteShippingAddress, toShippingAddress } = require('../utils/shippingAddress');
+const { addToAddressBook, addressBookUpdate, savedAddressesOf } = require('../utils/shippingAddress');
 
 const allowedStatuses = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
 const statusTransitions = {
@@ -210,19 +210,23 @@ class OrderService {
 
   async create(payload, user, metadata = {}) {
     const order = await this.placeOrder(payload, user, metadata);
-    await this.rememberShippingAddress(user, order.customer, payload.saveAddress === true);
+    // `saveAddress` is the older name of the "make it my default address" flag.
+    const makeDefault = payload.setDefaultAddress === true || payload.saveAddress === true;
+    await this.rememberShippingAddress(user, order.customer, makeDefault);
     return order;
   }
 
-  // Keeps the receiver details on the account so the next checkout is prefilled.
-  // The first order always saves them; later orders only when the customer ticks "save as default".
-  async rememberShippingAddress(user, customer, requested) {
+  // Adds the receiver to the account's address book (Địa chỉ 1, 2, 3...) unless it is already there,
+  // so a later checkout can pick it again. The first address becomes the default; afterwards a new
+  // one only does when the customer asks for it.
+  async rememberShippingAddress(user, customer, makeDefault) {
     if (!user?.id) return;
-    if (!requested && isCompleteShippingAddress(user.shippingAddress)) return;
-    const shippingAddress = toShippingAddress(customer);
-    if (!isCompleteShippingAddress(shippingAddress)) return;
     try {
-      await userRepository.update(user.id, { shippingAddress });
+      const current = await userRepository.findById(user.id);
+      if (!current) return;
+      const book = addToAddressBook(savedAddressesOf(current), customer, { makeDefault });
+      if (!book) return;
+      await userRepository.update(user.id, addressBookUpdate(book));
     } catch (error) {
       // The order is already committed; a failed convenience save must not fail checkout.
       console.error('Could not save the shipping address', error.message);

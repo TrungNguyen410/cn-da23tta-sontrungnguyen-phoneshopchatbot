@@ -259,33 +259,72 @@ describe('Checkout payment methods', () => {
       await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
       const payload = orderApi.create.mock.calls[0][0];
       expect(payload.customer).toEqual(savedAddress);
-      expect(payload.saveAddress).toBe(false);
+      expect(payload.setDefaultAddress).toBe(false);
       expect(payload.customer).not.toHaveProperty('district');
-      expect(updateLocalUser).not.toHaveBeenCalled();
+      expect(updateLocalUser).toHaveBeenCalledWith({
+        shippingAddresses: [expect.objectContaining({ ...savedAddress, isDefault: true })],
+        shippingAddress: savedAddress,
+      });
     });
 
-    it('opens the form for another address and saves it only when ticked', async () => {
+    it('lists every saved address in a dropdown and preselects the default one', async () => {
+      const office = { ...savedAddress, address: '8 Phan Đình Phùng', province: 'Hà Nội', ward: 'Phường Ba Đình' };
+      useAuth.mockReturnValue({
+        user: {
+          id: 'user-1',
+          fullName: 'Nguyễn Minh Anh',
+          phone: '0911111111',
+          shippingAddresses: [
+            { id: 'a1', ...savedAddress, isDefault: false },
+            { id: 'a2', ...office, isDefault: true },
+          ],
+        },
+        updateLocalUser,
+      });
       render(<MemoryRouter><Checkout /></MemoryRouter>);
-      fireEvent.click(screen.getByRole('button', { name: /Giao đến địa chỉ khác/i }));
 
+      const picker = screen.getByRole('combobox', { name: 'Giao đến' });
+      expect(picker).toHaveValue('a2');
+      expect(screen.getByRole('option', { name: /^Địa chỉ 1: / })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: /^Địa chỉ 2 \(mặc định\): / })).toBeInTheDocument();
+      fireEvent.change(picker, { target: { value: 'a1' } });
+      expect(screen.getByText('45 Lê Lợi, Phường Sài Gòn, TP. Hồ Chí Minh')).toBeInTheDocument();
+      await clickPlaceOrder();
+
+      await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
+      expect(orderApi.create.mock.calls[0][0].customer).toEqual(savedAddress);
+    });
+
+    it('adds a different address to the address book and makes it the default only when ticked', async () => {
+      render(<MemoryRouter><Checkout /></MemoryRouter>);
+      fireEvent.change(screen.getByRole('combobox', { name: 'Giao đến' }), { target: { value: 'new' } });
+
+      expect(screen.getByText(/sẽ được lưu thành Địa chỉ 2/)).toBeInTheDocument();
       expect(screen.getByLabelText(/Tỉnh\/thành phố/i)).toHaveValue('');
       fireEvent.change(screen.getByLabelText(/Tỉnh\/thành phố/i), { target: { value: 'Hà Nội' } });
       fireEvent.change(screen.getByLabelText(/Phường\/xã\/đặc khu/i), { target: { value: 'Phường Ba Đình' } });
       fireEvent.change(screen.getByLabelText(/Số nhà, tên đường/i), { target: { value: '8 Phan Đình Phùng' } });
-      fireEvent.click(screen.getByRole('checkbox', { name: /Lưu làm địa chỉ mặc định/i }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /Đặt làm địa chỉ mặc định/i }));
       await clickPlaceOrder();
 
       await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
       const payload = orderApi.create.mock.calls[0][0];
       expect(payload.customer).toMatchObject({ address: '8 Phan Đình Phùng', province: 'Hà Nội', ward: 'Phường Ba Đình' });
-      expect(payload.saveAddress).toBe(true);
-      expect(updateLocalUser).toHaveBeenCalledWith({ shippingAddress: payload.customer });
+      expect(payload.setDefaultAddress).toBe(true);
+      const { shippingAddresses, shippingAddress } = updateLocalUser.mock.calls[0][0];
+      expect(shippingAddresses.map(({ address, isDefault }) => [address, isDefault])).toEqual([
+        ['45 Lê Lợi', false],
+        ['8 Phan Đình Phùng', true],
+      ]);
+      expect(shippingAddress).toEqual(payload.customer);
     });
 
     it('can switch back to the saved address', () => {
       render(<MemoryRouter><Checkout /></MemoryRouter>);
-      fireEvent.click(screen.getByRole('button', { name: /Giao đến địa chỉ khác/i }));
-      fireEvent.click(screen.getByRole('button', { name: 'Dùng địa chỉ đã lưu' }));
+      const picker = screen.getByRole('combobox', { name: 'Giao đến' });
+      fireEvent.change(picker, { target: { value: 'new' } });
+      expect(screen.getByLabelText(/Số nhà, tên đường/i)).toBeInTheDocument();
+      fireEvent.change(picker, { target: { value: 'legacy-address' } });
 
       expect(screen.getByText('45 Lê Lợi, Phường Sài Gòn, TP. Hồ Chí Minh')).toBeInTheDocument();
     });
@@ -307,7 +346,10 @@ describe('Checkout payment methods', () => {
       await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
       const payload = orderApi.create.mock.calls[0][0];
       expect(payload.customer.ward).toBe('Phường Sài Gòn');
-      expect(payload.saveAddress).toBe(true);
+      expect(payload.setDefaultAddress).toBe(false);
+      expect(updateLocalUser).toHaveBeenCalledWith(expect.objectContaining({
+        shippingAddresses: [expect.objectContaining({ ward: 'Phường Sài Gòn', isDefault: true })],
+      }));
     });
 
     it('rejects a ward that does not belong to the chosen province', async () => {

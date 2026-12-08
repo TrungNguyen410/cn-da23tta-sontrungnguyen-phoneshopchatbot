@@ -12,14 +12,12 @@ import LoadError from '../components/common/LoadError';
 import AccessibleDialog from '../components/common/AccessibleDialog';
 import MyVouchers from '../components/order/MyVouchers';
 import OrderLookupPanel from '../components/order/OrderLookupPanel';
-import ShippingAddressFields from '../components/order/ShippingAddressFields';
+import AddressBook from '../components/order/AddressBook';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
-import { useWards } from '../hooks/useWards';
 import { formatCurrency, formatDate } from '../utils/formatCurrency';
 import { getOrderStatus } from '../utils/orderStatus';
-import { emptyShippingAddress, pickShippingAddress, validateShippingAddress } from '../utils/shippingAddress';
-import { matchWard } from '../utils/wards';
+import { savedAddressesOf } from '../utils/shippingAddress';
 import { isStrongEnoughPassword, validateRequired } from '../utils/validators';
 
 // Customers may cancel only before the shop confirms the order (same rule as the backend).
@@ -44,12 +42,6 @@ export default function Account() {
   });
   const [profile, setProfile] = useState({ fullName: user.fullName, phone: user.phone });
   const [profileErrors, setProfileErrors] = useState({});
-  const [shippingAddress, setShippingAddress] = useState(() => (
-    user.shippingAddress ? pickShippingAddress(user.shippingAddress) : emptyShippingAddress(user)
-  ));
-  const [addressErrors, setAddressErrors] = useState({});
-  const [savingAddress, setSavingAddress] = useState(false);
-  const { wards, ready: wardsReady, failed: wardsFailed } = useWards(shippingAddress.province);
   const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -93,30 +85,6 @@ export default function Account() {
   const updateProfileField = (key, value) => {
     setProfile((current) => ({ ...current, [key]: value }));
     setProfileErrors((current) => ({ ...current, [key]: '' }));
-  };
-  const updateAddressField = (key, value) => {
-    setShippingAddress((current) => ({ ...current, [key]: value }));
-    setAddressErrors((current) => ({ ...current, [key]: '' }));
-  };
-  const saveShippingAddress = async (event) => {
-    event.preventDefault();
-    const nextErrors = validateShippingAddress(shippingAddress, { wards, wardsReady });
-    setAddressErrors(nextErrors);
-    if (Object.keys(nextErrors).length) return toast.error('Vui lòng kiểm tra lại địa chỉ nhận hàng');
-    const address = pickShippingAddress({
-      ...shippingAddress,
-      ward: (wardsReady && matchWard(wards, shippingAddress.ward)) || shippingAddress.ward,
-    });
-    setSavingAddress(true);
-    try {
-      await updateProfile({ shippingAddress: address });
-      setShippingAddress(address);
-      toast.success('Đã lưu địa chỉ nhận hàng mặc định');
-    } catch (error) {
-      toast.error(error.friendlyMessage || error.message);
-    } finally {
-      setSavingAddress(false);
-    }
   };
   const savePassword = async (event) => {
     event.preventDefault();
@@ -208,24 +176,11 @@ export default function Account() {
                 <button className="btn btn-primary">Lưu thay đổi</button>
               </form>
             )}
-            {tab === 'profile' && (
-              <form className="account-address-form" onSubmit={saveShippingAddress}>
-                <div className="content-heading"><h2>Địa chỉ nhận hàng mặc định</h2><p>Tự điền sẵn khi thanh toán. Địa chỉ theo đơn vị hành chính mới (tỉnh/thành, phường/xã), không còn quận/huyện.</p></div>
-                <ShippingAddressFields
-                  idPrefix="profile-address"
-                  value={shippingAddress}
-                  errors={addressErrors}
-                  onChange={updateAddressField}
-                  wards={wards}
-                  wardsFailed={wardsFailed}
-                />
-                <button className="btn btn-primary" disabled={savingAddress}>{savingAddress ? 'Đang lưu…' : 'Lưu địa chỉ'}</button>
-              </form>
-            )}
+            {tab === 'profile' && <AddressBook user={user} updateProfile={updateProfile} />}
             {tab === 'orders' && (
               <div>
                 <div className="content-heading"><h2>Đơn hàng của tôi</h2><p>Theo dõi trạng thái và xem lại lịch sử mua sắm.</p></div>
-                <OrderLookupPanel initialPhone={user.phone || user.shippingAddress?.phone || ''} />
+                <OrderLookupPanel initialPhone={user.phone || savedAddressesOf(user)[0]?.phone || ''} />
                 {loadingOrders ? <Loading /> : ordersError ? (
                   <LoadError message={ordersError} onRetry={loadOrders} />
                 ) : orders.length === 0 ? <EmptyState title="Bạn chưa có đơn hàng" actionLabel="Mua sắm ngay" actionTo="/products" /> : (

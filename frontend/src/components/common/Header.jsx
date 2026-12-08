@@ -184,7 +184,7 @@ export default function Header() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               onKeyDown={handleSearchKeyDown}
-              placeholder="Bạn cần tìm điện thoại nào?"
+              placeholder="Tìm sản phẩm..."
             />
             <button type="button" className="header-ask-ai" onClick={askAssistant}>
               <HiOutlineSparkles /> Hỏi AI

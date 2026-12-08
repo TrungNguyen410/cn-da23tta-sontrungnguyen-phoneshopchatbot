@@ -2092,10 +2092,135 @@ p,
   color: var(--color-ink-muted);
 }
 
-.account-address-form {
+.account-address-book {
   margin-top: var(--space-2xl);
   padding-top: var(--space-xl);
   border-top: 1px solid var(--color-glass-edge);
+}
+
+.address-book-empty {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-ink-muted);
+}
+
+.address-book-list {
+  display: grid;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  list-style: none;
+}
+
+.address-book-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border: 1px solid var(--color-glass-edge-strong);
+  border-radius: var(--radius-surface);
+  background: var(--color-paper-raised);
+}
+
+.address-book-list > li.is-default {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.address-book-list > li.is-editing {
+  display: block;
+}
+
+.address-book-text strong {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-ink);
+}
+
+.address-default-badge {
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.address-book-text > span {
+  display: block;
+  margin-top: var(--space-3xs);
+  color: var(--color-ink);
+}
+
+.address-book-text p {
+  margin: var(--space-3xs) 0;
+  color: var(--color-ink);
+  text-wrap: pretty;
+}
+
+.address-book-text small {
+  color: var(--color-ink-muted);
+}
+
+.address-book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-xs);
+}
+
+.address-book-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 2.25rem;
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper-raised);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.address-book-actions button:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.address-book-actions button.danger:hover:not(:disabled) {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.address-book-form h3 {
+  margin: 0 0 var(--space-md);
+  font-size: 1.05rem;
+}
+
+.address-book-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.address-book-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.checkout-address-picker {
+  margin-bottom: var(--space-md);
+}
+
+.checkout-address-picker select {
+  width: 100%;
+  text-overflow: ellipsis;
 }
 
 .my-vouchers {
@@ -2501,6 +2626,14 @@ p,
 }
 
 @media (max-width: 640px) {
+  .address-book-list > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .address-book-actions {
+    justify-content: flex-start;
+  }
+
   .saved-address-card,
   .my-vouchers li {
     grid-template-columns: auto minmax(0, 1fr);

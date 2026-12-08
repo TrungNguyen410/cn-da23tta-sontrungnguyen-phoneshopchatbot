@@ -160,6 +160,16 @@ const run = async () => {
         province: 'TP. Hồ Chí Minh',
         ward: 'Phường Sài Gòn',
       },
+      shippingAddresses: [{
+        id: 'address-customer-1',
+        fullName: 'Nguyen Minh Anh',
+        email: 'user@gmail.com',
+        phone: '0911111111',
+        address: '45 Lê Lợi',
+        province: 'TP. Hồ Chí Minh',
+        ward: 'Phường Sài Gòn',
+        isDefault: true,
+      }],
       avatar: imageFor('Minh Anh', '0f766e'),
     },
     {

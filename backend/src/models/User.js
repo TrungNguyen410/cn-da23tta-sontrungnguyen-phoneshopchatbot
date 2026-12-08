@@ -14,6 +14,16 @@ const shippingAddressSchema = new mongoose.Schema(
   { _id: false },
 );
 
+// One entry of the address book ("Địa chỉ 1, 2, 3..."): the receiver fields plus a string id and the default flag.
+const savedAddressSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, trim: true },
+    ...shippingAddressSchema.obj,
+    isDefault: { type: Boolean, default: false },
+  },
+  { _id: false, id: false },
+);
+
 const userSchema = new mongoose.Schema(
   {
     _id: stringId,
@@ -27,7 +37,9 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ['customer', 'admin'], default: 'customer', index: true },
     status: { type: String, enum: ['active', 'locked', 'inactive'], default: 'active', index: true },
     address: { type: String, default: '' },
-    // Saved receiver details, prefilled at checkout so returning customers skip the address form.
+    // Every address the customer has shipped to or added; one of them is the default picked at checkout.
+    shippingAddresses: { type: [savedAddressSchema], default: [] },
+    // Copy of the default entry (older accounts only have this field; it becomes "Địa chỉ 1").
     shippingAddress: { type: shippingAddressSchema, default: null },
     avatar: { type: String, default: '' },
     wishlist: { type: [String], default: [] },

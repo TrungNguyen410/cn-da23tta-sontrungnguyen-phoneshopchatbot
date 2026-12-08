@@ -11,7 +11,11 @@ const { clearRateLimit, consumeRateLimit } = require('../repositories/rateLimitR
 const otpDeliveryService = require('./otpDeliveryService');
 const firebaseTokenVerifier = require('./firebaseTokenVerifier');
 const { normalizeVietnamesePhone } = require('../utils/phone');
-const { toShippingAddress } = require('../utils/shippingAddress');
+const {
+  addToAddressBook,
+  addressBookUpdate,
+  savedAddressesOf,
+} = require('../utils/shippingAddress');
 
 const publicUser = (user) => (typeof user.toJSON === 'function' ? user.toJSON() : user);
 
@@ -225,9 +229,18 @@ class AuthService {
   }
 
   async updateProfile(userId, payload) {
-    const allowed = ['fullName', 'address', 'avatar', 'shippingAddress'];
+    const allowed = ['fullName', 'address', 'avatar'];
     const updates = Object.fromEntries(Object.entries(payload).filter(([key]) => allowed.includes(key)));
-    if (updates.shippingAddress) updates.shippingAddress = toShippingAddress(updates.shippingAddress);
+    if (Array.isArray(payload.shippingAddresses)) {
+      // The account page sends the whole address book after adding, editing or deleting an entry.
+      Object.assign(updates, addressBookUpdate(payload.shippingAddresses));
+    } else if (payload.shippingAddress) {
+      // A single address (older clients) is added to the book and made the default.
+      const user = await userRepository.findById(userId);
+      if (!user) throw new AppError('Không tìm thấy người dùng', 404);
+      const book = addToAddressBook(savedAddressesOf(user), payload.shippingAddress, { makeDefault: true });
+      if (book) Object.assign(updates, addressBookUpdate(book));
+    }
     return userRepository.update(userId, updates);
   }
 

@@ -101,17 +101,24 @@ describe('mock customer rules', () => {
     await expect(mockDb.cancelMyOrder(second.id)).rejects.toMatchObject({ response: { status: 403 } });
   });
 
-  it('keeps the saved address unless the customer asks to replace it', async () => {
+  it('adds every new receiver to the address book and changes the default only when asked', async () => {
     setSession(customer);
     const product = activeProduct();
-    const savedBefore = storage.get(STORAGE_KEYS.mockUsers).find((user) => user.id === customer.id).shippingAddress;
+    const storedUser = () => storage.get(STORAGE_KEYS.mockUsers).find((user) => user.id === customer.id);
+    const savedBefore = storedUser().shippingAddress;
 
-    const order = await mockDb.createOrder({ items: [{ productId: product.id, quantity: 1 }], customer: receiver, saveAddress: false });
-    expect(order).not.toHaveProperty('saveAddress');
-    expect(storage.get(STORAGE_KEYS.mockUsers).find((user) => user.id === customer.id).shippingAddress).toEqual(savedBefore);
+    const order = await mockDb.createOrder({ items: [{ productId: product.id, quantity: 1 }], customer: receiver, setDefaultAddress: false });
+    expect(order).not.toHaveProperty('setDefaultAddress');
+    expect(storedUser().shippingAddress).toEqual(savedBefore);
+    expect(storedUser().shippingAddresses.map(({ address, isDefault }) => [address, isDefault])).toEqual([
+      [savedBefore.address, true],
+      [receiver.address, false],
+    ]);
 
-    await mockDb.createOrder({ items: [{ productId: product.id, quantity: 1 }], customer: receiver, saveAddress: true });
-    expect(storage.get(STORAGE_KEYS.mockUsers).find((user) => user.id === customer.id).shippingAddress).toEqual(receiver);
+    await mockDb.createOrder({ items: [{ productId: product.id, quantity: 1 }], customer: receiver, setDefaultAddress: true });
+    expect(storedUser().shippingAddress).toEqual(receiver);
+    expect(storedUser().shippingAddresses).toHaveLength(2);
+    expect(storedUser().shippingAddresses[1]).toMatchObject({ ...receiver, isDefault: true });
   });
 
   it('shows and accepts a gift voucher only for the gifted customer', async () => {

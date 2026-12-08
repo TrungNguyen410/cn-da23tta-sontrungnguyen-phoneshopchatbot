@@ -29,6 +29,16 @@ export const mockUsers = [
       province: 'TP. Hồ Chí Minh',
       ward: 'Phường Sài Gòn',
     },
+    shippingAddresses: [{
+      id: 'address-customer-1',
+      fullName: 'Nguyễn Minh Anh',
+      email: 'user@gmail.com',
+      phone: '0911111111',
+      address: '45 Lê Lợi',
+      province: 'TP. Hồ Chí Minh',
+      ward: 'Phường Sài Gòn',
+      isDefault: true,
+    }],
     createdAt: '2025-03-18T08:00:00.000Z',
   },
   {

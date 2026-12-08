@@ -30,13 +30,27 @@ const status = () => ({
 
 const resetCooldowns = () => cooldownUntil.clear();
 
+// Gemini 3 and later think before answering (Flash defaults to MEDIUM), which adds seconds to every
+// reply. A shop assistant needs little reasoning, so GEMINI_THINKING_LEVEL (default "low") lowers it.
+// Older models and "-latest" aliases do not take thinkingLevel, so they keep their own default.
+const supportsThinkingLevel = (model) => {
+  const match = /^gemini-(\d+)/.exec(String(model || ''));
+  return Boolean(match) && Number(match[1]) >= 3;
+};
+
+const thinkingConfig = (model) => {
+  const level = String(env.gemini.thinkingLevel || '').trim().toLowerCase();
+  return level && supportsThinkingLevel(model) ? { thinkingConfig: { thinkingLevel: level } } : {};
+};
+
 // toolMode 'NONE' keeps the tool declarations (the history has function calls) but forces a text answer.
-const buildBody = ({ systemInstruction, contents, tools = [], toolMode }) => ({
+const buildBody = ({ systemInstruction, contents, tools = [], toolMode }, model) => ({
   systemInstruction: { parts: [{ text: systemInstruction }] },
   contents,
   generationConfig: {
     temperature: 0.4,
     maxOutputTokens: env.gemini.maxOutputTokens,
+    ...thinkingConfig(model),
   },
   ...(tools.length ? { tools: [{ functionDeclarations: tools }] } : {}),
   ...(tools.length && toolMode ? { toolConfig: { functionCallingConfig: { mode: toolMode } } } : {}),
@@ -68,7 +82,7 @@ const post = async (method, payload) => {
           'Content-Type': 'application/json',
           'x-goog-api-key': env.gemini.apiKey,
         },
-        body: JSON.stringify(buildBody(payload)),
+        body: JSON.stringify(buildBody(payload, model)),
         signal: AbortSignal.timeout(env.gemini.timeoutMs),
       });
     } catch (error) {
@@ -151,6 +165,7 @@ const stream = async (payload, onText = () => {}) => {
 };
 
 module.exports = {
+  buildBody,
   generate,
   isConfigured,
   resetCooldowns,

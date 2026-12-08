@@ -1128,7 +1128,9 @@ h4,
   position: fixed;
   inset-inline-end: max(var(--space-md), env(safe-area-inset-right));
   inset-block-end: calc(max(var(--space-md), env(safe-area-inset-bottom)) + 2.75rem + var(--space-xs));
-  z-index: var(--z-sticky);
+  /* Above the sticky site header: a tall panel reaches the top of the viewport, and below the header
+     its close and new-chat buttons sat under the header and could not be clicked. */
+  z-index: calc(var(--z-navigation) + 1);
   display: grid;
   justify-items: end;
   gap: var(--space-xs);

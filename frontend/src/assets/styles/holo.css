@@ -368,7 +368,7 @@ h4 {
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: 0 6px;
+  padding: 0 4px;
   background: transparent;
   border: 0;
   outline: 0;
@@ -413,7 +413,8 @@ h4 {
   flex: none;
   height: 34px;
   min-width: 0;
-  padding: 0 13px;
+  /* Kept narrow so the search text next to it is not cut off on 1180-1400px screens. */
+  padding: 0 11px;
   border-radius: var(--radius-pill);
   background: var(--color-ink);
   border: 0;
@@ -567,6 +568,14 @@ h4 {
 
   .site-header .header-account.is-signed-in {
     padding: 0 3px;
+  }
+}
+
+/* Just above the hamburger breakpoint the menu leaves the search box little room: tighter links keep
+   its placeholder readable next to the "Hỏi AI" button. */
+@media (max-width: 1260px) {
+  .site-header .desktop-nav a {
+    padding: 8px 7px;
   }
 }
 

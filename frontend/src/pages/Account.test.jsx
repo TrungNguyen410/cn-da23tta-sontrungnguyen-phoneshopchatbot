@@ -79,10 +79,13 @@ describe('Account profile', () => {
     }
   });
 
-  it('saves the default shipping address with the new ward list', async () => {
+  it('adds a shipping address to the address book with the new ward list', async () => {
     const user = userEvent.setup();
+    authMock.updateProfile.mockImplementation(async ({ shippingAddresses }) => ({ ...authMock.user, shippingAddresses }));
     render(<MemoryRouter><Account /></MemoryRouter>);
 
+    expect(screen.getByText('Bạn chưa lưu địa chỉ nào.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Thêm địa chỉ/ }));
     expect(screen.getByLabelText(/Số nhà, tên đường/)).toHaveValue('1 Main Street');
     await user.selectOptions(screen.getByLabelText(/Tỉnh\/thành phố/), 'Hà Nội');
     const ward = screen.getByLabelText(/Phường\/xã\/đặc khu/);
@@ -91,16 +94,45 @@ describe('Account profile', () => {
     await user.click(screen.getByRole('button', { name: 'Lưu địa chỉ' }));
 
     expect(authMock.updateProfile).toHaveBeenCalledWith({
-      shippingAddress: {
+      shippingAddresses: [{
         fullName: 'Test User',
         email: 'user@test.com',
         phone: '0912345678',
         address: '1 Main Street',
         province: 'Hà Nội',
         ward: 'Phường Ba Đình',
-      },
+        isDefault: true,
+      }],
     });
-    expect(toast.success).toHaveBeenCalledWith('Đã lưu địa chỉ nhận hàng mặc định');
+    expect(toast.success).toHaveBeenCalledWith('Đã thêm địa chỉ mới');
+    expect(await screen.findByText('Địa chỉ 1')).toBeInTheDocument();
+    expect(screen.getByText('Mặc định')).toBeInTheDocument();
+  });
+
+  it('changes the default and deletes entries of the address book', async () => {
+    const user = userEvent.setup();
+    const home = { id: 'a1', fullName: 'Test User', email: 'user@test.com', phone: '0912345678', address: '1 Main Street', province: 'Hà Nội', ward: 'Phường Ba Đình', isDefault: true };
+    const office = { ...home, id: 'a2', address: '9 Office Road', isDefault: false };
+    const original = authMock.user;
+    authMock.user = { ...original, shippingAddresses: [home, office] };
+    authMock.updateProfile.mockImplementation(async ({ shippingAddresses }) => ({ ...authMock.user, shippingAddresses }));
+    try {
+      render(<MemoryRouter><Account /></MemoryRouter>);
+
+      await user.click(screen.getByRole('button', { name: /Đặt mặc định/ }));
+      expect(authMock.updateProfile).toHaveBeenLastCalledWith({
+        shippingAddresses: [{ ...home, isDefault: false }, { ...office, isDefault: true }],
+      });
+
+      await user.click(await screen.findByRole('button', { name: 'Xoá địa chỉ 1' }));
+      await user.click(screen.getByRole('button', { name: 'Confirm cancellation' }));
+      expect(authMock.updateProfile).toHaveBeenLastCalledWith({
+        shippingAddresses: [{ ...office, isDefault: true }],
+      });
+      await waitFor(() => expect(screen.queryByText('1 Main Street, Phường Ba Đình, Hà Nội')).not.toBeInTheDocument());
+    } finally {
+      authMock.user = original;
+    }
   });
 
   it('reorders from current catalog data and reports unavailable historical lines once', async () => {

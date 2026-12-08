@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FiCheckCircle, FiCreditCard, FiEdit2, FiMapPin, FiPackage, FiUser } from 'react-icons/fi';
+import { FiCheckCircle, FiCreditCard, FiMapPin, FiPackage, FiUser } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { orderApi } from '../api/orderApi';
@@ -13,10 +13,14 @@ import { PAYMENT_METHODS } from '../utils/constants';
 import { calculateVoucherDiscount } from '../utils/checkoutPricing';
 import { formatCurrency } from '../utils/formatCurrency';
 import {
+  addToAddressBook,
+  addressBookFields,
+  addressOptionLabel,
+  defaultAddressOf,
   emptyShippingAddress,
   formatShippingAddress,
-  isUsableSavedAddress,
   pickShippingAddress,
+  savedAddressesOf,
   validateShippingAddress,
 } from '../utils/shippingAddress';
 import { matchWard } from '../utils/wards';
@@ -26,6 +30,7 @@ const paymentHint = (method) => {
   if (method === 'cod') return 'Thanh toán trực tiếp cho nhân viên giao hàng';
   return 'Đặt hàng rồi quét mã VietQR theo mã đơn; thanh toán được xác nhận tự động';
 };
+const NEW_ADDRESS = 'new';
 const createCheckoutKey = () =>
   `checkout-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
 
@@ -33,14 +38,15 @@ export default function Checkout() {
   const navigate = useNavigate();
   const { user, updateLocalUser } = useAuth();
   const cart = useCart();
-  // A complete saved address skips the form; "Giao đến địa chỉ khác" opens it again.
-  const [savedAddress] = useState(() => (
-    isUsableSavedAddress(user?.shippingAddress) ? pickShippingAddress(user.shippingAddress) : null
-  ));
-  const [useSavedAddress, setUseSavedAddress] = useState(Boolean(savedAddress));
-  const [saveAsDefault, setSaveAsDefault] = useState(false);
+  // The account's address book (Địa chỉ 1, 2, 3...). The default one is picked first; the dropdown
+  // switches to another saved address or to "Giao đến địa chỉ khác", which opens the form.
+  const [savedAddresses] = useState(() => savedAddressesOf(user));
+  const [selectedAddressId, setSelectedAddressId] = useState(() => defaultAddressOf(savedAddresses)?.id || NEW_ADDRESS);
+  const useSavedAddress = selectedAddressId !== NEW_ADDRESS;
+  const [setAsDefault, setSetAsDefault] = useState(false);
   const [form, setForm] = useState(() => ({
-    ...(savedAddress || emptyShippingAddress(user || {})),
+    ...emptyShippingAddress(user || {}),
+    ...(defaultAddressOf(savedAddresses) ? pickShippingAddress(defaultAddressOf(savedAddresses)) : {}),
     note: '',
     paymentMethod: 'cod',
   }));
@@ -130,32 +136,31 @@ export default function Checkout() {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: '' }));
   };
-  const showAddressForm = () => {
-    setUseSavedAddress(false);
-    setSaveAsDefault(false);
+  const chooseAddress = (id) => {
+    setSelectedAddressId(id);
+    setSetAsDefault(false);
     setErrors({});
-    setForm((current) => ({ ...current, address: '', province: '', ward: '' }));
-  };
-  const restoreSavedAddress = () => {
-    setUseSavedAddress(true);
-    setSaveAsDefault(false);
-    setErrors({});
-    setForm((current) => ({ ...current, ...savedAddress }));
+    const saved = savedAddresses.find((address) => address.id === id);
+    setForm((current) => (saved
+      ? { ...current, ...pickShippingAddress(saved) }
+      : { ...current, address: '', province: '', ward: '' }));
   };
 
   const validateCheckout = () => {
     const nextErrors = validateShippingAddress(form, { wards, wardsReady });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
-      // A saved address that no longer validates is reopened so the customer can fix it.
-      if (useSavedAddress) setUseSavedAddress(false);
+      // A saved address that no longer validates (e.g. no email yet) is opened in the form so the customer
+      // can complete it; the corrected receiver is saved to the address book with the order.
+      if (useSavedAddress) setSelectedAddressId(NEW_ADDRESS);
       toast.error('Vui lòng kiểm tra lại thông tin nhận hàng');
       return false;
     }
     return true;
   };
-  // The first order saves the address; afterwards only a new address with "save as default" ticked does.
-  const shouldSaveAddress = !useSavedAddress && (!savedAddress || saveAsDefault);
+  // Every new address is added to the account's address book with the order; ticking the box also
+  // makes it the default for the next checkout.
+  const makeDefaultAddress = !useSavedAddress && savedAddresses.length > 0 && setAsDefault;
 
   const checkoutItems = cart.cartItems.map((item) => {
     const type = item.type === 'accessory' || item.accessoryId ? 'accessory' : 'product';
@@ -177,7 +182,7 @@ export default function Checkout() {
   const orderPayload = () => ({
     items: checkoutItems,
     customer: receiver(),
-    saveAddress: shouldSaveAddress,
+    setDefaultAddress: makeDefaultAddress,
     note: form.note.trim(),
     paymentMethod: form.paymentMethod,
     voucherCode: freeShippingVoucherUnused ? null : cart.voucher?.code || null,
@@ -190,7 +195,8 @@ export default function Checkout() {
     try {
       const payload = orderPayload();
       const order = await orderApi.create(payload, idempotencyKeyRef.current);
-      if (payload.saveAddress) updateLocalUser?.({ shippingAddress: payload.customer });
+      const book = addToAddressBook(savedAddresses, payload.customer, { makeDefault: payload.setDefaultAddress });
+      if (book) updateLocalUser?.(addressBookFields(book));
       cart.clearCart();
       navigate(`/order-success/${order.id}`, { state: { order }, replace: true });
     } catch (error) {
@@ -218,27 +224,29 @@ export default function Checkout() {
           <div className="checkout-main">
             <section className="panel checkout-section">
               <h2><FiUser /> Thông tin người nhận</h2>
+              {savedAddresses.length > 0 && (
+                <label className="form-field checkout-address-picker">
+                  <span>Giao đến</span>
+                  <select value={selectedAddressId} onChange={(event) => chooseAddress(event.target.value)}>
+                    {savedAddresses.map((address, index) => (
+                      <option key={address.id} value={address.id}>{addressOptionLabel(address, index)}</option>
+                    ))}
+                    <option value={NEW_ADDRESS}>+ Giao đến địa chỉ khác</option>
+                  </select>
+                </label>
+              )}
               {useSavedAddress ? (
                 <div className="saved-address-card">
                   <FiMapPin aria-hidden="true" />
                   <div>
-                    <small>Giao đến địa chỉ đã lưu</small>
+                    <small>Địa chỉ {savedAddresses.findIndex((address) => address.id === selectedAddressId) + 1} đã lưu</small>
                     <strong>{form.fullName} · {form.phone}</strong>
                     <p>{formatShippingAddress(form)}</p>
                     <span>{form.email}</span>
                   </div>
-                  <button type="button" className="btn btn-outline" onClick={showAddressForm}>
-                    <FiEdit2 /> Giao đến địa chỉ khác
-                  </button>
                 </div>
               ) : (
                 <>
-                  {savedAddress && (
-                    <div className="address-switch">
-                      <span>Đơn này giao đến địa chỉ mới</span>
-                      <button type="button" onClick={restoreSavedAddress}>Dùng địa chỉ đã lưu</button>
-                    </div>
-                  )}
                   <ShippingAddressFields
                     idPrefix="checkout"
                     value={form}
@@ -247,11 +255,16 @@ export default function Checkout() {
                     wards={wards}
                     wardsFailed={wardsFailed}
                   />
-                  {savedAddress ? (
-                    <label className="save-address-option">
-                      <input type="checkbox" checked={saveAsDefault} onChange={(event) => setSaveAsDefault(event.target.checked)} />
-                      <span>Lưu làm địa chỉ mặc định cho lần mua sau</span>
-                    </label>
+                  {savedAddresses.length > 0 ? (
+                    <>
+                      <p className="checkout-address-note">
+                        <FiCheckCircle /> Địa chỉ mới sẽ được lưu thành Địa chỉ {savedAddresses.length + 1} trong tài khoản
+                      </p>
+                      <label className="save-address-option">
+                        <input type="checkbox" checked={setAsDefault} onChange={(event) => setSetAsDefault(event.target.checked)} />
+                        <span>Đặt làm địa chỉ mặc định cho lần mua sau</span>
+                      </label>
+                    </>
                   ) : (
                     <p className="checkout-address-note"><FiCheckCircle /> Địa chỉ này sẽ được lưu vào tài khoản để lần sau không phải nhập lại</p>
                   )}

@@ -61,11 +61,13 @@ const resetPassword = [
   body('newPassword').isLength({ min: 6 }).withMessage('Mật khẩu mới phải có ít nhất 6 ký tự'),
 ];
 
-const shippingAddressDto = (value) => {
+const SAVED_ADDRESS_EXTRA_FIELDS = ['id', 'isDefault'];
+
+const shippingAddressDto = (value, { extraFields = [] } = {}) => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('Địa chỉ nhận hàng không hợp lệ');
   }
-  if (Object.keys(value).some((field) => !SHIPPING_ADDRESS_FIELDS.includes(field))) {
+  if (Object.keys(value).some((field) => !SHIPPING_ADDRESS_FIELDS.includes(field) && !extraFields.includes(field))) {
     throw new Error('Địa chỉ nhận hàng chứa trường không được phép');
   }
   if (SHIPPING_ADDRESS_FIELDS.some((field) => (
@@ -83,12 +85,28 @@ const shippingAddressDto = (value) => {
   return true;
 };
 
+// The address book from the account page: each entry may carry its id and whether it is the default.
+const shippingAddressesDto = (value) => {
+  if (!Array.isArray(value)) throw new Error('Danh sách địa chỉ không hợp lệ');
+  value.forEach((entry) => {
+    shippingAddressDto(entry, { extraFields: SAVED_ADDRESS_EXTRA_FIELDS });
+    if (entry.id !== undefined && (typeof entry.id !== 'string' || entry.id.length > 64)) {
+      throw new Error('Mã địa chỉ không hợp lệ');
+    }
+    if (entry.isDefault !== undefined && typeof entry.isDefault !== 'boolean') {
+      throw new Error('Địa chỉ mặc định không hợp lệ');
+    }
+  });
+  return true;
+};
+
 const updateProfile = [
   body('fullName').optional().trim().notEmpty().withMessage('Họ và tên không được để trống'),
   body('phone').not().exists().withMessage('Không thể đổi số điện thoại đăng nhập'),
   body('address').optional().trim(),
   body('avatar').optional().trim(),
-  body('shippingAddress').optional().custom(shippingAddressDto),
+  body('shippingAddress').optional().custom((value) => shippingAddressDto(value)),
+  body('shippingAddresses').optional().custom(shippingAddressesDto),
 ];
 
 const changePassword = [

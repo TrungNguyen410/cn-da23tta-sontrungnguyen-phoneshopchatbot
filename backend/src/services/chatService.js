@@ -295,9 +295,14 @@ class ChatService {
 
       if (replyText.trim()) needsBreak = true;
       contents.push(content);
+      // Calls asked for in the same turn are independent lookups, so they run at the same time;
+      // results are still recorded in the order the model asked for them.
+      const outputs = await Promise.all(calls.map(({ functionCall }) => (
+        chatTools.execute(functionCall.name, functionCall.args, { clientKey })
+      )));
       const responses = [];
-      for (const { functionCall } of calls) {
-        const output = await chatTools.execute(functionCall.name, functionCall.args, { clientKey });
+      for (const [index, { functionCall }] of calls.entries()) {
+        const output = outputs[index];
         toolCalls.push({ name: functionCall.name, args: functionCall.args || {}, ok: output.ok });
         for (const card of output.cards) {
           if (!products.some((item) => item.id === card.id)) products.push(card);

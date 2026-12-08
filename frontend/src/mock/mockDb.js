@@ -15,7 +15,12 @@ import { mockVouchers } from './mockVouchers';
 import { mockBrands, mockCategories } from './mockTaxonomy';
 import { buildDashboard, buildRevenue } from './mockDashboard';
 import { normalizeVietnamesePhone } from '../utils/validators';
-import { pickShippingAddress } from '../utils/shippingAddress';
+import {
+  addToAddressBook,
+  addressBookFields,
+  pickShippingAddress,
+  savedAddressesOf,
+} from '../utils/shippingAddress';
 
 const wait = (value, delay = 180) => new Promise((resolve) => setTimeout(() => resolve(value), delay));
 const fail = (message, status = 400) => {
@@ -73,15 +78,16 @@ const REQUIRED_ADDRESS_FIELDS = ['fullName', 'phone', 'address', 'province', 'wa
 const hasCompleteAddress = (address) => (
   Boolean(address) && REQUIRED_ADDRESS_FIELDS.every((field) => String(address[field] || '').trim())
 );
-// Same rule as orderService.rememberShippingAddress: the first order saves the address,
-// later orders only when the customer asks for it.
-const rememberShippingAddress = (userId, customer, requested) => {
+// Same rule as orderService.rememberShippingAddress: every new receiver joins the address book;
+// the first one is the default, later ones only when the customer asks for it.
+const withPhone = (address) => ({ ...address, phone: normalizeVietnamesePhone(address.phone) || address.phone });
+const rememberShippingAddress = (userId, customer, makeDefault) => {
   const users = read('users');
   const user = users.find((item) => item.id === userId);
-  if (!user || (!requested && hasCompleteAddress(user.shippingAddress))) return;
-  const shippingAddress = pickShippingAddress(customer);
-  if (!hasCompleteAddress(shippingAddress)) return;
-  user.shippingAddress = { ...shippingAddress, phone: normalizeVietnamesePhone(shippingAddress.phone) || shippingAddress.phone };
+  if (!user) return;
+  const book = addToAddressBook(savedAddressesOf(user), withPhone(pickShippingAddress(customer)), { makeDefault });
+  if (!book) return;
+  Object.assign(user, addressBookFields(book));
   write('users', users);
 };
 const GIFT_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -211,16 +217,25 @@ export const mockDb = {
   },
 
   async updateProfile(userId, updates) {
-    const allowed = ['fullName', 'address', 'avatar', 'shippingAddress'];
+    const allowed = ['fullName', 'address', 'avatar'];
     const safeUpdates = Object.fromEntries(
       Object.entries(updates || {}).filter(([key]) => allowed.includes(key)),
     );
-    if (safeUpdates.shippingAddress) {
-      const address = pickShippingAddress(safeUpdates.shippingAddress);
+    const checkAddress = (entry) => {
+      const address = pickShippingAddress(entry);
       if (!hasCompleteAddress(address)) fail('Vui lòng nhập đủ họ tên, số điện thoại, địa chỉ, tỉnh/thành và phường/xã', 422);
       const phone = normalizeVietnamesePhone(address.phone);
       if (!phone) fail('Số điện thoại Việt Nam không hợp lệ', 422);
-      safeUpdates.shippingAddress = { ...address, phone };
+      return { ...entry, ...address, phone };
+    };
+    if (Array.isArray(updates?.shippingAddresses)) {
+      Object.assign(safeUpdates, addressBookFields(updates.shippingAddresses.map(checkAddress)));
+    } else if (updates?.shippingAddress) {
+      const user = read('users').find((item) => item.id === userId);
+      if (!user) fail('Không tìm thấy người dùng', 404);
+      Object.assign(safeUpdates, addressBookFields(
+        addToAddressBook(savedAddressesOf(user), checkAddress(updates.shippingAddress), { makeDefault: true }),
+      ));
     }
     return this.updateUser(userId, safeUpdates);
   },
@@ -360,7 +375,7 @@ export const mockDb = {
     if (voucher) voucher.used = Number(voucher.used || 0) + 1;
     const discount = calculateVoucherDiscount(voucher, subtotal, shipping.fee);
     const now = new Date();
-    const { saveAddress, ...orderFields } = payload;
+    const { saveAddress, setDefaultAddress, ...orderFields } = payload;
     const order = {
       ...orderFields,
       userId: user.id,
@@ -386,7 +401,7 @@ export const mockDb = {
       ));
     }
     write('orders', [order, ...orders]);
-    rememberShippingAddress(user.id, order.customer, saveAddress === true);
+    rememberShippingAddress(user.id, order.customer, setDefaultAddress === true || saveAddress === true);
     return wait(clone(order));
   },
 

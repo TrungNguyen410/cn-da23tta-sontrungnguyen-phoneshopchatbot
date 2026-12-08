@@ -25,6 +25,21 @@ describe('Gemini provider', () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
+  it('asks Gemini 3+ models to think less so replies come faster', () => {
+    const request = { systemInstruction: '', contents: [] };
+    env.gemini.thinkingLevel = 'low';
+    expect(geminiProvider.buildBody(request, 'gemini-3.5-flash').generationConfig.thinkingConfig)
+      .toEqual({ thinkingLevel: 'low' });
+    expect(geminiProvider.buildBody(request, 'gemini-3.5-flash-lite').generationConfig.thinkingConfig)
+      .toEqual({ thinkingLevel: 'low' });
+    // Older models and "-latest" aliases may reject thinkingLevel, so they keep their default.
+    expect(geminiProvider.buildBody(request, 'gemini-2.5-flash').generationConfig).not.toHaveProperty('thinkingConfig');
+    expect(geminiProvider.buildBody(request, 'gemini-flash-lite-latest').generationConfig).not.toHaveProperty('thinkingConfig');
+
+    env.gemini.thinkingLevel = '';
+    expect(geminiProvider.buildBody(request, 'gemini-3.5-flash').generationConfig).not.toHaveProperty('thinkingConfig');
+  });
+
   it('reports configuration from GEMINI_API_KEY', () => {
     env.gemini.apiKey = '';
     expect(geminiProvider.isConfigured()).toBe(false);

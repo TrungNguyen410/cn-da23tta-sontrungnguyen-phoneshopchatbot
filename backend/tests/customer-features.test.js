@@ -78,9 +78,11 @@ describe('Customer self-cancellation', () => {
 
 
 describe('Saved shipping address', () => {
-  const savedAddress = async (phone) => (await User.findOne({ phone })).toJSON().shippingAddress;
+  const savedUser = async (phone) => (await User.findOne({ phone })).toJSON();
+  const savedAddress = async (phone) => (await savedUser(phone)).shippingAddress;
+  const addressBook = async (phone) => (await savedUser(phone)).shippingAddresses;
 
-  it('saves the first order address and only replaces it when the customer asks', async () => {
+  it('keeps every new order address in the address book and switches the default only when asked', async () => {
     await createUser({ email: 'address@test.com', phone: '0912345678' });
     const product = await seedProduct({ _id: 'address-phone', stock: 10 });
     let token = await login('0912345678');
@@ -94,19 +96,47 @@ describe('Saved shipping address', () => {
       province: 'TP. Hồ Chí Minh',
       ward: 'Phường Sài Gòn',
     });
+    expect(await addressBook('0912345678')).toEqual([
+      expect.objectContaining({ address: '12 Lê Lợi', isDefault: true, id: expect.any(String) }),
+    ]);
 
     token = await login('0912345678');
     const gift = customerInfo({ fullName: 'Trần Thu Hà', address: '5 Trần Phú', province: 'Hà Nội', ward: 'Phường Ba Đình' });
     await placeOrder(token, product.id, { customer: gift }).expect(201);
     expect((await savedAddress('0912345678')).address).toBe('12 Lê Lợi');
+    expect((await addressBook('0912345678')).map(({ address, isDefault }) => [address, isDefault])).toEqual([
+      ['12 Lê Lợi', true],
+      ['5 Trần Phú', false],
+    ]);
 
-    await placeOrder(token, product.id, { customer: gift, saveAddress: true }).expect(201);
+    // Shipping to an address that is already saved does not add it twice.
+    await placeOrder(token, product.id, { customer: { ...gift, address: '  5 trần phú ' } }).expect(201);
+    expect(await addressBook('0912345678')).toHaveLength(2);
+
+    await placeOrder(token, product.id, { customer: gift, setDefaultAddress: true }).expect(201);
     expect(await savedAddress('0912345678')).toMatchObject({
       fullName: 'Trần Thu Hà',
       address: '5 Trần Phú',
       province: 'Hà Nội',
       ward: 'Phường Ba Đình',
     });
+    expect((await addressBook('0912345678')).map(({ address, isDefault }) => [address, isDefault])).toEqual([
+      ['12 Lê Lợi', false],
+      ['5 Trần Phú', true],
+    ]);
+  });
+
+  it('turns the single address of an older account into the first address book entry', async () => {
+    await createUser({ email: 'legacy@test.com', phone: '0912345678' });
+    await User.updateOne({ phone: '0912345678' }, { shippingAddress: customerInfo() });
+    const product = await seedProduct({ _id: 'legacy-address-phone', stock: 10 });
+    const token = await login('0912345678');
+
+    await placeOrder(token, product.id, { customer: customerInfo({ address: '99 Nguyễn Huệ' }) }).expect(201);
+    expect((await addressBook('0912345678')).map(({ address, isDefault }) => [address, isDefault])).toEqual([
+      ['12 Lê Lợi', true],
+      ['99 Nguyễn Huệ', false],
+    ]);
   });
 
   it('rejects a non-boolean saveAddress flag before touching stock', async () => {
@@ -139,6 +169,42 @@ describe('Saved shipping address', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({ shippingAddress: { ...customerInfo(), district: 'Quận 1' } })
       .expect(422);
+  });
+
+  it('edits, deletes and changes the default in the address book from the profile', async () => {
+    await createUser({ email: 'book@test.com', phone: '0912345678' });
+    const token = await login('0912345678');
+    const send = (shippingAddresses) => request(app)
+      .put('/api/auth/profile')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ shippingAddresses });
+
+    const created = await send([
+      customerInfo(),
+      { ...customerInfo({ address: '5 Trần Phú', province: 'Hà Nội', ward: 'Phường Ba Đình' }), isDefault: true },
+      customerInfo({ address: '12 LÊ LỢI ' }),
+    ]).expect(200);
+    const book = created.body.data.shippingAddresses;
+    expect(book.map(({ address, isDefault }) => [address, isDefault])).toEqual([
+      ['12 Lê Lợi', false],
+      ['5 Trần Phú', true],
+    ]);
+    expect(created.body.data.shippingAddress.address).toBe('5 Trần Phú');
+
+    // Deleting the default leaves the first remaining address as the default.
+    const trimmed = await send([{ ...book[0], address: '14 Lê Lợi' }]).expect(200);
+    expect(trimmed.body.data.shippingAddresses).toEqual([
+      expect.objectContaining({ id: book[0].id, address: '14 Lê Lợi', isDefault: true }),
+    ]);
+    expect(trimmed.body.data.shippingAddress.address).toBe('14 Lê Lợi');
+
+    const emptied = await send([]).expect(200);
+    expect(emptied.body.data.shippingAddresses).toEqual([]);
+    expect(emptied.body.data.shippingAddress).toBeNull();
+
+    await send([customerInfo({ ward: '' })]).expect(422);
+    await send([{ ...customerInfo(), isDefault: 'yes' }]).expect(422);
+    await send({ ...customerInfo() }).expect(422);
   });
 });
 
