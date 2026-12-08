@@ -9,7 +9,6 @@ import {
   FiUser,
   FiX,
 } from 'react-icons/fi';
-import { HiOutlineSparkles } from 'react-icons/hi2';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useCart } from '../../hooks/useCart';
@@ -23,7 +22,6 @@ import { storage } from '../../utils/storage';
 import StoreBrand from './StoreBrand';
 import AccessibleDialog from './AccessibleDialog';
 import { trackEvent } from '../../utils/analytics';
-import { openAssistant } from '../../utils/assistant';
 
 const normalizeSearch = (value = '') => value
   .normalize('NFD')
@@ -125,12 +123,6 @@ export default function Header() {
     setMobileOpen(false);
   };
 
-  const askAssistant = () => {
-    openAssistant(search);
-    setSearch('');
-    setSearchFocused(false);
-  };
-
   return (
     <>
       <div className="topbar">
@@ -184,11 +176,8 @@ export default function Header() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               onKeyDown={handleSearchKeyDown}
-              placeholder="Tìm sản phẩm..."
+              placeholder="Bạn cần tìm điện thoại nào?"
             />
-            <button type="button" className="header-ask-ai" onClick={askAssistant}>
-              <HiOutlineSparkles /> Hỏi AI
-            </button>
             {searchFocused && debouncedSearch.length >= 2 && (
               <div className="search-suggestions" id="header-search-suggestions" role="listbox">
                 {suggestions.length ? suggestions.map((item) => (

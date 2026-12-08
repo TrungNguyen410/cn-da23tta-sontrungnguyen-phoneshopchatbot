@@ -2214,13 +2214,147 @@ p,
   gap: 6px;
 }
 
-.checkout-address-picker {
-  margin-bottom: var(--space-md);
+/* Checkout: saved addresses as clickable cards (Địa chỉ 1, 2, 3...) plus a "new address" card. */
+.address-choices {
+  min-width: 0;
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  border: 0;
 }
 
-.checkout-address-picker select {
-  width: 100%;
+.address-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-sm);
+}
+
+.address-choices legend {
+  margin-bottom: var(--space-xs);
+  padding: 0;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.address-choice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-height: 6.5rem;
+  padding: var(--space-md);
+  padding-right: 2.75rem;
+  border: 1.5px solid var(--color-rule);
+  border-radius: 20px;
+  background: var(--color-paper-raised);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-short) var(--ease-out),
+    background-color var(--dur-short) var(--ease-out),
+    box-shadow var(--dur-short) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+
+.address-choice:hover {
+  border-color: var(--color-glass-edge-strong);
+  transform: translateY(-1px);
+}
+
+.address-choice:active {
+  transform: scale(0.98);
+}
+
+/* The radio stays in the page for keyboards and screen readers; the whole card is its label. */
+.address-choice input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.address-choice:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.address-choice.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-paper-frost);
+  box-shadow: 0 16px 30px -20px var(--color-violet-glow-strong);
+}
+
+.address-choice-body {
+  display: grid;
+  gap: var(--space-3xs);
+  min-width: 0;
+}
+
+.address-choice-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.address-choice-body strong {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.address-choice-line {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.address-choice-body small {
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  font-size: var(--text-xs);
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.address-choice-check {
+  position: absolute;
+  top: var(--space-md);
+  right: var(--space-md);
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-accent);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+
+.address-choice.is-selected .address-choice-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.address-choice-new {
+  align-items: center;
+  justify-content: center;
+  padding-right: var(--space-md);
+  border-style: dashed;
+  color: var(--color-ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.address-choice-new svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.address-choice-new:hover,
+.address-choice-new.is-selected {
+  color: var(--color-accent);
 }
 
 .my-vouchers {

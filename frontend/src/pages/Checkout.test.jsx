@@ -267,7 +267,7 @@ describe('Checkout payment methods', () => {
       });
     });
 
-    it('lists every saved address in a dropdown and preselects the default one', async () => {
+    it('shows every saved address as a card to click and preselects the default one', async () => {
       const office = { ...savedAddress, address: '8 Phan Đình Phùng', province: 'Hà Nội', ward: 'Phường Ba Đình' };
       useAuth.mockReturnValue({
         user: {
@@ -283,12 +283,15 @@ describe('Checkout payment methods', () => {
       });
       render(<MemoryRouter><Checkout /></MemoryRouter>);
 
-      const picker = screen.getByRole('combobox', { name: 'Giao đến' });
-      expect(picker).toHaveValue('a2');
-      expect(screen.getByRole('option', { name: /^Địa chỉ 1: / })).toBeInTheDocument();
-      expect(screen.getByRole('option', { name: /^Địa chỉ 2 \(mặc định\): / })).toBeInTheDocument();
-      fireEvent.change(picker, { target: { value: 'a1' } });
+      const first = screen.getByRole('radio', { name: /^Địa chỉ 1/ });
+      const second = screen.getByRole('radio', { name: /^Địa chỉ 2Mặc định/ });
+      expect(second).toBeChecked();
+      expect(first).not.toBeChecked();
       expect(screen.getByText('45 Lê Lợi, Phường Sài Gòn, TP. Hồ Chí Minh')).toBeInTheDocument();
+      expect(screen.getByText('8 Phan Đình Phùng, Phường Ba Đình, Hà Nội')).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Số nhà, tên đường/i)).not.toBeInTheDocument();
+      fireEvent.click(first);
+      expect(first).toBeChecked();
       await clickPlaceOrder();
 
       await waitFor(() => expect(orderApi.create).toHaveBeenCalledTimes(1));
@@ -297,7 +300,7 @@ describe('Checkout payment methods', () => {
 
     it('adds a different address to the address book and makes it the default only when ticked', async () => {
       render(<MemoryRouter><Checkout /></MemoryRouter>);
-      fireEvent.change(screen.getByRole('combobox', { name: 'Giao đến' }), { target: { value: 'new' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'Giao đến địa chỉ khác' }));
 
       expect(screen.getByText(/sẽ được lưu thành Địa chỉ 2/)).toBeInTheDocument();
       expect(screen.getByLabelText(/Tỉnh\/thành phố/i)).toHaveValue('');
@@ -321,12 +324,12 @@ describe('Checkout payment methods', () => {
 
     it('can switch back to the saved address', () => {
       render(<MemoryRouter><Checkout /></MemoryRouter>);
-      const picker = screen.getByRole('combobox', { name: 'Giao đến' });
-      fireEvent.change(picker, { target: { value: 'new' } });
+      fireEvent.click(screen.getByRole('radio', { name: 'Giao đến địa chỉ khác' }));
       expect(screen.getByLabelText(/Số nhà, tên đường/i)).toBeInTheDocument();
-      fireEvent.change(picker, { target: { value: 'legacy-address' } });
+      fireEvent.click(screen.getByRole('radio', { name: /^Địa chỉ 1/ }));
 
-      expect(screen.getByText('45 Lê Lợi, Phường Sài Gòn, TP. Hồ Chí Minh')).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: /^Địa chỉ 1/ })).toBeChecked();
+      expect(screen.queryByLabelText(/Số nhà, tên đường/i)).not.toBeInTheDocument();
     });
 
     it('saves the address of a first order and resolves a loosely typed ward', async () => {

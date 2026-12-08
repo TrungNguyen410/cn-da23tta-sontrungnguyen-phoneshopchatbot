@@ -121,7 +121,3 @@ export const addressBookFields = (addresses) => {
   const fallback = defaultAddressOf(shippingAddresses);
   return { shippingAddresses, shippingAddress: fallback ? pickShippingAddress(fallback) : null };
 };
-
-export const addressOptionLabel = (address, index) => (
-  `Địa chỉ ${index + 1}${address.isDefault ? ' (mặc định)' : ''}: ${address.fullName} · ${address.phone} · ${formatShippingAddress(address)}`
-);

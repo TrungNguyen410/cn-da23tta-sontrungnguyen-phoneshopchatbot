@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FiCheckCircle, FiCreditCard, FiMapPin, FiPackage, FiUser } from 'react-icons/fi';
+import { FiCheckCircle, FiCreditCard, FiMapPin, FiPackage, FiPlus, FiUser } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { orderApi } from '../api/orderApi';
@@ -15,7 +15,6 @@ import { formatCurrency } from '../utils/formatCurrency';
 import {
   addToAddressBook,
   addressBookFields,
-  addressOptionLabel,
   defaultAddressOf,
   emptyShippingAddress,
   formatShippingAddress,
@@ -224,28 +223,47 @@ export default function Checkout() {
           <div className="checkout-main">
             <section className="panel checkout-section">
               <h2><FiUser /> Thông tin người nhận</h2>
+              {/* Saved addresses are shown as cards to click; the last card opens the form for a new address. */}
               {savedAddresses.length > 0 && (
-                <label className="form-field checkout-address-picker">
-                  <span>Giao đến</span>
-                  <select value={selectedAddressId} onChange={(event) => chooseAddress(event.target.value)}>
+                <fieldset className="address-choices">
+                  <legend>Chọn địa chỉ giao hàng</legend>
+                  <div className="address-choice-grid">
                     {savedAddresses.map((address, index) => (
-                      <option key={address.id} value={address.id}>{addressOptionLabel(address, index)}</option>
+                      <label key={address.id} className={`address-choice${selectedAddressId === address.id ? ' is-selected' : ''}`}>
+                        <input
+                          type="radio"
+                          name="shipping-address"
+                          value={address.id}
+                          checked={selectedAddressId === address.id}
+                          onChange={() => chooseAddress(address.id)}
+                        />
+                        <span className="address-choice-body">
+                          <span className="address-choice-title">
+                            Địa chỉ {index + 1}
+                            {address.isDefault && <span className="address-default-badge">Mặc định</span>}
+                          </span>
+                          <strong>{address.fullName} · {address.phone}</strong>
+                          <span className="address-choice-line">{formatShippingAddress(address)}</span>
+                          {address.email && <small>{address.email}</small>}
+                        </span>
+                        <FiCheckCircle className="address-choice-check" aria-hidden="true" />
+                      </label>
                     ))}
-                    <option value={NEW_ADDRESS}>+ Giao đến địa chỉ khác</option>
-                  </select>
-                </label>
-              )}
-              {useSavedAddress ? (
-                <div className="saved-address-card">
-                  <FiMapPin aria-hidden="true" />
-                  <div>
-                    <small>Địa chỉ {savedAddresses.findIndex((address) => address.id === selectedAddressId) + 1} đã lưu</small>
-                    <strong>{form.fullName} · {form.phone}</strong>
-                    <p>{formatShippingAddress(form)}</p>
-                    <span>{form.email}</span>
+                    <label className={`address-choice address-choice-new${useSavedAddress ? '' : ' is-selected'}`}>
+                      <input
+                        type="radio"
+                        name="shipping-address"
+                        value={NEW_ADDRESS}
+                        checked={!useSavedAddress}
+                        onChange={() => chooseAddress(NEW_ADDRESS)}
+                      />
+                      <FiPlus aria-hidden="true" />
+                      <span>Giao đến địa chỉ khác</span>
+                    </label>
                   </div>
-                </div>
-              ) : (
+                </fieldset>
+              )}
+              {!useSavedAddress && (
                 <>
                   <ShippingAddressFields
                     idPrefix="checkout"
