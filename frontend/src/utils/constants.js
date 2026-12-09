@@ -25,6 +25,9 @@ export const STORAGE_KEYS = {
   mockOtpRequests: 'mock_otp_requests',
 };
 
+// Admin accounts manage the store and cannot buy; the backend rejects their orders with 403.
+export const ADMIN_CANNOT_ORDER_MESSAGE = 'Tài khoản quản trị không thể đặt hàng. Vui lòng dùng tài khoản khách hàng.';
+
 export const PAYMENT_METHODS = [
   { value: 'cod', label: 'Thanh toán khi nhận hàng (COD)' },
   { value: 'bank', label: 'Chuyển khoản ngân hàng' },

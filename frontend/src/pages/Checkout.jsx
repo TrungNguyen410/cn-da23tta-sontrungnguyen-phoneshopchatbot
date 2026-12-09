@@ -9,7 +9,7 @@ import ShippingAddressFields from '../components/order/ShippingAddressFields';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import { useWards } from '../hooks/useWards';
-import { PAYMENT_METHODS } from '../utils/constants';
+import { ADMIN_CANNOT_ORDER_MESSAGE, PAYMENT_METHODS } from '../utils/constants';
 import { calculateVoucherDiscount } from '../utils/checkoutPricing';
 import { formatCurrency } from '../utils/formatCurrency';
 import {
@@ -120,6 +120,21 @@ export default function Checkout() {
       currency: 'VND',
     });
   }, [cart.cartCount, cart.cartItems.length, orderTotal]);
+
+  if (user?.role === 'admin') {
+    return (
+      <main className="page-shell">
+        <div className="container narrow-page">
+          <EmptyState
+            title="Tài khoản quản trị không thể đặt hàng"
+            description={ADMIN_CANNOT_ORDER_MESSAGE}
+            actionLabel="Về trang quản trị"
+            actionTo="/admin/dashboard"
+          />
+        </div>
+      </main>
+    );
+  }
 
   if (cart.cartItems.length === 0) {
     return (

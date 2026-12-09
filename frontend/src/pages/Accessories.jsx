@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FiFilter, FiHeadphones, FiSearch, FiX } from 'react-icons/fi';
+import { FiBatteryCharging, FiFilter, FiHeadphones, FiSearch, FiWatch, FiX, FiZap } from 'react-icons/fi';
 import { useSearchParams } from 'react-router-dom';
 import { accessoryApi } from '../api/accessoryApi';
 import Loading from '../components/common/Loading';
@@ -120,6 +120,12 @@ export default function Accessories() {
         <div className="page-hero small">
           <div><span>Hoàn thiện trải nghiệm</span><h1>Phụ kiện chính hãng</h1></div>
           <p>Tai nghe, sạc nhanh, pin dự phòng và đồng hồ thông minh được chọn lọc cho thiết bị của bạn.</p>
+          <div className="page-hero-accessories" aria-hidden="true">
+            <span className="tone-violet"><FiHeadphones /></span>
+            <span className="tone-lime"><FiZap /></span>
+            <span className="tone-blue"><FiBatteryCharging /></span>
+            <span className="tone-pink"><FiWatch /></span>
+          </div>
         </div>
 
         <div className="catalog-toolbar">

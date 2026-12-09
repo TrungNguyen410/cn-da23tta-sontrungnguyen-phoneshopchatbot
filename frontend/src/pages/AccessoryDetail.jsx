@@ -73,7 +73,7 @@ export default function AccessoryDetail() {
   const requireLogin = () => navigate('/login', { state: { from: location } });
   const add = () => {
     if (isOutOfStock) return toast.error('Phụ kiện đã hết hàng');
-    addToCart(accessory, quantity, 'accessory');
+    if (!addToCart(accessory, quantity, 'accessory')) return;
     toast.success('Đã thêm phụ kiện vào giỏ hàng');
   };
 

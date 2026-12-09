@@ -128,13 +128,13 @@ export default function ProductDetail() {
   };
   const add = () => {
     if (isOutOfStock) return toast.error('Sản phẩm đã hết hàng');
-    addToCart(product, quantity);
+    if (!addToCart(product, quantity)) return;
     toast.success(`Đã thêm ${quantity} sản phẩm vào giỏ hàng`);
   };
   const buyNow = () => {
     if (isOutOfStock) return toast.error('Sản phẩm đã hết hàng');
     if (!isAuthenticated) return requireLogin();
-    addToCart(product, quantity);
+    if (!addToCart(product, quantity)) return;
     navigate('/checkout');
   };
 

@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from '../utils/constants';
+import { ADMIN_CANNOT_ORDER_MESSAGE, STORAGE_KEYS } from '../utils/constants';
 import { calculateVoucherDiscount } from '../utils/checkoutPricing';
 import { getShippingQuote } from '../utils/shipping';
 import { getStoreSettings } from '../utils/storeSettings';
@@ -72,6 +72,7 @@ const requireActiveCheckoutUser = () => {
   if (!session) fail('Vui lòng đăng nhập để đặt hàng', 401);
   const user = read('users').find((item) => item.id === session.id);
   if (!user || user.status !== 'active') fail('Tài khoản không thể đặt hàng', 403);
+  if (user.role === 'admin') fail(ADMIN_CANNOT_ORDER_MESSAGE, 403);
   return user;
 };
 const REQUIRED_ADDRESS_FIELDS = ['fullName', 'phone', 'address', 'province', 'ward'];

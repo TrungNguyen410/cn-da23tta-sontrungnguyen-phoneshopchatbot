@@ -65,6 +65,30 @@ describe('Orders and dashboard APIs', () => {
     expect((await Product.findById(product.id)).stock).toBe(2);
   });
 
+  it('rejects order creation from an admin account without decrementing stock', async () => {
+    const admin = await createUser({ email: 'buying-admin@test.com', phone: '0904848484', role: 'admin' });
+    const adminToken = jwt.sign({ sub: admin.id, role: admin.role }, env.jwtAccessSecret);
+    const taxonomy = await seedTaxonomy();
+    const product = await Product.create({
+      _id: 'admin-blocked-phone',
+      name: 'Admin Blocked Phone',
+      ...taxonomy,
+      price: 1000000,
+      stock: 2,
+      status: 'active',
+    });
+
+    const response = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(orderPayload(product.id));
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toMatch(/quản trị không thể đặt hàng/);
+    expect((await Product.findById(product.id)).stock).toBe(2);
+    expect(await Order.countDocuments()).toBe(0);
+  });
+
   it('rejects removed MoMo and card payment methods before inventory changes', async () => {
     await createUser({ email: 'direct-card@test.com', phone: '0912121212' });
     const token = await login('direct-card@test.com');
@@ -1170,6 +1194,8 @@ describe('Orders and dashboard APIs', () => {
   it('restores inventory and voucher usage before an admin archives an active order', async () => {
     const admin = await createUser({ email: 'archive-admin@test.com', phone: '0904545454', role: 'admin' });
     const adminToken = jwt.sign({ sub: admin.id, role: admin.role }, env.jwtAccessSecret);
+    const buyer = await createUser({ email: 'archive-buyer@test.com', phone: '0904747474' });
+    const buyerToken = jwt.sign({ sub: buyer.id, role: buyer.role }, env.jwtAccessSecret);
     const taxonomy = await seedTaxonomy();
     const product = await Product.create({
       _id: 'archive-phone',
@@ -1183,7 +1209,7 @@ describe('Orders and dashboard APIs', () => {
 
     const created = await request(app)
       .post('/api/orders')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set('Authorization', `Bearer ${buyerToken}`)
       .send({
         items: [{ productId: product.id, quantity: 1 }],
         customer: {

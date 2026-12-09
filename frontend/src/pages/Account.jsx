@@ -134,8 +134,7 @@ export default function Account() {
           return;
         }
         const quantity = Math.min(Number(historical.quantity) || 1, Number(current.stock));
-        addToCart(current, quantity, type);
-        added += 1;
+        if (addToCart(current, quantity, type)) added += 1;
       });
       if (added) toast.success('Đã thêm lại sản phẩm còn hàng vào giỏ hàng');
       if (unavailable.length) {

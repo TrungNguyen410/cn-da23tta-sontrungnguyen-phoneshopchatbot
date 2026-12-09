@@ -1,6 +1,8 @@
-import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { toast } from 'react-toastify';
 import { voucherApi } from '../api/voucherApi';
-import { STORAGE_KEYS } from '../utils/constants';
+import { AuthContext } from './AuthContext';
+import { ADMIN_CANNOT_ORDER_MESSAGE, STORAGE_KEYS } from '../utils/constants';
 import { storage } from '../utils/storage';
 import { trackEvent } from '../utils/analytics';
 import { calculateVoucherDiscount } from '../utils/checkoutPricing';
@@ -10,6 +12,7 @@ export const CartContext = createContext(null);
 export function CartProvider({ children }) {
   const [cartItems, setCartItems] = useState(() => storage.get(STORAGE_KEYS.cart, []));
   const [voucher, setVoucher] = useState(() => storage.get(STORAGE_KEYS.voucher));
+  const isAdmin = useContext(AuthContext)?.user?.role === 'admin';
 
   useEffect(() => storage.set(STORAGE_KEYS.cart, cartItems), [cartItems]);
   useEffect(() => {
@@ -17,7 +20,12 @@ export function CartProvider({ children }) {
     else storage.remove(STORAGE_KEYS.voucher);
   }, [voucher]);
 
+  // Returns false when nothing could be added, so callers skip their success message.
   const addToCart = useCallback((product, quantity = 1, type = 'product') => {
+    if (isAdmin) {
+      toast.warning(ADMIN_CANNOT_ORDER_MESSAGE, { toastId: 'admin-cannot-order' });
+      return false;
+    }
     trackEvent('add_to_cart', {
       item_id: product.id,
       item_type: type,
@@ -52,7 +60,8 @@ export function CartProvider({ children }) {
         },
       ];
     });
-  }, []);
+    return true;
+  }, [isAdmin]);
 
   const removeFromCart = useCallback(
     (id) => setCartItems((current) => current.filter((item) => item.id !== id)),

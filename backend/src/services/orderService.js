@@ -13,6 +13,8 @@ const { normalizeVietnamesePhone } = require('../utils/phone');
 const { vietnamDatePart } = require('../utils/vietnamTime');
 const { addToAddressBook, addressBookUpdate, savedAddressesOf } = require('../utils/shippingAddress');
 
+const ADMIN_CANNOT_ORDER_MESSAGE = 'Tài khoản quản trị không thể đặt hàng. Vui lòng dùng tài khoản khách hàng.';
+
 const allowedStatuses = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
 const statusTransitions = {
   pending: ['confirmed', 'cancelled'],
@@ -209,6 +211,11 @@ class OrderService {
   }
 
   async create(payload, user, metadata = {}) {
+    // Admin accounts manage the store; their orders would skew revenue stats and the admin's
+    // "my orders" view (which lists every order), so buying needs a customer account.
+    if (user?.role === 'admin') {
+      throw new AppError(ADMIN_CANNOT_ORDER_MESSAGE, 403);
+    }
     const order = await this.placeOrder(payload, user, metadata);
     // `saveAddress` is the older name of the "make it my default address" flag.
     const makeDefault = payload.setDefaultAddress === true || payload.saveAddress === true;

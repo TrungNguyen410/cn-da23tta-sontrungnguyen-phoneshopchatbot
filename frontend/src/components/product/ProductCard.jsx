@@ -31,7 +31,7 @@ export default function ProductCard({ product, type = 'product' }) {
 
   const add = () => {
     if (isOutOfStock) return toast.error('Sản phẩm đã hết hàng');
-    addToCart(product, 1, type);
+    if (!addToCart(product, 1, type)) return;
     toast.success(`Đã thêm ${product.name} vào giỏ hàng`);
   };
   const toggleFavorite = async () => {
