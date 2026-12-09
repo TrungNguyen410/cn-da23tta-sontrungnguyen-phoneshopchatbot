@@ -27,6 +27,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `imagegen-frontend-mobile` | Chỉ tạo ảnh mockup app mobile |
 | `brandkit` | Tạo ảnh bộ nhận diện thương hiệu (logo, brand board) |
 | `drawio-skill` | Vẽ sơ đồ (kiến trúc, ERD, UML, sequence, flowchart) ra `.drawio`/PNG/SVG; cần cài draw.io desktop |
+| `design-poster` | Thiết kế/sửa poster in (poster đồ án, A0/A1/A2): nội dung, bố cục, cỡ chữ, QR, thông số in; dựng trong Figma |
 
 ## Project Overview
 

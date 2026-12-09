@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Poster PhoneShopAI – A1</title>
+<link rel="stylesheet" href="fonts/space-grotesk-500.css">
+<link rel="stylesheet" href="fonts/space-grotesk-600.css">
+<link rel="stylesheet" href="fonts/space-grotesk-700.css">
+<link rel="stylesheet" href="fonts/ibm-plex-sans-400.css">
+<link rel="stylesheet" href="fonts/ibm-plex-sans-500.css">
+<link rel="stylesheet" href="fonts/ibm-plex-sans-600.css">
+<link rel="stylesheet" href="fonts/jetbrains-mono-500.css">
+<style>
+  /* A1 portrait, 594 x 841 mm. Layout in mm, type in pt (design-poster skill, references/print-and-sizes.md).
+     Fonts and colours are the shop's own: Space Grotesk, IBM Plex Sans, violet #5a3cf2. */
+  @page { size: 594mm 841mm; margin: 0; }
+  :root {
+    --ink: #0b0820;
+    --muted: #3d3960;
+    --line: #d9d5ea;
+    --accent: #5a3cf2;
+    --accent-soft: #efebff;
+    --paper: #fbfaff;
+    --margin: 24mm;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 594mm; height: 841mm; background: var(--paper); }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 21pt;
+    line-height: 1.38;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .sheet { position: relative; width: 594mm; height: 841mm; padding: var(--margin); overflow: hidden; display: flex; flex-direction: column; }
+  h1, h2, h3, .kicker, .station-title { font-family: 'Space Grotesk', sans-serif; }
+  .mono, code { font-family: 'JetBrains Mono', monospace; font-size: 0.86em; }
+
+  /* Title band */
+  .institution { display: flex; align-items: center; gap: 7mm; }
+  .logo-slot {
+    width: 34mm; height: 34mm; border-radius: 50%;
+    border: 0.6mm dashed #a9a3c8; flex: none;
+    display: grid; place-items: center; text-align: center;
+    font-size: 13pt; line-height: 1.2; color: #8a85a8;
+  }
+  .institution-text { font-size: 19pt; line-height: 1.3; color: var(--muted); }
+  .institution-text strong { color: var(--ink); font-weight: 600; }
+  .institution-year { margin-left: auto; text-align: right; font-size: 19pt; color: var(--muted); line-height: 1.3; }
+  .kicker { margin-top: 10mm; font-size: 30pt; font-weight: 700; color: var(--accent); letter-spacing: -0.01em; }
+  h1 { margin-top: 1.5mm; font-size: 70pt; line-height: 1.04; font-weight: 700; letter-spacing: -0.025em; }
+  .lead { margin-top: 6mm; font-size: 29pt; line-height: 1.3; max-width: 480mm; }
+  .people { margin-top: 6mm; display: flex; gap: 16mm; font-size: 20pt; color: var(--muted); }
+  .people strong { color: var(--ink); font-weight: 600; }
+
+  /* Problem */
+  .problem { margin-top: 10mm; padding-top: 6mm; border-top: 0.5mm solid var(--ink); }
+  .problem h2 { font-size: 32pt; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+  .problem-cols { margin-top: 4mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12mm; }
+  .problem-cols p { font-size: 20pt; line-height: 1.34; }
+  .problem-cols b { font-weight: 600; }
+
+  /* Hero: the customer's path from question to paid order, drawn as one metro line */
+  .hero { position: relative; margin-top: 10mm; flex: none; }
+  .hero svg.overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 3; }
+  .marker {
+    position: absolute; width: 13mm; height: 13mm; border-radius: 50%;
+    background: #fff; border: 2.6mm solid var(--accent);
+    display: grid; place-items: center; z-index: 4;
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17pt; color: var(--accent);
+  }
+  .station-title { font-size: 25pt; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; }
+  .station-note { margin-top: 2mm; font-size: 18pt; color: var(--muted); line-height: 1.3; }
+  .shot { display: block; width: 100%; border: 0.35mm solid var(--line); border-radius: 3mm; background: #fff; }
+
+  #m1 { left: 0; top: 0; }
+  #t1 { position: absolute; left: 20mm; top: 11mm; width: 260mm; }
+  .chat-wrap { position: absolute; left: 122mm; top: 31mm; width: 150mm; }
+  .chat-wrap .shot { border-radius: 5mm; box-shadow: 0 2mm 6mm rgba(11, 8, 32, 0.10); }
+  .aside-note { position: absolute; left: 0; width: 108mm; font-size: 18pt; line-height: 1.3; color: var(--muted); }
+  .aside-note p + p { margin-top: 3mm; }
+  .aside-note b { color: var(--ink); font-weight: 600; }
+  .callout { position: absolute; left: 0; width: 108mm; font-size: 19pt; line-height: 1.3; }
+  .callout b { font-weight: 600; }
+
+  .col-flow { position: absolute; left: 312mm; top: 31mm; width: 234mm; display: flex; flex-direction: column; gap: 9mm; }
+  .station { position: relative; }
+  .station .marker { left: -20.5mm; top: -0.6mm; }
+  .station .shot { margin-top: 3mm; }
+  .shot.narrow { width: 150mm; }
+  .qr-wrap { position: relative; }
+  .demo-tag {
+    position: absolute; left: 8.4%; top: 41%; width: 15%;
+    font-size: 13pt; line-height: 1.2; text-align: center; font-weight: 600; color: var(--ink);
+  }
+  .webhook {
+    margin-top: 3mm; padding: 5mm 6mm; border-radius: 3mm; background: var(--accent-soft);
+    display: grid; grid-template-columns: 92mm 1fr; gap: 6mm; align-items: start;
+  }
+  .webhook pre { font-family: 'JetBrains Mono', monospace; font-size: 14pt; line-height: 1.38; white-space: pre; }
+  .webhook pre .k { color: var(--accent); }
+  .checks { list-style: none; font-size: 17pt; line-height: 1.28; }
+  .checks li { padding-left: 7mm; position: relative; }
+  .checks li + li { margin-top: 1.4mm; }
+  .checks li::before { content: ''; position: absolute; left: 0; top: 2.3mm; width: 3.2mm; height: 1.8mm; border-left: 0.7mm solid var(--accent); border-bottom: 0.7mm solid var(--accent); transform: rotate(-45deg); }
+
+  /* Results */
+  .results { flex: 1; margin-top: 8mm; border-top: 0.5mm solid var(--ink); padding-top: 6mm;
+             display: grid; grid-template-columns: 318mm 1fr; gap: 16mm; min-height: 0; }
+  .results h2 { font-size: 28pt; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
+  #chart { display: block; margin-top: 3mm; }
+  .chart-caption { margin-top: 1mm; font-size: 16pt; color: var(--muted); line-height: 1.3; }
+  .right-col { display: flex; flex-direction: column; min-height: 0; }
+  .right-col h3 { font-size: 22pt; font-weight: 700; line-height: 1.2; }
+  .right-col p, .right-col li { font-size: 18pt; line-height: 1.3; }
+  .right-col ul { padding-left: 6mm; }
+  .right-col .block + .block { margin-top: 3mm; }
+  .bottom-row { margin-top: auto; padding-top: 2mm; display: flex; align-items: flex-end; gap: 7mm; }
+  .stack { font-size: 15pt; color: var(--muted); line-height: 1.32; }
+  .qr-slot {
+    flex: none; width: 50mm; height: 50mm; border: 0.6mm dashed #a9a3c8; border-radius: 2mm;
+    display: grid; place-items: center; text-align: center; font-size: 13pt; color: #8a85a8; line-height: 1.2;
+  }
+  .qr-label { font-size: 16pt; font-weight: 600; text-align: right; margin-bottom: 1.5mm; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header>
+    <div class="institution">
+      <div class="logo-slot">Logo<br>trường</div>
+      <div class="institution-text">
+        <strong>Trường Kỹ thuật và Công nghệ</strong><br>Khoa Công nghệ Thông tin
+      </div>
+      <div class="institution-year">Đồ án chuyên ngành<br>19/10 – 31/12/2026</div>
+    </div>
+    <div class="kicker">PhoneShopAI</div>
+    <h1>Xây dựng hệ thống bán điện thoại và chatbot AI hỗ trợ tư vấn khách hàng</h1>
+    <p class="lead">Khách hỏi bằng tiếng Việt, trợ lý AI tra dữ liệu thật của cửa hàng để gợi ý máy. Khách chuyển khoản, đơn hàng tự xác nhận khi tiền về.</p>
+    <div class="people">
+      <span>Sinh viên: <strong>Sơn Trung Nguyên</strong>, MSSV 110123031, lớp DA23TTA</span>
+      <span>Giảng viên hướng dẫn: <strong>ThS. Phạm Minh Đương</strong></span>
+    </div>
+  </header>
+
+  <section class="problem">
+    <h2>Cửa hàng điện thoại nhỏ mất thời gian ở hai khâu: trả lời khách và xác nhận tiền</h2>
+    <div class="problem-cols">
+      <p>Khách hỏi lặp lại cùng một kiểu câu: <b>máy nào dưới 10 triệu, A hay B tốt hơn, đơn của tôi đến đâu</b>. Ngoài giờ làm việc không có ai trả lời.</p>
+      <p>Chatbot trò chuyện thông thường <b>có thể bịa giá, bịa tồn kho</b>, hoặc bị khách dụ nói ra dữ liệu của người khác.</p>
+      <p>Khi khách chuyển khoản, nhân viên phải <b>dò sao kê rồi xác nhận đơn bằng tay</b>, khách chờ mà không biết tiền đã đến chưa.</p>
+    </div>
+  </section>
+
+  <section class="hero" id="hero">
+    <svg class="overlay" id="overlay"></svg>
+
+    <div class="marker" id="m1">1</div>
+    <div class="station-title" id="t1">Khách hỏi, trợ lý AI tra đúng kho hàng rồi mới trả lời</div>
+
+    <div class="aside-note" id="aside">
+      <p>Gemini được cấp <b>7 công cụ</b>: tìm điện thoại, xem chi tiết, so sánh, tìm phụ kiện, tra đơn, khuyến mãi, chính sách.</p>
+      <p>Gemini lỗi hoặc hết lượt thì <b>chế độ dự phòng</b> trả lời theo luật trên cùng dữ liệu.</p>
+    </div>
+
+    <!-- data-ax / data-ay: target point in pixels of img/chat.png (768 x 1555) -->
+    <div class="callout" data-ax="118" data-ay="237">Khách gõ như nói chuyện, <b>không cần chọn bộ lọc</b>.</div>
+    <div class="callout" data-ax="105" data-ay="560">Gemini tự gọi <code>search_products</code> với <code>need: "camera"</code>, <code>maxPrice: 20000000</code>, rồi viết câu trả lời từ kết quả.</div>
+    <div class="callout" data-ax="105" data-ay="1040"><b>Cả hai máy đều có trong kho.</b> Tên, giá, tồn kho lấy từ MongoDB; bấm giỏ là thêm luôn.</div>
+    <div class="callout" data-ax="105" data-ay="1289">Khách chấm từng câu trả lời; quản trị viên xem tỉ lệ hài lòng, đọc lại hội thoại.</div>
+
+    <div class="chat-wrap"><img class="shot" id="chat" src="img/chat.png" alt="Khung chat PhoneShopAI: khách hỏi điện thoại dưới 20 triệu chụp ảnh đẹp, trợ lý gợi ý realme GT 7 Pro và iPhone 15"></div>
+
+    <div class="col-flow" id="flow">
+      <div class="station">
+        <div class="marker" id="m2">2</div>
+        <div class="station-title">Đặt hàng, chọn chuyển khoản</div>
+        <img class="shot narrow" src="img/payment.png" alt="Chọn phương thức chuyển khoản ngân hàng">
+      </div>
+
+      <div class="station">
+        <div class="marker" id="m3">3</div>
+        <div class="station-title">Mã VietQR mang sẵn số tiền và mã đơn</div>
+        <div class="qr-wrap">
+          <img class="shot" src="img/vietqr.png" alt="Mã VietQR của đơn TP2612090003, 18.990.000 đồng">
+          <div class="demo-tag">Tài khoản demo,<br>đã làm mờ</div>
+        </div>
+        <p class="station-note">Nội dung chuyển khoản chính là mã đơn <span class="mono">TP2612090003</span>, tiền về là biết của đơn nào.</p>
+      </div>
+
+      <div class="station">
+        <div class="marker" id="m4">4</div>
+        <div class="station-title">Tiền về, SePay gọi webhook, hệ thống tự đối chiếu</div>
+        <div class="webhook">
+<pre><span class="k">POST</span> /api/payments/sepay/webhook
+{
+  <span class="k">"transferType"</span>: "in",
+  <span class="k">"transferAmount"</span>: 18990000,
+  <span class="k">"accountNumber"</span>: "0000000000",
+  <span class="k">"content"</span>: "TP2612090003
+              chuyen khoan"
+}</pre>
+          <ul class="checks">
+            <li>Đúng khóa API của SePay</li>
+            <li>Tiền vào đúng tài khoản cửa hàng</li>
+            <li>Tìm được mã đơn trong nội dung</li>
+            <li>Đủ số tiền, cộng dồn nếu khách chuyển nhiều lần</li>
+            <li>Giao dịch chưa xử lý; gửi trùng thì bỏ qua</li>
+          </ul>
+        </div>
+        <p class="station-note">Chuyển thiếu thì báo thiếu; tiền đến đơn đã hủy thì đánh dấu cần hoàn tiền.</p>
+      </div>
+
+      <div class="station">
+        <div class="marker" id="m5">5</div>
+        <div class="station-title">Đơn tự xác nhận, không ai phải dò sao kê</div>
+        <img class="shot" src="img/paid.png" alt="Đã nhận thanh toán cho đơn TP2612090003">
+      </div>
+    </div>
+  </section>
+
+  <section class="results">
+    <div>
+      <h2>26/26 câu hỏi thử đạt, kể cả 15 câu trả lời khi Gemini đã hết lượt miễn phí</h2>
+      <svg id="chart" width="318mm" height="100mm" viewBox="0 0 318 100"></svg>
+      <p class="chart-caption">Mỗi chấm là một câu trong bộ đánh giá ngày 25/10/2026: tư vấn, so sánh, tra đơn, khuyến mãi, chính sách, câu ngoài phạm vi, thử tấn công prompt. Gemini trả lời 11 câu đầu, gọi đúng công cụ cả 11 câu; từ câu 12 cả 3 model hết hạn mức ngày nên chế độ dự phòng trả lời.</p>
+    </div>
+    <div class="right-col" id="rightcol">
+      <div class="block">
+        <h3>Kiểm thử tự động</h3>
+        <p>405 test backend (Jest) và 305 test frontend (Vitest), tất cả đạt ngày 09/12/2026.</p>
+      </div>
+      <div class="block">
+        <h3>Còn hạn chế</h3>
+        <ul>
+          <li>Gemini miễn phí chỉ khoảng 20 lượt gọi mỗi ngày cho mỗi model.</li>
+          <li>Thời gian Gemini trả lời dao động mạnh theo tải của Google.</li>
+          <li>Chưa triển khai lên máy chủ thật.</li>
+        </ul>
+      </div>
+      <div class="block">
+        <h3>Phạm vi</h3>
+        <p>Phần bán hàng kế thừa từ dự án TechPhone-Store của sinh viên. Đóng góp mới: chatbot AI và thanh toán tự động.</p>
+      </div>
+      <div class="bottom-row">
+        <p class="stack">React 19, Bootstrap 5, Express 5, MongoDB, Gemini function calling, VietQR, SePay, Docker</p>
+        <div>
+          <p class="qr-label">Quét để xem mã nguồn</p>
+          <div class="qr-slot">Mã QR</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+// Evaluation of 25/10/2026 (docs/chatbot-evaluation/result-2026-10-25-gemini.json): time per question in ms.
+const EVAL = {
+  gemini: [9336, 8047, 20319, 3975, 2051, 2595, 2394, 2536, 2740, 2416, 2058],
+  fallback: [1884, 52, 32, 37, 37, 37, 55, 39, 31, 34, 29, 36, 28, 34, 44],
+};
+const CHAT_IMG_WIDTH = 768;
+const CART_BUTTON = { x: 596, y: 1038 };
+const NS = 'http://www.w3.org/2000/svg';
+const PX_PER_MM = 96 / 25.4;
+const el = (name, attrs, parent, text) => {
+  const node = document.createElementNS(NS, name);
+  Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+  if (text !== undefined) node.textContent = text;
+  parent.appendChild(node);
+  return node;
+};
+
+function drawChart() {
+  const svg = document.getElementById('chart');
+  const font = { 'font-family': 'IBM Plex Sans' };
+  const left = 62, right = 304, lo = Math.log10(0.02), hi = Math.log10(30);
+  const x = (s) => left + (Math.log10(s) - lo) / (hi - lo) * (right - left);
+  const axisY = 82;
+  const lanes = [
+    { key: 'gemini', y: 24, label: 'Gemini trả lời', sub: '11 câu, đạt 11', color: '#5a3cf2' },
+    { key: 'fallback', y: 58, label: 'Chế độ dự phòng', sub: '15 câu, đạt 15', color: '#8f8aad' },
+  ];
+  [[0.03, '0,03 s'], [0.1, '0,1 s'], [0.3, '0,3 s'], [1, '1 s'], [3, '3 s'], [10, '10 s'], [30, '30 s']].forEach(([s, label]) => {
+    el('line', { x1: x(s), y1: 4, x2: x(s), y2: axisY, stroke: '#e6e3f2', 'stroke-width': 0.25 }, svg);
+    el('line', { x1: x(s), y1: axisY, x2: x(s), y2: axisY + 2, stroke: '#0b0820', 'stroke-width': 0.35 }, svg);
+    el('text', { x: x(s), y: axisY + 8, 'text-anchor': 'middle', 'font-size': 5.6, fill: '#3d3960', ...font }, svg, label);
+  });
+  el('line', { x1: left, y1: axisY, x2: right, y2: axisY, stroke: '#0b0820', 'stroke-width': 0.35 }, svg);
+  el('text', { x: right, y: axisY + 16, 'text-anchor': 'end', 'font-size': 5.6, fill: '#3d3960', ...font }, svg, 'thời gian từ lúc gửi câu hỏi đến khi có câu trả lời (thang log)');
+
+  lanes.forEach((lane) => {
+    el('text', { x: 0, y: lane.y - 1, 'font-size': 7, 'font-weight': 600, fill: '#0b0820', ...font }, svg, lane.label);
+    el('text', { x: 0, y: lane.y + 7, 'font-size': 6, fill: '#3d3960', ...font }, svg, lane.sub);
+    const r = 2.2, step = 2 * r + 0.3;
+    const placed = [];
+    EVAL[lane.key].map((ms) => ms / 1000).sort((a, b) => a - b).forEach((s) => {
+      const cx = x(s);
+      const offsets = [0, -1, 1, -2, 2, -3, 3];
+      let i = 0;
+      while (placed.some((p) => Math.abs(p.cx - cx) < step && p.o === offsets[i])) i += 1;
+      placed.push({ cx, o: offsets[i] });
+      el('circle', { cx, cy: lane.y + offsets[i] * step, r, fill: lane.color }, svg);
+    });
+    const avg = EVAL[lane.key].reduce((a, b) => a + b, 0) / EVAL[lane.key].length / 1000;
+    const ax = x(avg);
+    el('line', { x1: ax, y1: lane.y - 15, x2: ax, y2: lane.y + 12, stroke: '#0b0820', 'stroke-width': 0.5, 'stroke-dasharray': '1.2 1' }, svg);
+    const text = `trung bình ${avg.toFixed(avg < 1 ? 2 : 1).replace('.', ',')} s`;
+    el('text', { x: ax + 1.5, y: lane.y - 12, 'font-size': 6, 'font-weight': 600, fill: '#0b0820', ...font }, svg, text);
+  });
+}
+
+function drawHero() {
+  const hero = document.getElementById('hero');
+  const chatImg = document.getElementById('chat');
+  // hero height = tallest column
+  const top = hero.getBoundingClientRect().top;
+  const bottom = Math.max(...[chatImg, document.getElementById('flow')].map((e) => e.getBoundingClientRect().bottom));
+  hero.style.height = `${bottom - top}px`;
+
+  const svg = document.getElementById('overlay');
+  const box = hero.getBoundingClientRect();
+  const center = (id) => {
+    const r = document.getElementById(id).getBoundingClientRect();
+    return { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top };
+  };
+  const m = ['m1', 'm2', 'm3', 'm4', 'm5'].map(center);
+  const turn = 10 * PX_PER_MM;
+  const xr = m[1].x;
+  el('path', {
+    d: `M ${m[0].x} ${m[0].y} H ${xr - turn} Q ${xr} ${m[0].y} ${xr} ${m[0].y + turn} V ${m[4].y}`,
+    fill: 'none', stroke: '#5a3cf2', 'stroke-width': 5 * PX_PER_MM, 'stroke-linecap': 'round',
+  }, svg);
+
+  const chat = chatImg.getBoundingClientRect();
+  const scale = chat.width / CHAT_IMG_WIDTH;
+  const toHero = (px, py) => ({ x: chat.left - box.left + px * scale, y: chat.top - box.top + py * scale });
+  // dashed connector: the cart button in the chat is where the order begins
+  const cart = toHero(CART_BUTTON.x, CART_BUTTON.y);
+  const start = chat.right - box.left + 1.5 * PX_PER_MM;
+  el('path', { d: `M ${start} ${cart.y} H ${xr - 3 * PX_PER_MM}`, fill: 'none', stroke: '#5a3cf2', 'stroke-width': 0.8 * PX_PER_MM, 'stroke-dasharray': `${2 * PX_PER_MM} ${1.5 * PX_PER_MM}` }, svg);
+  el('circle', { cx: start, cy: cart.y, r: 1.6 * PX_PER_MM, fill: '#5a3cf2' }, svg);
+
+  // callouts sit level with their target and get a straight leader line
+  const callouts = [...document.querySelectorAll('.callout')];
+  callouts.forEach((c) => {
+    const target = toHero(Number(c.dataset.ax), Number(c.dataset.ay));
+    c.style.top = `${target.y - 4.6 * PX_PER_MM}px`;
+    const r = c.getBoundingClientRect();
+    const sx = r.right - box.left + 2 * PX_PER_MM;
+    el('line', { x1: sx, y1: target.y, x2: target.x, y2: target.y, stroke: '#0b0820', 'stroke-width': 0.45 * PX_PER_MM }, svg);
+    el('circle', { cx: target.x, cy: target.y, r: 1.5 * PX_PER_MM, fill: '#0b0820' }, svg);
+  });
+  const last = callouts[callouts.length - 1].getBoundingClientRect();
+  document.getElementById('aside').style.top = `${last.bottom - box.top + 9 * PX_PER_MM}px`;
+}
+
+Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(() => {
+  drawChart();
+  drawHero();
+  document.body.dataset.ready = '1';
+});
+</script>
+</body>
+</html>
