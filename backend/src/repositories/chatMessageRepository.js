@@ -24,9 +24,15 @@ class ChatMessageRepository extends BaseRepository {
     return doc?.toJSON() || null;
   }
 
-  async stats() {
+  // excludeSessionIds: conversations left out of the numbers (admins testing the bot).
+  async stats({ excludeSessionIds = [] } = {}) {
+    const match = {
+      isDeleted: false,
+      role: 'assistant',
+      ...(excludeSessionIds.length ? { sessionId: { $nin: excludeSessionIds } } : {}),
+    };
     const [summary] = await ChatMessage.aggregate([
-      { $match: { isDeleted: false, role: 'assistant' } },
+      { $match: match },
       {
         $group: {
           _id: null,
@@ -39,7 +45,7 @@ class ChatMessageRepository extends BaseRepository {
       },
     ]);
     const tools = await ChatMessage.aggregate([
-      { $match: { isDeleted: false, role: 'assistant' } },
+      { $match: match },
       { $unwind: '$toolCalls' },
       { $group: { _id: '$toolCalls.name', count: { $sum: 1 } } },
       { $sort: { count: -1 } },
@@ -54,8 +60,12 @@ class ChatMessageRepository extends BaseRepository {
     };
   }
 
-  async recentQuestions(limit = 10) {
-    const docs = await ChatMessage.find({ isDeleted: false, role: 'user' })
+  async recentQuestions(limit = 10, { excludeSessionIds = [] } = {}) {
+    const docs = await ChatMessage.find({
+      isDeleted: false,
+      role: 'user',
+      ...(excludeSessionIds.length ? { sessionId: { $nin: excludeSessionIds } } : {}),
+    })
       .sort({ createdAt: -1 })
       .limit(limit);
     return docs.map((doc) => ({ content: doc.content, sessionId: doc.sessionId, createdAt: doc.createdAt }));

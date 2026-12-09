@@ -7,6 +7,7 @@ jest.mock('../src/services/aiProviders/geminiProvider', () => ({
 const request = require('supertest');
 const { app, createUser, login } = require('./helpers');
 const geminiProvider = require('../src/services/aiProviders/geminiProvider');
+const geocodingService = require('../src/services/geocodingService');
 const Accessory = require('../src/models/Accessory');
 const Brand = require('../src/models/Brand');
 const Category = require('../src/models/Category');
@@ -15,10 +16,29 @@ const ChatSession = require('../src/models/ChatSession');
 const KnowledgeArticle = require('../src/models/KnowledgeArticle');
 const Order = require('../src/models/Order');
 const Product = require('../src/models/Product');
+const User = require('../src/models/User');
 const Voucher = require('../src/models/Voucher');
 const { parseBudget } = require('../src/services/chatService');
 
 const VISITOR = 'visitor-test-0001';
+
+// The store's ward (default setting) and two customer wards, one inside the 5 km free zone.
+const COORDINATES = {
+  'phường sài gòn, tp. hồ chí minh, việt nam': { lat: 10.7769, lon: 106.7009 },
+  'phường bến thành, tp. hồ chí minh, việt nam': { lat: 10.7725, lon: 106.6980 },
+  'phường thủ đức, tp. hồ chí minh, việt nam': { lat: 10.8494, lon: 106.7537 },
+};
+const fakeGeocoder = (query) => COORDINATES[String(query).toLowerCase()] || null;
+const savedAddress = (ward) => ({
+  id: 'addr-1',
+  fullName: 'Khach Hang',
+  email: '',
+  phone: '0937777777',
+  address: '1 Vo Van Ngan',
+  province: 'TP. Hồ Chí Minh',
+  ward,
+  isDefault: true,
+});
 
 const product = (id, name, brandId, price, extra = {}) => ({
   _id: id,
@@ -424,6 +444,88 @@ describe('AI chatbot', () => {
       expect(found.body.data.message.content).toContain('Đã giao hàng');
     });
 
+    it('lists only the logged-in customer\'s own orders without asking for a phone number', async () => {
+      const owner = await createUser({ email: 'orders-owner@test.com', phone: '0934444444' });
+      await createUser({ email: 'orders-other@test.com', phone: '0935555555' });
+      const ownerToken = await login('orders-owner@test.com');
+      const otherToken = await login('orders-other@test.com');
+      const order = (orderNumber, userId, status, createdAt) => ({
+        orderNumber,
+        userId,
+        status,
+        subtotal: 6990000,
+        total: 7030000,
+        paymentMethod: 'bank',
+        paymentStatus: 'paid',
+        items: [{ name: 'Redmi Note 14', price: 6990000, quantity: 1 }],
+        customer: { fullName: 'Owner', email: 'o@example.com', phone: '0934444444', address: 'HCM' },
+        createdAt,
+      });
+      await Order.create([
+        order('TP2612010001', owner.id, 'shipping', new Date('2026-12-01T03:00:00Z')),
+        order('TP2612020002', owner.id, 'delivered', new Date('2026-12-02T03:00:00Z')),
+        order('TP2612030003', 'someone-else', 'pending', new Date('2026-12-03T03:00:00Z')),
+      ]);
+
+      const mine = await send({ message: 'Đơn hàng của tôi đến đâu rồi?' }, ownerToken).expect(201);
+      expect(mine.body.data.message.toolCalls[0].name).toBe('get_my_orders');
+      expect(mine.body.data.message.content).toContain('TP2612020002');
+      expect(mine.body.data.message.content).toContain('TP2612010001');
+      expect(mine.body.data.message.content).toContain('Đang giao hàng');
+      expect(mine.body.data.message.content).toContain('Đã thanh toán');
+      expect(mine.body.data.message.content).not.toContain('TP2612030003');
+
+      // An order number without a phone only finds orders of this account.
+      const own = await send({ message: 'Kiểm tra đơn TP2612010001' }, ownerToken).expect(201);
+      expect(own.body.data.message.content).toContain('Đang giao hàng');
+      const foreign = await send({ message: 'Kiểm tra đơn TP2612030003' }, ownerToken).expect(201);
+      expect(foreign.body.data.message.content).toContain('không có đơn');
+      expect(foreign.body.data.message.content).not.toContain('Chờ xác nhận');
+
+      const empty = await send({ message: 'đơn của tôi' }, otherToken).expect(201);
+      expect(empty.body.data.message.content).toContain('chưa có đơn hàng nào');
+
+      // Guests still need the order number and the receiver's phone.
+      const guest = await send({ message: 'đơn hàng của tôi', visitorId: VISITOR }).expect(201);
+      expect(guest.body.data.message.content).toContain('đăng nhập');
+      expect(guest.body.data.message.toolCalls).toEqual([]);
+    });
+
+    describe('shipping quotes', () => {
+      beforeEach(() => geocodingService.setGeocoder(fakeGeocoder));
+      afterAll(() => geocodingService.setGeocoder(null));
+
+      it('quotes the fee to a logged-in customer\'s default saved address', async () => {
+        const user = await createUser({ email: 'ship-quote@test.com', phone: '0937777777' });
+        await User.updateOne({ _id: user.id }, { shippingAddresses: [savedAddress('Phường Thủ Đức')] });
+        const token = await login('ship-quote@test.com');
+
+        const response = await send({ message: 'Phí ship về nhà mình bao nhiêu?' }, token).expect(201);
+        const { message } = response.body.data;
+        expect(message.toolCalls[0]).toMatchObject({ name: 'quote_shipping', ok: true });
+        expect(message.content).toContain('Phường Thủ Đức');
+        expect(message.content).toContain('40.000đ');
+        expect(message.content).toContain('4 ngày');
+      });
+
+      it('falls back to the shipping policy without a saved address or login', async () => {
+        await createUser({ email: 'ship-none@test.com', phone: '0938888888' });
+        const token = await login('ship-none@test.com');
+        await KnowledgeArticle.create({
+          title: 'Giao hàng và phí vận chuyển',
+          category: 'shipping',
+          keywords: ['giao hàng', 'phí ship'],
+          content: 'Miễn phí giao hàng trong bán kính 5 km.',
+        });
+
+        const noAddress = await send({ message: 'phí ship bao nhiêu' }, token).expect(201);
+        expect(noAddress.body.data.message.content).toContain('Giao hàng và phí vận chuyển');
+        const guest = await send({ message: 'phí ship bao nhiêu', visitorId: VISITOR }).expect(201);
+        expect(guest.body.data.message.content).toContain('Giao hàng và phí vận chuyển');
+        expect(guest.body.data.message.toolCalls.map((call) => call.name)).not.toContain('quote_shipping');
+      });
+    });
+
     it('limits order lookups through the chatbot like the public lookup API', async () => {
       await Order.create({
         orderNumber: 'TP2610200008',
@@ -502,6 +604,58 @@ describe('AI chatbot', () => {
       expect(contents.at(-1).parts[0].functionResponse.response.missing).toEqual([]);
     });
 
+    it('gives the my-orders tool the chatting account, never one the model names', async () => {
+      const owner = await createUser({ email: 'gemini-orders@test.com', phone: '0936666666' });
+      const token = await login('gemini-orders@test.com');
+      await Order.create({
+        orderNumber: 'TP2612050005',
+        userId: owner.id,
+        status: 'confirmed',
+        subtotal: 100,
+        total: 100,
+        items: [{ name: 'Case', price: 100, quantity: 1 }],
+        customer: { fullName: 'G', email: 'g@example.com', phone: '0936666666', address: 'HCM' },
+      });
+      const askMyOrders = {
+        content: { role: 'model', parts: [{ functionCall: { name: 'get_my_orders', args: { userId: 'someone-else' } } }] },
+      };
+      const answer = { content: { role: 'model', parts: [{ text: 'Đơn của bạn đã được xác nhận.' }] } };
+      geminiProvider.generate
+        .mockResolvedValueOnce(askMyOrders).mockResolvedValueOnce(answer)
+        .mockResolvedValueOnce(askMyOrders).mockResolvedValueOnce(answer);
+
+      await send({ message: 'đơn của tôi' }, token).expect(201);
+      const loggedIn = geminiProvider.generate.mock.calls[1][0];
+      expect(loggedIn.systemInstruction).toContain('gọi get_my_orders');
+      const ownResult = loggedIn.contents.at(-1).parts[0].functionResponse.response;
+      expect(ownResult.orders.map((item) => item.orderNumber)).toEqual(['TP2612050005']);
+
+      await send({ message: 'đơn của tôi', visitorId: VISITOR }).expect(201);
+      const guestResult = geminiProvider.generate.mock.calls[3][0].contents.at(-1).parts[0].functionResponse.response;
+      expect(guestResult).toMatchObject({ loggedIn: false });
+      expect(guestResult.orders).toBeUndefined();
+    });
+
+    it('quotes shipping to the ward the model extracted, or asks for an address', async () => {
+      geocodingService.setGeocoder(fakeGeocoder);
+      const call = (args) => ({ content: { role: 'model', parts: [{ functionCall: { name: 'quote_shipping', args } }] } });
+      const answer = { content: { role: 'model', parts: [{ text: 'Đã tính phí.' }] } };
+      geminiProvider.generate
+        .mockResolvedValueOnce(call({ ward: 'Phường Bến Thành', province: 'TP. Hồ Chí Minh', subtotal: 2000000 }))
+        .mockResolvedValueOnce(answer)
+        .mockResolvedValueOnce(call({}))
+        .mockResolvedValueOnce(answer);
+
+      await send({ message: 'ship về phường Bến Thành TP.HCM bao nhiêu', visitorId: VISITOR }).expect(201);
+      const near = geminiProvider.generate.mock.calls[1][0].contents.at(-1).parts[0].functionResponse.response;
+      expect(near).toMatchObject({ quoted: true, fee: 0, inFreeZone: true, estimatedDays: 1 });
+
+      await send({ message: 'phí ship bao nhiêu', visitorId: VISITOR }).expect(201);
+      const missing = geminiProvider.generate.mock.calls[3][0].contents.at(-1).parts[0].functionResponse.response;
+      expect(missing).toMatchObject({ quoted: false, needsAddress: true, rules: { feeOutsideRadius: 40000 } });
+      geocodingService.setGeocoder(null);
+    });
+
     it('sends previous turns as conversation history', async () => {
       geminiProvider.generate.mockResolvedValue({ content: { role: 'model', parts: [{ text: 'Chào bạn!' }] } });
 
@@ -571,6 +725,48 @@ describe('AI chatbot', () => {
     });
   });
 
+  describe('guest conversation after login', () => {
+    it('moves a guest conversation to the account that logs in on the same browser', async () => {
+      const user = await createUser({ email: 'claim@test.com', phone: '0939999999' });
+      const token = await login('claim@test.com');
+      const started = await send({ message: 'Xin chào', visitorId: VISITOR }).expect(201);
+      const { sessionId } = started.body.data;
+
+      // The history request after login already claims it.
+      const history = await request(app)
+        .get(`/api/chat/sessions/${sessionId}`)
+        .query({ visitorId: VISITOR })
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(history.body.data.session.userId).toBe(user.id);
+
+      const next = await send({ message: 'Bạn là ai?', sessionId, visitorId: VISITOR }, token).expect(201);
+      expect(next.body.data.sessionId).toBe(sessionId);
+      expect((await ChatSession.findById(sessionId)).userId).toBe(user.id);
+      expect(await ChatMessage.countDocuments({ sessionId })).toBe(4);
+
+      // Once it belongs to the account, the browser's visitor id alone no longer opens it.
+      await request(app).get(`/api/chat/sessions/${sessionId}`).query({ visitorId: VISITOR }).expect(404);
+    });
+
+    it('does not let another visitor or account take a conversation', async () => {
+      const first = await createUser({ email: 'claim-a@test.com', phone: '0931212121' });
+      await createUser({ email: 'claim-b@test.com', phone: '0932323232' });
+      const tokenA = await login('claim-a@test.com');
+      const tokenB = await login('claim-b@test.com');
+      const guest = await send({ message: 'Xin chào', visitorId: VISITOR }).expect(201);
+      const guestSession = guest.body.data.sessionId;
+
+      // Logged in, but on another browser (different visitor id).
+      await send({ message: 'hi', sessionId: guestSession, visitorId: 'other-visitor-01' }, tokenA).expect(404);
+      expect((await ChatSession.findById(guestSession)).userId).toBeNull();
+
+      const owned = await send({ message: 'Xin chào' }, tokenA).expect(201);
+      await send({ message: 'hi', sessionId: owned.body.data.sessionId, visitorId: VISITOR }, tokenB).expect(404);
+      expect((await ChatSession.findById(owned.body.data.sessionId)).userId).toBe(first.id);
+    });
+  });
+
   describe('admin', () => {
     let adminToken;
 
@@ -609,6 +805,23 @@ describe('AI chatbot', () => {
       });
       expect(stats.body.data.tools[0]).toEqual({ name: 'search_products', count: 1 });
       expect(stats.body.data.recentQuestions[0].content).toBe('Tư vấn điện thoại dưới 10 triệu');
+    });
+
+    it('lets admins try the chatbot without counting their conversations', async () => {
+      await createUser({ email: 'stats-customer@test.com', phone: '0956565656' });
+      const customerToken = await login('stats-customer@test.com');
+      await send({ message: 'Có mã giảm giá nào không?' }, customerToken).expect(201);
+      const own = await send({ message: 'Tư vấn điện thoại dưới 10 triệu' }, adminToken).expect(201);
+
+      const stats = await request(app).get('/api/admin/chat/stats').set('Authorization', `Bearer ${adminToken}`).expect(200);
+      expect(stats.body.data).toMatchObject({ sessions: 1, sessionsToday: 1, answers: 1 });
+      expect(stats.body.data.tools).toEqual([{ name: 'list_promotions', count: 1 }]);
+      expect(stats.body.data.recentQuestions.map((item) => item.content)).toEqual(['Có mã giảm giá nào không?']);
+
+      const sessions = await request(app).get('/api/admin/chat/sessions').set('Authorization', `Bearer ${adminToken}`).expect(200);
+      expect(sessions.body.data.total).toBe(1);
+      expect(sessions.body.data.items.map((item) => item.id)).not.toContain(own.body.data.sessionId);
+      expect(sessions.body.data.items[0].customerName).toBe('Test User');
     });
 
     it('manages knowledge articles used by the chatbot', async () => {

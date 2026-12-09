@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chatApi } from '../../api/chatApi';
+import { AuthContext } from '../../context/AuthContext';
 import { useCart } from '../../hooks/useCart';
 import ChatWidget, { CHAT_STORAGE_KEYS } from './ChatWidget';
 
@@ -181,5 +182,27 @@ describe('ChatWidget', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Gửi tin nhắn' }));
     expect(await screen.findByText(/đang tạm ngưng/)).toBeInTheDocument();
     expect(chatApi.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('keeps the conversation when a guest logs in and starts a new one after logout', async () => {
+    chatApi.streamMessage.mockImplementation(streamReply);
+    const view = (user) => (
+      <AuthContext.Provider value={{ user }}>
+        <MemoryRouter><ChatWidget /></MemoryRouter>
+      </AuthContext.Provider>
+    );
+    const { rerender } = render(view(null));
+    await openWidget();
+    fireEvent.click(screen.getByRole('button', { name: 'Máy nào pin trâu?' }));
+    expect(await screen.findByText('Máy nào pin trâu?', { selector: '.chat-bubble' })).toBeInTheDocument();
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(CHAT_STORAGE_KEYS.sessionId))).toBe('session-1'));
+
+    rerender(view({ id: 'user-1' }));
+    expect(screen.getByText('Máy nào pin trâu?', { selector: '.chat-bubble' })).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(CHAT_STORAGE_KEYS.sessionId))).toBe('session-1');
+
+    rerender(view(null));
+    await waitFor(() => expect(screen.queryByText('Máy nào pin trâu?', { selector: '.chat-bubble' })).not.toBeInTheDocument());
+    expect(localStorage.getItem(CHAT_STORAGE_KEYS.sessionId)).toBeNull();
   });
 });

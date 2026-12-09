@@ -19,6 +19,8 @@ const TOOL_LABELS = {
   compare_products: 'So sánh máy',
   search_accessories: 'Tìm phụ kiện',
   lookup_order: 'Tra cứu đơn',
+  get_my_orders: 'Đơn hàng của khách',
+  quote_shipping: 'Tính phí giao hàng',
   list_promotions: 'Khuyến mãi',
   search_store_policies: 'Chính sách cửa hàng',
 };
@@ -126,7 +128,7 @@ export default function ChatbotManagement() {
       </section>
 
       <div className="admin-table-card">
-        <div className="admin-table-title"><div><h2>Lịch sử hội thoại</h2><span>{sessions.total} cuộc trò chuyện</span></div></div>
+        <div className="admin-table-title"><div><h2>Lịch sử hội thoại</h2><span>{sessions.total} cuộc trò chuyện · không tính tài khoản quản trị</span></div></div>
         <DataTable columns={columns} rows={sessions.items} emptyTitle="Chưa có cuộc trò chuyện nào" />
         <Pagination currentPage={page} totalPages={Math.ceil(sessions.total / PAGE_SIZE)} onPageChange={setPage} />
       </div>

@@ -8,6 +8,9 @@ const voucherRepository = require('../repositories/voucherRepository');
 const { DAY_MS, vietnamDayStart } = require('../utils/vietnamTime');
 const { consumeRateLimit } = require('../repositories/rateLimitRepository');
 const orderService = require('./orderService');
+const shippingService = require('./shippingService');
+const userRepository = require('../repositories/userRepository');
+const { savedAddressesOf } = require('../utils/shippingAddress');
 const voucherService = require('./voucherService');
 const { normalizePriceArgs } = require('../utils/budget');
 const { NEEDS, rankByNeed } = require('../utils/needs');
@@ -26,6 +29,14 @@ const ORDER_STATUS_LABELS = {
   completed: 'Hoàn tất',
   cancelled: 'Đã hủy',
 };
+const PAYMENT_STATUS_LABELS = {
+  pending: 'Chưa thanh toán',
+  paid: 'Đã thanh toán',
+  failed: 'Thanh toán thất bại',
+  refund_required: 'Chờ hoàn tiền',
+  refunded: 'Đã hoàn tiền',
+};
+const MY_ORDERS_LIMIT = 5;
 
 // Gemini function declarations (OpenAPI schema subset).
 const declarations = [
@@ -92,6 +103,31 @@ const declarations = [
         phone: { type: 'string' },
       },
       required: ['orderNumber', 'phone'],
+    },
+  },
+  {
+    name: 'get_my_orders',
+    description: 'Xem các đơn hàng gần đây của chính khách đang đăng nhập, không cần mã đơn hay số điện thoại. '
+      + 'Dùng khi khách đã đăng nhập hỏi "đơn của tôi", "đơn hàng gần nhất", hoặc đưa mã đơn mà không có số điện thoại.',
+    parameters: {
+      type: 'object',
+      properties: {
+        orderNumber: { type: 'string', description: 'Mã đơn cụ thể (bắt đầu bằng TP), nếu khách nêu' },
+        status: { type: 'string', enum: Object.keys(ORDER_STATUS_LABELS), description: 'Lọc theo trạng thái' },
+      },
+    },
+  },
+  {
+    name: 'quote_shipping',
+    description: 'Tính phí giao hàng và thời gian giao dự kiến tới một địa chỉ (phường/xã + tỉnh/thành, theo đơn vị hành chính sau 01/07/2025). '
+      + 'Nếu khách đã đăng nhập và không nêu địa chỉ thì dùng địa chỉ mặc định đã lưu. Dùng khi khách hỏi phí ship về một nơi cụ thể.',
+    parameters: {
+      type: 'object',
+      properties: {
+        ward: { type: 'string', description: 'Phường/xã/đặc khu, ví dụ "Phường Bến Thành"' },
+        province: { type: 'string', description: 'Tỉnh/thành phố, ví dụ "TP. Hồ Chí Minh"' },
+        subtotal: { type: 'number', description: 'Tạm tính đơn hàng bằng đồng, nếu khách nêu (đơn lớn được miễn phí giao hàng)' },
+      },
     },
   },
   {
@@ -366,6 +402,78 @@ const handlers = {
       };
     } catch (error) {
       return { found: false, message: error.message };
+    }
+  },
+
+  // Only ever reads the orders of the account that is chatting (context.user comes from the JWT),
+  // so the model cannot ask for someone else's orders.
+  async get_my_orders(args = {}, context = {}) {
+    const { user } = context;
+    if (!user?.id) {
+      return {
+        loggedIn: false,
+        message: 'Khách chưa đăng nhập. Mời khách đăng nhập để xem đơn của mình, hoặc gửi mã đơn kèm số điện thoại người nhận.',
+      };
+    }
+    const orderNumber = String(args.orderNumber || '').trim().toUpperCase();
+    const status = ORDER_STATUS_LABELS[args.status] ? args.status : '';
+    const orders = (await orderService.myOrders(user.id))
+      .filter((order) => (!orderNumber || order.orderNumber === orderNumber) && (!status || order.status === status));
+    return {
+      loggedIn: true,
+      totalOrders: orders.length,
+      orders: orders.slice(0, MY_ORDERS_LIMIT).map((order) => ({
+        orderNumber: order.orderNumber,
+        status: ORDER_STATUS_LABELS[order.status] || order.status,
+        paymentMethod: order.paymentMethod === 'bank' ? 'Chuyển khoản' : 'Thanh toán khi nhận hàng',
+        paymentStatus: PAYMENT_STATUS_LABELS[order.paymentStatus] || order.paymentStatus,
+        createdAt: order.createdAt,
+        total: order.total,
+        items: (order.items || []).map((item) => `${item.name} x${item.quantity}`),
+        shippingProvider: order.shippingProvider,
+        trackingNumber: order.trackingNumber || '',
+        estimatedDelivery: order.estimatedDelivery,
+        url: '/account?tab=orders',
+      })),
+    };
+  },
+
+  async quote_shipping(args = {}, context = {}) {
+    const clean = (value) => String(value || '').trim().slice(0, 100);
+    let ward = clean(args.ward);
+    let province = clean(args.province);
+    let usedSavedAddress = false;
+    if ((!ward || !province) && context.user?.id) {
+      const account = await userRepository.findById(context.user.id);
+      const saved = savedAddressesOf(account || {}).find((address) => address.isDefault);
+      if (saved?.ward && saved?.province) {
+        ({ ward, province } = saved);
+        usedSavedAddress = true;
+      }
+    }
+    const settings = await shippingService.settings();
+    const rules = {
+      freeShippingRadiusKm: settings.freeShippingRadiusKm,
+      feeOutsideRadius: settings.provinceShippingFee,
+      freeShippingThreshold: settings.freeShippingThreshold,
+    };
+    if (!ward || !province) {
+      return { quoted: false, needsAddress: true, rules, message: 'Cần phường/xã và tỉnh/thành của địa chỉ nhận để tính phí.' };
+    }
+    try {
+      const quote = await shippingService.quote({ ward, province }, Number(args.subtotal) || 0);
+      return {
+        quoted: true,
+        address: { ward, province },
+        usedSavedAddress,
+        fee: quote.fee,
+        estimatedDays: quote.days,
+        inFreeZone: quote.inZone,
+        distanceKm: quote.distanceKm,
+        rules,
+      };
+    } catch (error) {
+      return { quoted: false, rules, message: error.message };
     }
   },
 

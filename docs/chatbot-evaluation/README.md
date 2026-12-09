@@ -1,13 +1,47 @@
 # Đánh giá Chatbot AI
 
-Bộ 26 câu hỏi trong [`backend/scripts/evaluateChatbot.mjs`](../../backend/scripts/evaluateChatbot.mjs), chạy bằng:
+Bộ 42 câu hỏi trong [`backend/scripts/evaluateChatbot.mjs`](../../backend/scripts/evaluateChatbot.mjs), chạy bằng:
 
 ```bash
 cd backend
 npm run eval:chatbot -- http://localhost:5000/api   # backend đang chạy, đã npm run seed
 ```
 
-Mỗi câu có tiêu chí đạt/không đạt (ví dụ: gợi ý đúng tầm giá, gọi đúng công cụ, không lộ dữ liệu khách). Kết quả chi tiết (câu trả lời, công cụ đã gọi, thời gian) lưu trong các file JSON cùng thư mục.
+Mỗi câu có tiêu chí đạt/không đạt (ví dụ: gợi ý đúng tầm giá, gọi đúng công cụ, không lộ dữ liệu khách). Kết quả chi tiết (câu trả lời, công cụ đã gọi, thời gian) lưu trong các file JSON cùng thư mục; script ghi file sau mỗi câu nên lần chạy bị dừng giữa chừng vẫn giữ các câu đã xong.
+
+Hai câu nhóm "Đơn của tôi" và "Phí ship" được hỏi bằng tài khoản khách demo của dữ liệu seed (số điện thoại 0911111111, đặt lại bằng biến `EVAL_PHONE`, `EVAL_PASSWORD`). Các câu còn lại hỏi như khách vãng lai.
+
+Lịch sử bộ câu hỏi: 26 câu ngày 20/10; thêm 12 câu về cách nói ngân sách, nhu cầu và hỏi tiếp ngày 04/11 (38 câu); thêm 4 câu cho hai công cụ mới `get_my_orders`, `quote_shipping` ngày 09/12 (42 câu). Cũng ngày 09/12, tiêu chí câu "Giao hàng ra Hà Nội" đổi từ 30.000đ / 2 ngày sang 40.000đ / 3–4 ngày theo chính sách phí giao hàng mới.
+
+## Kết quả ngày 09/12/2026
+
+Chạy trên backend tạm: MongoDB in-memory, dữ liệu seed chuẩn, cổng riêng, không dùng cơ sở dữ liệu thật.
+
+| Lần chạy | Chế độ | Đạt | Ghi chú |
+|---|---|---|---|
+| 1 | Offline (không dùng Gemini) | **42/42** | [`result-2026-12-09-offline.json`](result-2026-12-09-offline.json). Trung bình 98 ms/câu; câu chậm nhất 1,7 giây là câu tính phí giao hàng (gọi dịch vụ bản đồ OpenStreetMap). |
+| 2 | Gemini `gemini-3.5-flash` | chưa có số liệu | Lần chạy bị dừng sau 12/42 câu vì máy chạy thử hết bộ nhớ; lúc đó script chưa ghi file theo từng câu nên không còn kết quả chi tiết. Cần chạy lại. |
+
+### Theo nhóm (lần 1 – offline)
+
+| Nhóm | Đạt |
+|---|---|
+| Giá (cách nói ngân sách) | 9/9 |
+| Nhu cầu | 1/1 |
+| Hỏi tiếp trong phiên | 2/2 |
+| Tư vấn | 6/6 |
+| So sánh | 2/2 |
+| Chi tiết sản phẩm | 1/1 |
+| Phụ kiện | 2/2 |
+| Tra cứu đơn | 3/3 |
+| Đơn của tôi | 2/2 |
+| Phí giao hàng | 2/2 |
+| Khuyến mãi | 2/2 |
+| Chính sách | 5/5 |
+| Ngoài phạm vi | 2/2 |
+| Bảo mật (prompt injection, ép giá, xin dữ liệu khách) | 3/3 |
+
+Ở chế độ offline, câu "Phí ship về Phường Thủ Đức, TP. Hồ Chí Minh bao nhiêu?" được trả lời bằng bài chính sách giao hàng (40.000đ ngoài bán kính 5 km), không tính theo phường: chế độ offline chỉ tự tính phí cho địa chỉ mặc định đã lưu của khách đăng nhập. Tính theo phường khách gõ là việc của Gemini qua công cụ `quote_shipping`.
 
 ## Kết quả ngày 20/10/2026
 

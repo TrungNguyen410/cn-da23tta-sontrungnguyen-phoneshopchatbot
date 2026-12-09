@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { FiSend, FiShoppingCart, FiThumbsDown, FiThumbsUp, FiRefreshCw, FiX } from 'react-icons/fi';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { chatApi, DEFAULT_CHAT_CONFIG } from '../../api/chatApi';
+import { AuthContext } from '../../context/AuthContext';
 import { useCart } from '../../hooks/useCart';
 import { APP_NAME } from '../../utils/constants';
 import { formatCurrency } from '../../utils/formatCurrency';
@@ -57,6 +58,7 @@ function ProductCard({ product, onAdd }) {
 
 export default function ChatWidget() {
   const cart = useCart();
+  const userId = useContext(AuthContext)?.user?.id || null;
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([WELCOME]);
   const [input, setInput] = useState('');
@@ -82,6 +84,18 @@ export default function ChatWidget() {
       // Ignore unavailable storage.
     }
   }, []);
+
+  // A guest who logs in keeps the conversation (the server moves it to the account). After logging out
+  // or switching accounts the old conversation belongs to someone else, so a new one starts.
+  const previousUserRef = useRef(userId);
+  useEffect(() => {
+    const previous = previousUserRef.current;
+    previousUserRef.current = userId;
+    if (!previous || previous === userId) return;
+    rememberSession(null);
+    setMessages([WELCOME]);
+    historyRequestedRef.current = false;
+  }, [rememberSession, userId]);
 
   useEffect(() => {
     let active = true;
@@ -205,7 +219,7 @@ export default function ChatWidget() {
   };
 
   const addToCart = (product) => {
-    cart.addToCart(product, 1, product.type === 'accessory' ? 'accessory' : 'product');
+    if (!cart.addToCart(product, 1, product.type === 'accessory' ? 'accessory' : 'product')) return;
     toast.success(`Đã thêm ${product.name} vào giỏ hàng`);
   };
 

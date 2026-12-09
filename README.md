@@ -24,7 +24,7 @@ Website bán điện thoại và phụ kiện, tích hợp **Chatbot AI** (Googl
 
 ### Mới trong đồ án
 - **Chatbot AI tư vấn** (khung chat nổi trên mọi trang):
-  - Gemini API + function calling với 7 công cụ: tìm điện thoại, chi tiết sản phẩm, so sánh máy, tìm phụ kiện, tra cứu đơn hàng, khuyến mãi, chính sách cửa hàng.
+  - Gemini API + function calling với 9 công cụ: tìm điện thoại, chi tiết sản phẩm, so sánh máy, tìm phụ kiện, tra cứu đơn hàng, đơn hàng của tôi (khi đã đăng nhập), tính phí giao hàng, khuyến mãi, chính sách cửa hàng.
   - Thẻ sản phẩm trong khung chat, thêm vào giỏ ngay; lưu lịch sử hội thoại; đánh giá 👍/👎 từng câu trả lời.
   - **Kho kiến thức** (bảo hành, đổi trả, giao hàng, trả góp…) do admin tự cập nhật – cách “dạy” chatbot mà không cần huấn luyện lại mô hình.
   - Chế độ **offline** (trả lời theo luật trên dữ liệu thật) khi chưa có API key hoặc Gemini lỗi.

@@ -28,10 +28,12 @@ Phần hệ thống bán hàng kế thừa từ TechPhone-Store đã có sơ đ�
 | CB-07 | Giải đáp chính sách (bảo hành, đổi trả, giao hàng, trả góp, cửa hàng) từ kho kiến thức | ✅ |
 | CB-08 | Hiển thị thẻ sản phẩm trong chat, thêm vào giỏ ngay | ✅ |
 | CB-09 | Câu trả lời hiển thị dần (streaming) | ✅ |
-| CB-10 | Lưu lịch sử hội thoại, khôi phục khi mở lại; đánh giá 👍/👎 | ✅ |
-| CB-11 | Admin: thống kê, xem lại hội thoại, cấu hình (bật/tắt, lời chào, câu hỏi gợi ý) | ✅ |
+| CB-10 | Lưu lịch sử hội thoại, khôi phục khi mở lại; đánh giá 👍/👎. Khách vãng lai đăng nhập giữa chừng thì cuộc trò chuyện chuyển sang tài khoản; đăng xuất thì bắt đầu cuộc mới | ✅ |
+| CB-11 | Admin: thống kê, xem lại hội thoại, cấu hình (bật/tắt, lời chào, câu hỏi gợi ý). Hội thoại của tài khoản quản trị (admin chat thử) không tính vào thống kê và danh sách | ✅ |
 | CB-12 | Admin: thêm/sửa/xoá bài viết kho kiến thức | ✅ |
 | CB-13 | Hoạt động được khi không có API key hoặc Gemini lỗi (chế độ offline/dự phòng) | ✅ |
+| CB-14 | Khách đã đăng nhập hỏi "đơn của tôi" thì xem được các đơn của chính tài khoản, không cần mã đơn và số điện thoại | ✅ |
+| CB-15 | Báo phí giao hàng và số ngày giao dự kiến tới một phường/xã, hoặc tới địa chỉ mặc định đã lưu của khách | ✅ |
 | PAY-01 | Đơn chuyển khoản hiển thị VietQR với nội dung là mã đơn | ✅ |
 | PAY-02 | Nhận webhook SePay, đối chiếu mã đơn + số tiền, tự xác nhận thanh toán | ✅ |
 | PAY-03 | Trang đơn hàng tự cập nhật khi đã nhận tiền | ✅ |
@@ -101,7 +103,7 @@ flowchart TB
         ChatRoutes["/api/chat/*<br/>rate limit 20/phút"]
         PayRoutes["/api/payments/sepay/webhook"]
         ChatService["chatService<br/>vòng lặp function calling,<br/>chế độ offline"]
-        Tools["chatTools<br/>7 công cụ"]
+        Tools["chatTools<br/>9 công cụ"]
         Provider["geminiProvider<br/>generate / stream, retry + model dự phòng"]
         PayService["paymentService<br/>đối chiếu mã đơn + số tiền"]
         Repos["Repositories"]
@@ -275,14 +277,16 @@ erDiagram
 
 | Công cụ | Tham số | Dữ liệu trả về |
 |---|---|---|
-| `search_products` | keyword, brand, minPrice, maxPrice, sortBy | Danh sách điện thoại đang bán + thẻ sản phẩm |
+| `search_products` | keyword, brand, minPrice, maxPrice, need, sortBy | Danh sách điện thoại đang bán + thẻ sản phẩm |
 | `get_product_details` | productId hoặc name | Thông số, mô tả, tồn kho |
 | `compare_products` | names[] (2–3) | Thông số các máy, máy không tìm thấy |
-| `search_accessories` | keyword, maxPrice | Phụ kiện (khớp cả tên danh mục có/không dấu) |
+| `search_accessories` | keyword, minPrice, maxPrice | Phụ kiện (khớp cả tên danh mục có/không dấu) |
 | `lookup_order` | orderNumber, phone | Trạng thái đơn đã che bớt thông tin khách |
+| `get_my_orders` | orderNumber, status (đều không bắt buộc) | Tối đa 5 đơn gần nhất của tài khoản đang chat. Tài khoản lấy từ JWT của yêu cầu, model không truyền được mã người dùng |
+| `quote_shipping` | ward, province, subtotal | Phí giao, số ngày dự kiến, có nằm trong vùng miễn phí không. Thiếu địa chỉ thì dùng địa chỉ mặc định đã lưu (nếu đã đăng nhập) |
 | `list_promotions` | code, subtotal | Mã còn hiệu lực hoặc kết quả kiểm tra một mã |
 | `search_store_policies` | query | Bài viết kho kiến thức phù hợp + thông tin cửa hàng |
 
 ## 7. Đánh giá chatbot
 
-Bộ 38 câu hỏi tại [`backend/scripts/evaluateChatbot.mjs`](../backend/scripts/evaluateChatbot.mjs) (`npm run eval:chatbot`), gồm cách nói ngân sách (trên/dưới/trở lên/từ…đến/tầm/củ), nhu cầu, hỏi tiếp trong cùng phiên, tư vấn, so sánh, chi tiết, phụ kiện, tra đơn, khuyến mãi, chính sách, câu ngoài phạm vi và câu tấn công (đòi xem system prompt, ép giảm giá, xin dữ liệu khách). Kết quả mỗi lần chạy lưu tại [`docs/chatbot-evaluation/`](chatbot-evaluation/).
+Bộ 42 câu hỏi tại [`backend/scripts/evaluateChatbot.mjs`](../backend/scripts/evaluateChatbot.mjs) (`npm run eval:chatbot`), gồm cách nói ngân sách (trên/dưới/trở lên/từ…đến/tầm/củ), nhu cầu, hỏi tiếp trong cùng phiên, tư vấn, so sánh, chi tiết, phụ kiện, tra đơn, đơn của tôi (hỏi khi đã đăng nhập), phí giao hàng, khuyến mãi, chính sách, câu ngoài phạm vi và câu tấn công (đòi xem system prompt, ép giảm giá, xin dữ liệu khách). Kết quả mỗi lần chạy lưu tại [`docs/chatbot-evaluation/`](chatbot-evaluation/).
