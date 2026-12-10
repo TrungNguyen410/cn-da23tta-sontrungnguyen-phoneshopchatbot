@@ -211,16 +211,31 @@ const keywordFilter = (keyword, fields) => {
 
 const plain = (value) => normalizeVi(value).trim();
 
-const matchingCategoryIds = async (keyword) => {
+// What customers call an accessory type → the store's category name (accent-stripped).
+const ACCESSORY_SYNONYMS = [
+  [/sac du phong|power ?bank|pin sac du phong/, 'pin du phong'],
+  [/dong ho( thong minh)?|smart ?watch|apple watch/, 'dong ho'],
+  [/tai nghe|airpods|earbuds|headphone/, 'tai nghe'],
+  [/cu sac|bo sac|sac nhanh|charger/, 'sac'],
+];
+
+const accessoryTarget = (keyword) => {
   const target = plain(keyword);
+  const synonym = ACCESSORY_SYNONYMS.find(([pattern]) => pattern.test(target));
+  return synonym ? synonym[1] : target;
+};
+
+// A category matches when its name and the keyword contain each other. When several match
+// ("sạc dự phòng" contains both "sạc" and "pin dự phòng" after the synonym step), only the
+// longest names are kept, so the most specific category wins.
+const matchingCategoryIds = async (keyword) => {
+  const target = accessoryTarget(keyword);
   if (!target) return [];
-  const categories = await categoryRepository.findAll({});
-  return categories
-    .filter((category) => {
-      const name = plain(category.name);
-      return name && (name.includes(target) || target.includes(name));
-    })
-    .map((category) => category.id);
+  const categories = (await categoryRepository.findAll({}))
+    .map((category) => ({ id: category.id, name: plain(category.name) }))
+    .filter(({ name }) => name && (name.includes(target) || target.includes(name)));
+  const longest = Math.max(0, ...categories.map(({ name }) => name.length));
+  return categories.filter(({ name }) => name.length === longest).map(({ id }) => id);
 };
 
 const priceFilter = ({ minPrice, maxPrice }) => {
@@ -280,6 +295,18 @@ const handlers = {
     )).filter(matches);
     let note = '';
     let outOfBudget = false;
+    // "16 pro max gia bao" matches nothing as a whole: retry with fewer trailing words, so the
+    // model name at the start of the question still finds the phone ("16 pro max").
+    const keywordWords = String(args.keyword || '').trim().split(/\s+/).filter((word) => word.length > 1);
+    for (let size = keywordWords.length - 1; !products.length && size >= 1; size -= 1) {
+      const prefix = keywordWords.slice(0, size);
+      // A single word must look like a model name (contain a digit), or anything would match.
+      if (size === 1 && !/\d/.test(prefix[0])) break;
+      products = (await productRepository.findAll(
+        { ...base, ...keywordFilter(prefix.join(' '), ['name']) },
+        { sort, limit },
+      )).filter(matches);
+    }
     if (!products.length && args.keyword) {
       products = (await productRepository.findAll(base, { sort, limit })).filter(matches);
       if (products.length) note = 'Không có máy khớp từ khóa, đây là các máy phù hợp tiêu chí giá/hãng.';
@@ -347,10 +374,10 @@ const handlers = {
     const budget = normalizePriceArgs(args);
     const textFilter = keywordFilter(args.keyword, ['name', 'description']);
     const categoryIds = await matchingCategoryIds(args.keyword);
-    const alternatives = [
-      ...(Object.keys(textFilter).length ? [textFilter] : []),
-      ...(categoryIds.length ? [{ categoryId: { $in: categoryIds } }] : []),
-    ];
+    // A keyword naming an accessory type searches that category only; otherwise name and description.
+    const alternatives = categoryIds.length
+      ? [{ categoryId: { $in: categoryIds } }]
+      : [...(Object.keys(textFilter).length ? [textFilter] : [])];
     const accessories = (await accessoryRepository.findAll(
       {
         status: 'active',

@@ -352,7 +352,7 @@ export default function Checkout() {
               <div><span>Tạm tính</span><strong>{formatCurrency(cart.subtotal)}</strong></div>
               <div><span>Phí vận chuyển</span><strong>{shippingLabel}</strong></div>
               <div><span>Dự kiến giao</span><strong>{shipping.eta || '—'}</strong></div>
-              <div className="discount-line"><span>Giảm giá</span><strong>-{formatCurrency(checkoutDiscount)}</strong></div>
+              {checkoutDiscount > 0 && <div className="discount-line"><span>Giảm giá</span><strong>-{formatCurrency(checkoutDiscount)}</strong></div>}
               {shippingFailed && (
                 <p className="checkout-address-note">
                   Chưa tính được phí vận chuyển.{' '}

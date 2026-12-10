@@ -2491,8 +2491,10 @@ h4 {
     font-size: 0.62rem;
   }
 
+  /* Room for the tab bar (66px + 12px) and the "Hỗ trợ" button above it (96px + 44px),
+     so the end of every page can be scrolled clear of both. */
   .store-layout {
-    padding-bottom: 92px;
+    padding-bottom: 150px;
   }
 
   .store-layout .chat-widget .chat-toggle,
@@ -4225,6 +4227,12 @@ h4 {
 
   .auth-page .auth-visual {
     min-height: 360px;
+  }
+
+  /* The logo sits absolutely at the top of the panel on small screens; keep the form below it
+     (the desktop padding above would otherwise win over responsive.css). */
+  .auth-page .auth-panel {
+    padding: 95px 24px 45px;
   }
 }
 

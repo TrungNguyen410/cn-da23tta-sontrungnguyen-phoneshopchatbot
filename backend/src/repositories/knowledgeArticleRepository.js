@@ -3,6 +3,11 @@ const KnowledgeArticle = require('../models/KnowledgeArticle');
 
 const { tokenizeVi: tokenize } = require('../utils/vietnamese');
 
+// Question words that say nothing about the topic. Alone they tipped "ship ra Đà Nẵng bao nhiêu tiền"
+// towards the warranty article ("bao" from "bảo hành"); keyword phrases such as "bao hanh" or
+// "hoan tien" are still matched whole below.
+const QUESTION_WORDS = new Set(['bao', 'nhieu', 'tien', 'ra', 'la', 'co', 'khong', 'ko', 'the', 'nao', 'gi', 'thi', 'va', 'cua', 'cho', 'minh', 'toi', 'ban', 'shop', 'duoc', 'dc', 'may', 'hay', 'vay', 'nhe', 'oi']);
+
 class KnowledgeArticleRepository extends BaseRepository {
   constructor() {
     super(KnowledgeArticle);
@@ -11,7 +16,7 @@ class KnowledgeArticleRepository extends BaseRepository {
   async search(query, { limit = 3, category } = {}) {
     const filter = { active: true, ...(category ? { category } : {}) };
     const articles = await this.findAll(filter, { sort: { updatedAt: -1 } });
-    const terms = new Set(tokenize(query));
+    const terms = new Set(tokenize(query).filter((term) => !QUESTION_WORDS.has(term)));
     const plainQuery = tokenize(query).join(' ');
     if (!terms.size) return articles.slice(0, limit);
 

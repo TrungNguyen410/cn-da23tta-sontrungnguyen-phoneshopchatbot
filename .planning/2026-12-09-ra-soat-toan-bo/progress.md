@@ -7,3 +7,4 @@
 - 10/12: Jira SCRUM-19, SCRUM-62 → Done. SCRUM-58 (poster) để mở tới khi in/nộp.
 - 10/12: Word: chỉnh lại độ rộng bảng theo đúng thước đo của check_docx (bắt đầu từ độ rộng gốc), ghép hai chữ cuối ô bằng dấu cách không ngắt; còn lại các ô đường dẫn API dài. Poster: chụp lại ảnh chọn chuyển khoản ~305 dpi (img/payment-hi.png) từ bản mock cổng 5180.
 - 10/12: commit 3626ac6 push main, CI 48464266499 xanh (backend, frontend, Docker). SCRUM-58 (poster) chưa chuyển Done: thao tác bị chặn, chờ người dùng.
+- 10/12: chạy lại 42 câu với Gemini (backend tạm cổng 5055, MongoDB trong RAM): Gemini trả lời 9 câu đầu (đạt 8; câu 8 "Điện thoại 25 triệu" Gemini hiểu là quanh 25 triệu, tiêu chí đòi 25–27,5 triệu), từ câu 10 lỗi 429 GenerateRequestsPerDayPerProjectPerModel-FreeTier (20/ngày) → 33 câu dự phòng, đạt 33. Khóa API trong backend/.env đang ở gói miễn phí theo Google. File docs/chatbot-evaluation/result-2026-12-10-gemini.json chưa commit.
