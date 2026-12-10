@@ -26,3 +26,4 @@
 - Word: BAOCAOCHUYENNGANH_sua_1012_v2.docx/.pdf (112 trang). Sửa câu "luôn nhận được", 3–4 ngày, coverage 92,27% (Bảng 4.2 + đoạn + Tóm tắt + Kết luận + Bảng 4.7), 426 ca, hạn chế, đoạn mới về 70 câu thử ngày 10/12, nhịp câu 2 đoạn.
 - Kiểm tra lại: backend 426/426, frontend 306/306, lint sạch, vite build đạt (ra thư mục tạm), chat probe 70 câu (chỉ còn câu màu máy), eval 42/42 offline, crawl 103 lượt không lỗi mới, humanize/check_docx không có cảnh báo mới thật.
 - README: 414 → 426 test backend.
+- 11/12: poster-v4 cập nhật số liệu kiểm thử: 426 test backend + 306 test frontend đạt trên GitHub Actions ngày 10/12/2026 (commit fd1f5df), độ bao phủ câu lệnh backend 92,27%; xuất lại PhoneShopAI-poster-60x90-v4-bleed3mm.pdf (606x906 mm, 1 trang). Báo cáo v2 cũng đổi 426 ca sang 'đạt trên GitHub Actions'.
