@@ -186,7 +186,7 @@ Production public URLs must be absolute HTTP(S) URLs. Render builds reject
 loopback URLs and do not fall back to localhost; only the explicit `docker` and
 `local-preview` targets permit localhost in a production-mode frontend build. If VNPay is enabled, also set
 `VNPAY_RETURN_URL=https://api.techphone.example/api/payments/vnpay/return`.
-See [deployment.md](deployment.md) for the complete Render checklist.
+See [deployment.md](../deployment.md) for the complete Render checklist.
 
 ## Security exception: React Router RSC advisory
 

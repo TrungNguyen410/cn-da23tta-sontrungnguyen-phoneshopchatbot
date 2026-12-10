@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Poster PhoneShopAI – 60 × 90 cm – bản 4 (Khách thấy / Hệ thống làm)</title>
+<link rel="stylesheet" href="fonts/space-grotesk-500.css">
+<link rel="stylesheet" href="fonts/space-grotesk-700.css">
+<link rel="stylesheet" href="fonts/ibm-plex-sans-400.css">
+<link rel="stylesheet" href="fonts/ibm-plex-sans-500.css">
+<link rel="stylesheet" href="fonts/ibm-plex-sans-600.css">
+<link rel="stylesheet" href="fonts/jetbrains-mono-400.css">
+<link rel="stylesheet" href="fonts/jetbrains-mono-500.css">
+<style>
+  /* 60 x 90 cm portrait (faculty rule) + 3 mm bleed each side = 606 x 906 mm. Content stays 24 mm inside the trim. */
+  @page { size: 606mm 906mm; margin: 0; }
+  :root {
+    --ink: #0b0820;
+    --muted: #46415f;
+    --paper: #f7f5ef;
+    --tint: #ebe7fb;
+    --violet: #5a3cf2;
+    --violet-deep: #2b1d9e;
+    --lime: #c8f43a;
+    --rule: #0b0820;
+    --bleed: 3mm;
+    --m: 24mm;
+    --left: 230mm;   /* "Khách thấy" lane */
+    --spine: 26mm;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 606mm; height: 906mm; background: var(--paper); }
+  body { font-family: 'IBM Plex Sans', sans-serif; font-size: 19pt; line-height: 1.36; color: var(--ink);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { position: relative; width: 606mm; height: 906mm; overflow: hidden; }
+  .sheet { position: absolute; left: calc(var(--bleed) + var(--m)); top: calc(var(--bleed) + var(--m));
+           width: calc(600mm - 2 * var(--m)); height: calc(900mm - 2 * var(--m)); display: flex; flex-direction: column; }
+  h1, h2, h3, .kicker, .lane-head b, .stat { font-family: 'Space Grotesk', sans-serif; }
+  code, .mono { font-family: 'JetBrains Mono', monospace; }
+  mark { background: linear-gradient(transparent 55%, var(--lime) 55%, var(--lime) 92%, transparent 92%); color: inherit; padding: 0 0.6mm; }
+
+  /* Masthead */
+  .mast { display: flex; align-items: center; gap: 6mm; padding-bottom: 5mm; border-bottom: 0.45mm solid var(--rule); }
+  .logo { width: 30mm; height: 30mm; flex: none; display: block; }
+  .mast .school { font-size: 19pt; line-height: 1.3; color: var(--muted); }
+  .mast .school b, .mast .course b { color: var(--ink); font-weight: 600; }
+  .mast .course { margin-left: auto; text-align: right; font-size: 19pt; line-height: 1.3; color: var(--muted); }
+
+  /* Title */
+  .kicker { margin-top: 9mm; font-size: 28pt; font-weight: 700; color: var(--violet); letter-spacing: -0.01em; }
+  h1 { margin-top: 1mm; font-size: 70pt; line-height: 1.02; font-weight: 700; letter-spacing: -0.03em; max-width: 540mm; }
+  .intro { margin-top: 7mm; display: grid; grid-template-columns: 1fr 150mm; gap: 14mm; align-items: start; }
+  .lead { font-size: 25pt; line-height: 1.32; }
+  .people { border-left: 0.45mm solid var(--rule); padding-left: 6mm; font-size: 18pt; line-height: 1.35; color: var(--muted); }
+  .people b { color: var(--ink); font-weight: 600; }
+  .people p + p { margin-top: 2.5mm; }
+
+  /* Two lanes */
+  .lanes { position: relative; margin-top: 8mm; }
+  .lanes::before { /* tinted "behind the scenes" lane, runs into the right bleed */
+    content: ''; position: absolute; top: 0; bottom: -4mm; left: calc(var(--left) + var(--spine) / 2);
+    right: calc(-1 * (var(--m) + var(--bleed))); background: var(--tint); border-radius: 6mm 0 0 6mm; z-index: 0; }
+  .lane-head { font-size: 16pt; color: var(--muted); line-height: 1.25; }
+  .lane-head b { display: block; font-size: 32pt; color: var(--ink); line-height: 1.1; letter-spacing: -0.015em; }
+  .sys-head b { color: var(--violet-deep); }
+  .chat-see { display: grid; grid-template-columns: 1fr 140mm; gap: 12mm; padding-top: 6mm; }
+  .ask { margin-top: 14mm; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 31pt; line-height: 1.12; letter-spacing: -0.015em; }
+  .ask .q { color: var(--violet); }
+  .ask small { display: block; margin-top: 3mm; font-family: 'IBM Plex Sans', sans-serif; font-weight: 400; font-size: 15pt; letter-spacing: 0; color: var(--muted); }
+  .row { position: relative; z-index: 1; display: grid; grid-template-columns: var(--left) var(--spine) 1fr; margin-top: 7mm; }
+  .row:first-of-type { margin-top: 0; }
+  .row .see img:not(.chatshot) { margin-left: auto; }
+  .row .see { position: relative; }
+  .row .sys { grid-column: 3; padding-left: 10mm; }
+  .shot { display: block; border-radius: 2.5mm; background: #fff; box-shadow: 0 0.6mm 2.4mm rgba(11, 8, 32, 0.16); }
+  .chatshot { width: 140mm; border-radius: 5mm; box-shadow: 0 2mm 7mm rgba(43, 29, 158, 0.22); }
+  .chat-blocks { position: relative; padding-top: 6mm; }
+  .chat-blocks .block { position: absolute; left: 10mm; right: 0; }
+  h3 { font-size: 24pt; line-height: 1.14; font-weight: 700; letter-spacing: -0.012em; }
+  .block p { margin-top: 1.8mm; font-size: 18.5pt; line-height: 1.33; }
+  .block p.small { font-size: 17pt; color: var(--muted); }
+  .chips { margin-top: 2.6mm; display: flex; flex-wrap: wrap; gap: 1.8mm; }
+  .chips span { font-size: 15.5pt; font-weight: 500; padding: 0.8mm 3mm; border-radius: 10mm; background: #fff; color: var(--violet-deep); border: 0.3mm solid #c9c1f3; }
+  pre.code { margin-top: 2.4mm; background: var(--ink); color: #e9e6ff; border-radius: 3mm; padding: 3.6mm 4.5mm;
+             font-family: 'JetBrains Mono', monospace; font-size: 14.5pt; line-height: 1.42; white-space: pre; }
+  pre.code .c { color: #8d87b3; }
+  pre.code .k { color: #b3a6ff; }
+  pre.code .s { color: var(--lime); }
+  .checks { list-style: none; margin-top: 2.6mm; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm 6mm; }
+  .checks li { position: relative; padding-left: 7mm; font-size: 17pt; line-height: 1.28; }
+  .checks li::before { content: ''; position: absolute; left: 0.4mm; top: 1.9mm; width: 3.4mm; height: 1.8mm;
+                       border-left: 0.75mm solid var(--violet); border-bottom: 0.75mm solid var(--violet); transform: rotate(-45deg); }
+  .aside { border-left: 0.9mm solid var(--violet); padding-left: 5.1mm; }
+  .chat-blocks .block.aside { left: 4mm; }
+  .qa { margin-top: 2.4mm; }
+  .qa dt { font-size: 18.5pt; font-weight: 600; line-height: 1.3; }
+  .qa dd { margin-top: 0.6mm; font-size: 17.5pt; line-height: 1.32; color: var(--muted); }
+  .qa dd + dt { margin-top: 3mm; }
+  .qa .mono { color: var(--violet-deep); font-size: 16pt; }
+  .pay2 { display: grid; grid-template-columns: 1fr; }
+  .demo-tag { position: absolute; font-size: 13pt; font-weight: 600; line-height: 1.15; text-align: center;
+              background: rgba(255,255,255,0.92); border-radius: 1.5mm; padding: 0.8mm 1.4mm; }
+
+  .marker { position: absolute; width: 11mm; height: 11mm; border-radius: 50%; background: var(--paper); border: 0.9mm solid var(--violet);
+            display: grid; place-items: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17pt; color: var(--violet); z-index: 4; }
+  .marker.last { background: var(--violet); color: #fff; }
+  svg.overlay { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 3; }
+
+  /* Results */
+  .results { margin-top: 12mm; border-top: 0.45mm solid var(--rule); padding-top: 6mm; flex: 1; min-height: 0;
+             display: grid; grid-template-columns: 300mm 1fr 58mm; gap: 12mm; }
+  .results h2 { font-size: 27pt; line-height: 1.14; font-weight: 700; letter-spacing: -0.012em; }
+  .results h2 .stat { color: var(--violet); }
+  #chart { display: block; margin-top: 3mm; }
+  .caption { margin-top: 1mm; font-size: 16pt; line-height: 1.3; color: var(--muted); }
+  .facts h3 { font-size: 20pt; }
+  .facts p, .facts li { font-size: 16.5pt; line-height: 1.3; }
+  .facts ul { margin-top: 1mm; padding-left: 5.5mm; }
+  .facts .f + .f { margin-top: 3.6mm; }
+  .facts p { margin-top: 1mm; }
+  .qr-col { display: flex; flex-direction: column; align-items: flex-end; }
+  .qr-label { font-size: 16pt; font-weight: 600; text-align: right; line-height: 1.2; }
+  .qr { margin-top: 2.4mm; width: 60mm; height: 60mm; display: block; flex: none; }
+  .qr-url { margin-top: 1.6mm; font-size: 12.5pt; line-height: 1.25; text-align: right; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .stack { margin-top: auto; font-size: 15pt; line-height: 1.35; color: var(--muted); text-align: right; }
+</style>
+</head>
+<body>
+<div class="page">
+<div class="sheet">
+
+  <header class="mast">
+    <img class="logo" src="img/logo-tvu.png" alt="Logo Trường Đại học Trà Vinh">
+    <div class="school"><b>Trường Kỹ thuật và Công nghệ</b><br>Khoa Công nghệ Thông tin</div>
+    <div class="course"><b>Đồ án chuyên ngành</b><br>19/10 – 31/12/2026</div>
+  </header>
+
+  <div class="kicker">PhoneShopAI</div>
+  <h1>Xây dựng hệ thống bán điện thoại và chatbot AI hỗ trợ tư vấn khách hàng</h1>
+  <div class="intro">
+    <p class="lead">Cửa hàng điện thoại nhỏ mất nhiều thời gian ở hai việc: trả lời những câu hỏi lặp lại và dò sao kê để xác nhận chuyển khoản. PhoneShopAI để <mark>trợ lý AI tra dữ liệu thật của cửa hàng</mark> rồi mới trả lời, và <mark>tự xác nhận đơn khi tiền về</mark>.</p>
+    <div class="people">
+      <p>Sinh viên<br><b>Sơn Trung Nguyên</b><br>MSSV 110123031, lớp DA23TTA</p>
+      <p>Giảng viên hướng dẫn<br><b>ThS. Phạm Minh Đương</b></p>
+    </div>
+  </div>
+
+  <section class="lanes" id="lanes">
+    <svg class="overlay" id="overlay"></svg>
+
+    <!-- Steps 1–3 share the chat screenshot; blocks are placed level with the part of the chat they explain -->
+    <div class="row" id="row-chat">
+      <div class="see chat-see">
+        <div>
+          <div class="lane-head"><b>Khách thấy</b>ảnh chụp từ bản chạy thử</div>
+          <blockquote class="ask"><span class="q">“</span>Tư vấn giúp mình điện thoại dưới 20 triệu, chụp ảnh đẹp<span class="q">”</span><small>câu khách gõ vào khung chat</small></blockquote>
+        </div>
+        <img class="shot chatshot" id="chat" src="img/chat.png" alt="Khung chat: khách hỏi điện thoại dưới 20 triệu chụp ảnh đẹp, trợ lý gợi ý realme GT 7 Pro và iPhone 15">
+      </div>
+      <div class="sys chat-blocks" id="chat-blocks">
+        <div class="lane-head sys-head" id="sys-head"><b>Hệ thống làm</b>những gì diễn ra phía sau</div>
+        <div class="block" data-ay="237" data-step="1">
+          <h3>Hiểu câu hỏi tiếng Việt tự nhiên</h3>
+          <p>Khách gõ như nói chuyện, không chọn bộ lọc. Câu hỏi được gửi cho Gemini kèm <b>9 công cụ</b> tra cứu; Gemini tự chọn công cụ cần gọi.</p>
+          <div class="chips"><span>tìm điện thoại</span><span>xem chi tiết</span><span>so sánh</span><span>tìm phụ kiện</span><span>tra đơn</span><span>đơn của tôi</span><span>phí giao hàng</span><span>khuyến mãi</span><span>chính sách</span></div>
+        </div>
+        <div class="block" data-ay="560" data-step="2">
+          <h3>Tra kho thật rồi mới trả lời</h3>
+<pre class="code"><span class="c">// Gemini gọi công cụ</span>
+<span class="k">search_products</span>({ need: <span class="s">"camera"</span>, maxPrice: <span class="s">20000000</span> })
+<span class="c">// MongoDB trả về, Gemini viết câu trả lời từ đây</span>
+realme GT 7 Pro   18.990.000 đ
+iPhone 15         16.990.000 đ</pre>
+          <p class="small">Gemini lỗi hoặc hết lượt thì <b>chế độ dự phòng</b> trả lời theo luật trên cùng dữ liệu.</p>
+        </div>
+        <div class="block" data-ay="1040" data-step="3">
+          <h3>Gợi ý kèm nút thêm vào giỏ</h3>
+          <p>Cả hai máy đều còn trong kho; bấm giỏ là thêm luôn. Khách chấm từng câu trả lời, quản trị viên xem tỉ lệ hài lòng và đọc lại hội thoại.</p>
+        </div>
+        <div class="block aside">
+          <h3>Đã đăng nhập thì hỏi được cả đơn và phí giao</h3>
+          <dl class="qa">
+            <dt>“Đơn hàng của tôi đang thế nào?”</dt>
+            <dd><span class="mono">get_my_orders</span> lấy tài khoản từ phiên đăng nhập, chỉ đọc đơn của chính khách. Khách vãng lai được hỏi mã đơn và số điện thoại.</dd>
+            <dt>“Ship về địa chỉ của mình mất bao nhiêu?”</dt>
+            <dd><span class="mono">quote_shipping</span> tính phí và số ngày giao theo địa chỉ mặc định đã lưu, hoặc theo phường/xã khách nêu.</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" data-step="4">
+      <div class="see"><img class="shot" style="width: 165mm;" src="img/payment-hi.png" alt="Chọn chuyển khoản ngân hàng"></div>
+      <div class="sys block">
+        <h3>Tạo đơn và mã VietQR</h3>
+        <p>Mã QR mang sẵn số tiền; nội dung chuyển khoản chính là mã đơn <span class="mono">TP2612090003</span>, tiền về là biết của đơn nào.</p>
+      </div>
+    </div>
+
+    <div class="row" data-step="5">
+      <div class="see" id="qr-see"><img class="shot" id="vietqr" style="width: 200mm;" src="img/vietqr.png" alt="Mã VietQR của đơn TP2612090003, 18.990.000 đồng, đã làm mờ">
+        <div class="demo-tag" id="demo-tag">Tài khoản demo,<br>đã làm mờ</div></div>
+      <div class="sys block">
+        <h3>SePay báo tiền về, hệ thống tự đối chiếu</h3>
+<pre class="code"><span class="k">POST</span> /api/payments/sepay/webhook
+{ <span class="k">"transferType"</span>: <span class="s">"in"</span>, <span class="k">"transferAmount"</span>: <span class="s">18990000</span>,
+  <span class="k">"accountNumber"</span>: <span class="s">"0000000000"</span>,
+  <span class="k">"content"</span>: <span class="s">"TP2612090003 chuyen khoan"</span> }</pre>
+        <ul class="checks">
+          <li>Đúng khóa API của SePay</li>
+          <li>Tiền vào đúng tài khoản cửa hàng</li>
+          <li>Tìm được mã đơn trong nội dung</li>
+          <li>Đủ tiền, cộng dồn nhiều lần chuyển</li>
+          <li>Giao dịch chưa xử lý, gửi trùng thì bỏ qua</li>
+        </ul>
+        <p class="small">Chuyển thiếu thì báo thiếu; tiền đến đơn đã hủy thì đánh dấu cần hoàn tiền.</p>
+      </div>
+    </div>
+
+    <div class="row" data-step="6">
+      <div class="see"><img class="shot" style="width: 200mm;" src="img/paid.png" alt="Đã nhận thanh toán cho đơn TP2612090003"></div>
+      <div class="sys block">
+        <h3>Đơn tự xác nhận</h3>
+        <p>Không ai phải dò sao kê; khách thấy ngay đơn đã được thanh toán.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="results">
+    <div>
+      <h2><span class="stat">26/26</span> câu đạt với Gemini, <span class="stat">42/42</span> câu ở chế độ dự phòng</h2>
+      <svg id="chart" width="300mm" height="132mm" viewBox="0 0 300 132"></svg>
+      <p class="caption">Mỗi chấm là một câu hỏi. Hai hàng trên: bộ 26 câu ngày 25/10/2026; Gemini trả lời 11 câu đầu, gọi đúng công cụ cả 11 câu, rồi cả 3 model hết hạn mức ngày nên chế độ dự phòng trả lời. Hàng dưới: bộ 42 câu ngày 09/12/2026, thêm cách nói giá, hỏi tiếp, đơn của tôi, phí giao hàng; chưa chạy lại với Gemini.</p>
+    </div>
+    <div class="facts">
+      <div class="f"><h3>Kiểm thử tự động</h3><p>414 test backend (Jest) và 306 test frontend (Vitest), tất cả đạt trên GitHub Actions ngày 09/12/2026.</p></div>
+      <div class="f"><h3>Còn hạn chế</h3>
+        <ul><li>Gemini miễn phí chỉ khoảng 20 lượt gọi mỗi ngày cho mỗi model.</li>
+            <li>Thời gian Gemini trả lời dao động mạnh theo tải của Google.</li>
+            <li>Chưa triển khai lên máy chủ thật.</li></ul></div>
+      <div class="f"><h3>Phạm vi</h3><p>Phần bán hàng kế thừa từ dự án TechPhone-Store của sinh viên. Đóng góp mới: chatbot AI và thanh toán tự động.</p></div>
+    </div>
+    <div class="qr-col">
+      <p class="qr-label">Quét để xem<br>mã nguồn trên GitHub</p>
+      <img class="qr" src="img/qr-github.svg" alt="Mã QR tới kho mã nguồn trên GitHub">
+      <p class="qr-url">github.com/TrungNguyen410/<br>cn-da23tta-sontrungnguyen-<br>phoneshopchatbot</p>
+      <p class="stack">React 19, Bootstrap 5,<br>Express 5, MongoDB,<br>Gemini function calling,<br>VietQR, SePay, Docker</p>
+    </div>
+  </section>
+
+</div>
+</div>
+
+<script>
+// Evaluation of 25/10/2026 (docs/chatbot-evaluation/result-2026-10-25-gemini.json): time per question in ms.
+const EVAL = {
+  gemini: [9336, 8047, 20319, 3975, 2051, 2595, 2394, 2536, 2740, 2416, 2058],
+  fallback: [1884, 52, 32, 37, 37, 37, 55, 39, 31, 34, 29, 36, 28, 34, 44],
+  // Offline run of the 42-question set, 09/12/2026 (docs/chatbot-evaluation/result-2026-12-09-offline.json)
+  offline42: [144, 51, 65, 57, 41, 39, 41, 54, 52, 52, 34, 53, 44, 41, 39, 48, 54, 25, 40, 48, 39, 39, 168, 205, 41, 36,
+              344, 34, 39, 1733, 37, 34, 30, 34, 40, 37, 38, 34, 34, 35, 36, 44],
+};
+const CHAT_W = 768;          // chat.png is 4x of a 768-px-wide capture
+const NS = 'http://www.w3.org/2000/svg';
+const MM = 96 / 25.4;
+const el = (name, attrs, parent, text) => {
+  const n = document.createElementNS(NS, name);
+  Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
+  if (text !== undefined) n.textContent = text;
+  parent.appendChild(n); return n;
+};
+
+function drawChart() {
+  const svg = document.getElementById('chart');
+  const font = { 'font-family': 'IBM Plex Sans' };
+  const left = 66, right = 286, lo = Math.log10(0.02), hi = Math.log10(30);
+  const x = (s) => left + (Math.log10(s) - lo) / (hi - lo) * (right - left);
+  const axisY = 116;
+  const lanes = [
+    { key: 'gemini', y: 18, label: 'Gemini trả lời', sub: '11 câu, đạt 11', color: '#5a3cf2', side: 'left' },
+    { key: 'fallback', y: 45, label: 'Chế độ dự phòng', sub: '15 câu, đạt 15', color: '#9a94bb', side: 'right' },
+    { key: 'offline42', y: 86, label: 'Bộ 42 câu', sub: 'dự phòng, đạt 42', color: '#2b1d9e', side: 'right' },
+  ];
+  [[0.03, '0,03 s'], [0.1, '0,1 s'], [0.3, '0,3 s'], [1, '1 s'], [3, '3 s'], [10, '10 s'], [30, '30 s']].forEach(([s, l]) => {
+    el('line', { x1: x(s), y1: 2, x2: x(s), y2: axisY, stroke: '#dedaea', 'stroke-width': 0.25 }, svg);
+    el('line', { x1: x(s), y1: axisY, x2: x(s), y2: axisY + 1.8, stroke: '#0b0820', 'stroke-width': 0.35 }, svg);
+    el('text', { x: x(s), y: axisY + 7, 'text-anchor': 'middle', 'font-size': 5.3, fill: '#46415f', ...font }, svg, l);
+  });
+  el('line', { x1: left, y1: axisY, x2: right, y2: axisY, stroke: '#0b0820', 'stroke-width': 0.35 }, svg);
+  el('text', { x: right, y: axisY + 14, 'text-anchor': 'end', 'font-size': 5.3, fill: '#46415f', ...font }, svg, 'từ lúc gửi câu hỏi đến khi có câu trả lời, thang log');
+  lanes.forEach((lane) => {
+    el('text', { x: 0, y: lane.y - 0.5, 'font-size': 6.6, 'font-weight': 600, fill: '#0b0820', ...font }, svg, lane.label);
+    el('text', { x: 0, y: lane.y + 7, 'font-size': 5.6, fill: '#46415f', ...font }, svg, lane.sub);
+    const r = lane.key === 'offline42' ? 1.6 : 1.9, step = 2 * r + 0.3, placed = [];
+    EVAL[lane.key].map((ms) => ms / 1000).sort((a, b) => a - b).forEach((s) => {
+      const cx = x(s), offs = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6];
+      let i = 0;
+      while (i < offs.length - 1 && placed.some((p) => Math.abs(p.cx - cx) < step && p.o === offs[i])) i += 1;
+      placed.push({ cx, o: offs[i] });
+      el('circle', { cx, cy: lane.y + offs[i] * step, r, fill: lane.color }, svg);
+    });
+    const avg = EVAL[lane.key].reduce((a, b) => a + b, 0) / EVAL[lane.key].length / 1000;
+    const ax = x(avg);
+    el('line', { x1: ax, y1: lane.y - 14, x2: ax, y2: lane.y + 11, stroke: '#0b0820', 'stroke-width': 0.45, 'stroke-dasharray': '1.2 1' }, svg);
+    const label = `trung bình ${avg.toFixed(avg < 1 ? 2 : 1).replace('.', ',')} s`;
+    el('text', { x: lane.side === 'left' ? ax - 1.6 : ax + 1.6, y: lane.y - 11, 'text-anchor': lane.side === 'left' ? 'end' : 'start',
+                 'font-size': 5.6, 'font-weight': 600, fill: '#0b0820', ...font }, svg, label);
+  });
+}
+
+function layoutLanes() {
+  const lanes = document.getElementById('lanes');
+  const chat = document.getElementById('chat');
+  const blocksBox = document.getElementById('chat-blocks');
+  const scale = chat.getBoundingClientRect().width / CHAT_W;
+  // place blocks 1–3 level with the chat element they explain, never overlapping
+  const boxTop = blocksBox.getBoundingClientRect().top;
+  const chatOffset = chat.getBoundingClientRect().top - boxTop;
+  const head = document.getElementById('sys-head').getBoundingClientRect();
+  let prevBottom = head.bottom - boxTop;
+  [...blocksBox.querySelectorAll('.block')].forEach((b) => {
+    const target = b.dataset.ay ? chatOffset + Number(b.dataset.ay) * scale - 4 * MM : 0;
+    const top = Math.max(target, prevBottom + (b.dataset.ay ? 7 : 12) * MM, 0);
+    b.style.top = `${top}px`;
+    prevBottom = top + b.getBoundingClientRect().height;
+  });
+  blocksBox.style.minHeight = `${Math.max(prevBottom, chatOffset + chat.getBoundingClientRect().height)}px`;
+
+  // demo tag over the blurred QR (blur region x 236–616, y 420–800 of the 2700 x 1320 image)
+  const qr = document.getElementById('vietqr'), tag = document.getElementById('demo-tag');
+  const k = qr.getBoundingClientRect().width / 2700;
+  tag.style.left = `${qr.offsetLeft + 426 * k - tag.offsetWidth / 2}px`; tag.style.top = `${qr.offsetTop + 610 * k - tag.offsetHeight / 2}px`;
+
+  const box = lanes.getBoundingClientRect();
+  const svg = document.getElementById('overlay');
+  const spineX = document.querySelector('.row').getBoundingClientRect().left - box.left
+    + parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--left')) * MM
+    + parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--spine')) * MM / 2;
+  const steps = [];
+  [...blocksBox.querySelectorAll('.block[data-step]')].forEach((b) => {
+    const h = b.querySelector('h3').getBoundingClientRect();
+    const c = chat.getBoundingClientRect();
+    steps.push({ n: b.dataset.step, y: h.top + h.height / 2 - box.top,
+                 ax: c.left - box.left + 0, ay: c.top - box.top + Number(b.dataset.ay) * scale, chatRight: c.right - box.left });
+  });
+  document.querySelectorAll('.row[data-step]').forEach((r) => {
+    const h = r.querySelector('h3').getBoundingClientRect();
+    const img = r.querySelector('.see img').getBoundingClientRect();
+    const y = h.top + h.height / 2 - box.top;
+    steps.push({ n: r.dataset.step, y, imgRight: img.right - box.left, imgTop: img.top - box.top, imgBottom: img.bottom - box.top });
+  });
+  // spine
+  el('line', { x1: spineX, y1: steps[0].y, x2: spineX, y2: steps[steps.length - 1].y, stroke: '#5a3cf2', 'stroke-width': 2.2 * MM, 'stroke-linecap': 'round' }, svg);
+  steps.forEach((s, i) => {
+    const m = document.createElement('div');
+    m.className = 'marker' + (i === steps.length - 1 ? ' last' : '');
+    m.textContent = s.n;
+    m.style.left = `${spineX - 5.5 * MM}px`; m.style.top = `${s.y - 5.5 * MM}px`;
+    lanes.appendChild(m);
+    // leader from the spine marker back to what the customer sees
+    if (s.chatRight !== undefined) {
+      const ty = s.ay; const tx = s.chatRight - 1.5 * MM;
+      el('path', { d: `M ${spineX - 6 * MM} ${s.y} L ${tx + 3 * MM} ${ty} H ${tx}`, fill: 'none', stroke: '#0b0820', 'stroke-width': 0.4 * MM }, svg);
+      el('circle', { cx: tx, cy: ty, r: 1.5 * MM, fill: '#0b0820', stroke: '#fff', 'stroke-width': 0.6 * MM }, svg);
+    } else {
+      const ty = Math.min(Math.max(s.y, s.imgTop + 3 * MM), s.imgBottom - 3 * MM);
+      el('path', { d: `M ${spineX - 6 * MM} ${s.y} L ${s.imgRight + 2.5 * MM} ${ty}`, fill: 'none', stroke: '#0b0820', 'stroke-width': 0.4 * MM }, svg);
+      el('circle', { cx: s.imgRight + 1.2 * MM, cy: ty, r: 1.5 * MM, fill: '#0b0820', stroke: '#fff', 'stroke-width': 0.6 * MM }, svg);
+    }
+  });
+}
+
+Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]).then(() => {
+  drawChart();
+  layoutLanes();
+  document.body.dataset.ready = '1';
+});
+</script>
+</body>
+</html>

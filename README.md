@@ -28,7 +28,7 @@ Website bán điện thoại và phụ kiện, tích hợp **Chatbot AI** (Googl
   - Thẻ sản phẩm trong khung chat, thêm vào giỏ ngay; lưu lịch sử hội thoại; đánh giá 👍/👎 từng câu trả lời.
   - **Kho kiến thức** (bảo hành, đổi trả, giao hàng, trả góp…) do admin tự cập nhật – cách “dạy” chatbot mà không cần huấn luyện lại mô hình.
   - Chế độ **offline** (trả lời theo luật trên dữ liệu thật) khi chưa có API key hoặc Gemini lỗi.
-  - Bảo vệ: giới hạn 20 tin/phút/IP, tối đa 1000 ký tự, system prompt chống prompt injection, chỉ tra đơn khi khớp mã đơn + số điện thoại.
+  - Bảo vệ: giới hạn 20 tin/phút/IP, tối đa 1000 ký tự, system prompt chống prompt injection, khách vãng lai chỉ tra được đơn khi khớp mã đơn + số điện thoại, khách đã đăng nhập xem được đơn của chính mình; hội thoại của tài khoản quản trị không tính vào thống kê.
   - Trang quản trị: thống kê (số phiên, tỉ lệ hài lòng, thời gian phản hồi, công cụ hay dùng), xem lại hội thoại.
 - **Thanh toán chuyển khoản tự động** qua webhook **SePay**: đơn hiển thị mã VietQR theo mã đơn; khi tiền về, hệ thống tự đối chiếu mã đơn + số tiền và chuyển đơn sang “Đã thanh toán” (chống xử lý trùng, phát hiện chuyển thiếu, đơn đã hủy → cần hoàn tiền).
 
@@ -182,8 +182,8 @@ curl -X POST http://localhost:5000/api/payments/sepay/webhook \
 ## Kiểm thử
 
 ```bash
-cd backend && npm test        # 364 test, gồm chat.test.js, sepay-webhook.test.js, gemini-provider.test.js
-cd frontend && npm run test:run && npm run lint   # 273 test
+cd backend && npm test        # 414 test, gồm chat.test.js, sepay-webhook.test.js, gemini-provider.test.js
+cd frontend && npm run test:run && npm run lint   # 306 test
 ```
 
 ## Tiến độ
