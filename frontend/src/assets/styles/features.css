@@ -585,3 +585,64 @@
 .admin-invoice-form .admin-order-customer {
   margin-bottom: 12px;
 }
+
+/* ---------- Installment consultation ---------- */
+.installment-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.installment-modal {
+  display: grid;
+  gap: 12px;
+}
+
+.installment-product {
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.installment-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.installment-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.installment-table caption {
+  caption-side: top;
+  padding-bottom: 6px;
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  text-align: left;
+}
+
+.installment-table th,
+.installment-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-rule);
+  text-align: left;
+}
+
+.installment-table td:last-child,
+.installment-table th:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.installment-table tr.is-selected td {
+  background: var(--color-accent-soft);
+  font-weight: 600;
+}
+
+.installment-disclaimer {
+  margin: 0;
+  color: var(--color-ink-muted);
+  font-size: 13px;
+}

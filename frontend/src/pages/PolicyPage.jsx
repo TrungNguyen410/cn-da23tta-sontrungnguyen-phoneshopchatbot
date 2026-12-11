@@ -45,7 +45,7 @@ const policies = {
       ['Hạn thanh toán', 'Đơn chuyển khoản cần thanh toán trong 15 phút kể từ khi đặt. Quá hạn mà chưa nhận đủ tiền, đơn tự hủy và sản phẩm được trả lại kho; tiền chuyển sau khi đơn đã hủy sẽ được hoàn lại.'],
       ['Đối soát thủ công', 'Nếu giao dịch không tự khớp (ghi sai nội dung, chuyển thiếu), nhân viên sẽ đối soát trong thời hạn thanh toán.'],
       ['Hóa đơn công ty (VAT)', 'Tick "Xuất hóa đơn công ty" khi đặt hàng và nhập tên công ty, mã số thuế, địa chỉ, email nhận. Hóa đơn điện tử được xuất sau khi đơn đã thanh toán và gửi về email đó.'],
-      ['Trả góp', 'PhoneShopAI hiện chưa hỗ trợ mua trả góp, kể cả qua thẻ tín dụng hay công ty tài chính.'],
+      ['Tư vấn trả góp', 'PhoneShopAI chưa bán trả góp trực tiếp trên website nhưng nhận đăng ký tư vấn: bấm "Đăng ký tư vấn trả góp" ở trang điện thoại, chọn mức trả trước và kỳ hạn, nhân viên sẽ gọi lại báo gói của công ty tài chính. Số tiền mỗi tháng trên web chỉ là ước tính chia đều, chưa gồm lãi và phí. Website không thu CCCD hay giấy tờ cá nhân.'],
     ],
   },
   // Meta (Facebook Login) requires a privacy policy URL and data deletion instructions: /privacy and /xoa-du-lieu.

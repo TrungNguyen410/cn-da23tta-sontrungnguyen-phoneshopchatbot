@@ -21,6 +21,7 @@ import EmptyState from '../components/common/EmptyState';
 import ProductViewer from '../components/product/ProductViewer';
 import VariantPicker from '../components/product/VariantPicker';
 import StockAlertForm from '../components/product/StockAlertForm';
+import InstallmentDialog from '../components/product/InstallmentDialog';
 import ProductGrid from '../components/product/ProductGrid';
 import ProductReview from '../components/product/ProductReview';
 import RecentlyViewed from '../components/product/RecentlyViewed';
@@ -215,6 +216,7 @@ export default function ProductDetail() {
               <button className="btn btn-outline-primary" disabled={isOutOfStock} onClick={add}><FiShoppingBag /> Thêm vào giỏ</button>
               <button className="btn btn-primary" disabled={isOutOfStock} onClick={buyNow}>{isOutOfStock ? 'Hết hàng' : 'Mua ngay'}</button>
               <button className="btn btn-light" onClick={toggleCompare}><FiBarChart2 /> {isCompared ? 'Bỏ so sánh' : 'So sánh'}</button>
+              {!isOutOfStock && <InstallmentDialog key={variant?.id || product.id} product={product} variant={variant} price={price} />}
             </div>
             {product.status === 'active' && stock <= 0 && (
               <StockAlertForm

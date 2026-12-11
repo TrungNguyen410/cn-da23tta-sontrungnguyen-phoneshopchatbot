@@ -8,6 +8,8 @@ const orderController = require('../controllers/orderController');
 const paymentController = require('../controllers/paymentController');
 const reviewController = require('../controllers/reviewController');
 const stockAlertController = require('../controllers/stockAlertController');
+const installmentController = require('../controllers/installmentController');
+const installmentValidators = require('../validators/installmentValidators');
 const returnController = require('../controllers/returnController');
 const returnValidators = require('../validators/returnValidators');
 const voucherController = require('../controllers/voucherController');
@@ -46,6 +48,8 @@ const dashboardPeriod = [
 
 router.get('/dashboard', dashboardPeriod, validate, adminController.dashboard);
 router.get('/stock-alerts', stockAlertController.waitingSummary);
+router.get('/installments', installmentController.listAdmin);
+router.put('/installments/:id', idParam, installmentValidators.update, validate, installmentController.update);
 router.get('/returns', returnValidators.adminList, validate, returnController.listAdmin);
 router.put('/returns/:id/status', idParam, returnValidators.updateStatus, validate, returnController.updateStatus);
 router.get('/dashboard/revenue', dashboardPeriod, validate, adminController.revenue);

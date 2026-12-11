@@ -39,6 +39,7 @@ const CustomerManagement = lazy(() => import('../pages/admin/CustomerManagement'
 const Dashboard = lazy(() => import('../pages/admin/Dashboard'));
 const OrderManagement = lazy(() => import('../pages/admin/OrderManagement'));
 const ReturnManagement = lazy(() => import('../pages/admin/ReturnManagement'));
+const InstallmentManagement = lazy(() => import('../pages/admin/InstallmentManagement'));
 const ProductManagement = lazy(() => import('../pages/admin/ProductManagement'));
 const ReviewManagement = lazy(() => import('../pages/admin/ReviewManagement'));
 const SettingManagement = lazy(() => import('../pages/admin/SettingManagement'));
@@ -98,6 +99,7 @@ export default function AppRoutes() {
           <Route path="accessories" element={<AccessoryManagement />} />
           <Route path="orders" element={<OrderManagement />} />
           <Route path="returns" element={<ReturnManagement />} />
+          <Route path="installments" element={<InstallmentManagement />} />
           <Route path="customers" element={<CustomerManagement />} />
           <Route path="contacts" element={<ContactManagement />} />
           <Route path="reviews" element={<ReviewManagement />} />

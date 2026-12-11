@@ -16,6 +16,7 @@ import { mockBrands, mockCategories } from './mockTaxonomy';
 import { buildDashboard, buildRevenue } from './mockDashboard';
 import { invoiceNotice, orderStatusNotice, paymentNotice, returnNotice } from './mockNotifications';
 import { normalizeInvoice, validateInvoice } from '../utils/companyInvoice';
+import { DOWN_PAYMENT_PERCENTS, INSTALLMENT_MONTHS, INSTALLMENT_STATUS, installmentEstimate } from '../utils/installment';
 import {
   EXCHANGE_DAYS,
   EXCHANGE_REASONS,
@@ -58,6 +59,7 @@ const collections = {
   notifications: [STORAGE_KEYS.mockNotifications, []],
   stockAlerts: [STORAGE_KEYS.mockStockAlerts, []],
   returnRequests: [STORAGE_KEYS.mockReturnRequests, []],
+  installmentRequests: [STORAGE_KEYS.mockInstallmentRequests, []],
 };
 
 const readCollection = (name) => {
@@ -688,6 +690,74 @@ export const mockDb = {
       fail('Đơn hàng đã được cửa hàng xác nhận nên bạn không thể tự hủy. Vui lòng liên hệ cửa hàng để được hỗ trợ.', 400);
     }
     return this.updateOrderStatus(id, 'cancelled', { silent: true });
+  },
+
+  // ----- Installment consultation (same rules as backend installmentService) -----
+  async createInstallmentRequest(payload) {
+    const session = currentMockUser();
+    const product = readCollection('products').find((item) => item.id === payload.productId);
+    if (!product || product.status !== 'active') fail('Sản phẩm hiện không còn kinh doanh', 404);
+    let variant = null;
+    if (hasVariants(product)) {
+      variant = payload.variantId ? findVariant(product, payload.variantId) : (product.variants.length === 1 ? product.variants[0] : null);
+      if (!variant) fail('Vui lòng chọn phiên bản muốn tư vấn trả góp', 422);
+    }
+    const downPaymentPercent = Number(payload.downPaymentPercent);
+    const months = Number(payload.months);
+    if (!DOWN_PAYMENT_PERCENTS.includes(downPaymentPercent)) fail('Mức trả trước không hợp lệ', 422);
+    if (!INSTALLMENT_MONTHS.includes(months)) fail('Kỳ hạn không hợp lệ', 422);
+    const fullName = String(payload.fullName || '').trim();
+    if (!fullName) fail('Vui lòng nhập họ tên', 422);
+    const phone = normalizeVietnamesePhone(payload.phone);
+    if (!phone) fail('Số điện thoại không hợp lệ', 422);
+    const all = readCollection('installmentRequests');
+    const duplicate = all.find((item) => item.productId === product.id
+      && (item.variantId || null) === (variant?.id || null) && item.phone === phone && item.status === 'new');
+    if (duplicate) return wait({ ...clone(duplicate), alreadyRequested: true });
+    const price = Number(variant ? variant.price : product.price) || 0;
+    const now = new Date().toISOString();
+    const request = {
+      id: createId('installment'),
+      productId: product.id,
+      productName: product.name,
+      variantId: variant?.id || null,
+      variantLabel: variantLabel(variant),
+      price,
+      downPaymentPercent,
+      months,
+      monthlyEstimate: installmentEstimate(price, downPaymentPercent, months).monthly,
+      fullName,
+      phone,
+      email: String(payload.email || '').trim().toLowerCase(),
+      note: String(payload.note || '').trim().slice(0, 500),
+      userId: session?.id || null,
+      status: 'new',
+      adminNote: '',
+      contactedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    write('installmentRequests', [request, ...all]);
+    return wait({ ...clone(request), alreadyRequested: false });
+  },
+
+  async adminInstallmentRequests(status = '') {
+    return wait(clone(readCollection('installmentRequests').filter((item) => !status || item.status === status)));
+  },
+
+  async updateInstallmentRequest(id, { status, adminNote }) {
+    const all = readCollection('installmentRequests');
+    const request = all.find((item) => item.id === id);
+    if (!request) fail('Không tìm thấy yêu cầu tư vấn', 404);
+    if (status !== undefined) {
+      if (!INSTALLMENT_STATUS[status]) fail('Trạng thái không hợp lệ', 422);
+      request.status = status;
+      if (status === 'contacted' && !request.contactedAt) request.contactedAt = new Date().toISOString();
+    }
+    if (adminNote !== undefined) request.adminNote = String(adminNote).trim().slice(0, 1000);
+    request.updatedAt = new Date().toISOString();
+    write('installmentRequests', all);
+    return wait(clone(request));
   },
 
   async issueInvoice(id, number) {

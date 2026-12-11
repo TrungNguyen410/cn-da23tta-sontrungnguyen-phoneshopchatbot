@@ -558,9 +558,12 @@ const run = async () => {
       _id: 'kb-installment',
       title: 'Mua trả góp',
       category: 'installment',
-      keywords: ['trả góp', 'tra gop', 'góp', '0%', 'lãi suất'],
-      content: 'Hiện cửa hàng chưa hỗ trợ mua trả góp, kể cả trả góp qua thẻ tín dụng hay qua công ty tài chính. '
-        + 'Khách có thể thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng qua mã VietQR.',
+      keywords: ['trả góp', 'tra gop', 'góp', '0%', 'lãi suất', 'tư vấn trả góp'],
+      content: 'Cửa hàng chưa bán trả góp trực tiếp trên website, nhưng nhận đăng ký tư vấn trả góp cho điện thoại: '
+        + 'trên trang sản phẩm bấm "Đăng ký tư vấn trả góp", chọn mức trả trước (0-50%) và kỳ hạn (6, 9, 12, 18 hoặc 24 tháng), '
+        + 'để lại họ tên và số điện thoại; nhân viên sẽ gọi lại báo gói trả góp thực tế của công ty tài chính. '
+        + 'Số tiền mỗi tháng hiển thị trên web chỉ là giá chia đều theo kỳ hạn, chưa gồm lãi và phí; '
+        + 'lãi suất, phí và hồ sơ (CCCD...) do công ty tài chính báo khi tư vấn. Cửa hàng không có chương trình trả góp 0%.',
     },
     {
       _id: 'kb-store',

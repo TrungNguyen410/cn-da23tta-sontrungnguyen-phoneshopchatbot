@@ -4,10 +4,10 @@
 Làm 7 nghiệp vụ: thông báo (web + email), phiên bản sản phẩm, báo khi có hàng, đổi trả, nhận tại cửa hàng, hoá đơn công ty, đăng ký tư vấn trả góp. Mỗi task xong phải test xanh rồi commit cục bộ; cuối cùng test lại toàn bộ rồi push một lần. Không làm thu cũ đổi mới.
 
 ## Current Phase
-Phase 7
+Phase 8
 
 ## Next Step
-Phase 7: đăng ký tư vấn trả góp (InstallmentRequest, không thu CCCD), form + bảng ước tính ở trang sản phẩm, danh sách cho admin; đổi KB/chính sách/Header từ 'chưa hỗ trợ' sang 'nhận đăng ký tư vấn trả góp'.
+Phase 8: chạy lại toàn bộ test backend/frontend + lint + build + đánh giá chatbot offline; cập nhật README (số test, tính năng); push main; theo dõi CI.
 
 ## Phases
 
@@ -55,10 +55,10 @@ Phase 7: đăng ký tư vấn trả góp (InstallmentRequest, không thu CCCD), 
 - **Status:** complete
 
 ### Phase 7: Đăng ký tư vấn trả góp
-- [ ] InstallmentRequest (không thu CCCD); form + bảng ước tính trên trang sản phẩm; admin danh sách
-- [ ] Đổi lại kho kiến thức/chính sách: nhận đăng ký tư vấn, nhân viên liên hệ
-- [ ] Test → commit
-- **Status:** pending
+- [x] InstallmentRequest (không thu CCCD); form + bảng ước tính trên trang sản phẩm; admin danh sách
+- [x] Đổi lại kho kiến thức/chính sách: nhận đăng ký tư vấn, nhân viên liên hệ
+- [x] Test → commit
+- **Status:** complete
 
 ### Phase 8: Kiểm tra lại toàn bộ + push
 - [ ] backend npm test, frontend test + lint + build, bộ câu hỏi chatbot offline
