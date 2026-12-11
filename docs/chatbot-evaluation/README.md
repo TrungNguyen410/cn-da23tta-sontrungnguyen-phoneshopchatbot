@@ -13,6 +13,12 @@ Hai câu nhóm "Đơn của tôi" và "Phí ship" được hỏi bằng tài kho
 
 Lịch sử bộ câu hỏi: 26 câu ngày 20/10; thêm 12 câu về cách nói ngân sách, nhu cầu và hỏi tiếp ngày 04/11 (38 câu); thêm 4 câu cho hai công cụ mới `get_my_orders`, `quote_shipping` ngày 09/12 (42 câu). Cũng ngày 09/12, tiêu chí câu "Giao hàng ra Hà Nội" đổi từ 30.000đ / 2 ngày sang 40.000đ / 3–4 ngày theo chính sách phí giao hàng mới.
 
+## Kết quả ngày 11/12/2026 (Gemini, trước khi thêm 7 nghiệp vụ mới)
+
+Chạy lúc 10:50 trên mã nguồn sau đợt sửa ngày 10/12 (giá điện thoại còn là giá cũ): **41/42** – [`result-2026-12-11-gemini.json`](result-2026-12-11-gemini.json). Gemini trả lời 25 câu (câu 1–20, 22–26: giá, nhu cầu, hỏi tiếp, tư vấn, so sánh, phụ kiện, tra đơn), 17 câu còn lại do chế độ dự phòng trả lời. Thời gian của Gemini: trung vị 3,4 giây, trung bình 8,3 giây (hai câu mất 35,9 và 92,2 giây).
+
+Câu không đạt: "Điện thoại 25 triệu". Tiêu chí hiểu là khoảng 25–27,5 triệu, Gemini gợi ý ba máy 23.990.000đ, 24.990.000đ và 25.990.000đ (hiểu là quanh 25 triệu). Chưa sửa: câu chỉ nêu một con số cần quy ước rõ trong cả tiêu chí lẫn bộ hiểu ngân sách.
+
 ## Kết quả ngày 11/12/2026 (offline, sau khi thêm 7 nghiệp vụ mới)
 
 Chạy trên backend tạm (MongoDB in-memory replica set, dữ liệu seed chuẩn, không dùng Gemini): **42/42**, trung bình 66 ms/câu – [`result-2026-12-11-offline.json`](result-2026-12-11-offline.json).
