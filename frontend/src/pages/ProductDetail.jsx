@@ -27,6 +27,7 @@ import ProductReview from '../components/product/ProductReview';
 import RecentlyViewed from '../components/product/RecentlyViewed';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
+import { useStoreSettings } from '../hooks/useStoreSettings';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { formatCurrency } from '../utils/formatCurrency';
 import { recommendAccessories, recommendProducts } from '../utils/merchandising';
@@ -39,6 +40,7 @@ export default function ProductDetail() {
   const location = useLocation();
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
+  const store = useStoreSettings();
   const { addToCart } = useCart();
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
@@ -197,10 +199,12 @@ export default function ProductDetail() {
               <div><small>Pin</small><strong>{product.battery}</strong></div>
             </div>
             <div className="promotion-box">
-              <h3><FiZap /> Ưu đãi dành riêng cho bạn</h3>
-              <p><FiCheck /> Giảm thêm 200.000đ khi thanh toán chuyển khoản</p>
-              <p><FiCheck /> Tặng gói bảo hành mở rộng 12 tháng</p>
-              <p><FiCheck /> Miễn phí giao hàng toàn quốc</p>
+              {/* Only what the shop really does (shipping settings, store pickup, return policy, instalment advice). */}
+              <h3><FiZap /> Quyền lợi khi mua tại PhoneShopAI</h3>
+              <p><FiCheck /> Miễn phí giao hàng trong {store.freeShippingRadiusKm} km quanh cửa hàng hoặc đơn từ {formatCurrency(store.freeShippingThreshold)}</p>
+              <p><FiCheck /> Nhận tại cửa hàng miễn phí, giữ hàng 3 ngày</p>
+              <p><FiCheck /> Đổi máy mới trong 30 ngày nếu lỗi do nhà sản xuất</p>
+              <p><FiCheck /> Đăng ký tư vấn trả góp, nhân viên gọi lại báo gói cụ thể</p>
             </div>
             <div className="purchase-row">
               <div className="quantity-control large">
@@ -229,7 +233,7 @@ export default function ProductDetail() {
             )}
             <div className="detail-assurances">
               <span><FiShield /> Bảo hành 12 tháng</span>
-              <span><FiTruck /> Giao nhanh toàn quốc</span>
+              <span><FiTruck /> Giao hàng toàn quốc</span>
             </div>
           </div>
         </section>

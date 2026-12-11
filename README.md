@@ -197,7 +197,7 @@ curl -X POST http://localhost:5000/api/payments/sepay/webhook \
 
 ```bash
 cd backend && npm test        # 474 test, gồm chat.test.js, sepay-webhook.test.js, returns.test.js, store-pickup.test.js
-cd frontend && npm run test:run && npm run lint   # 347 test
+cd frontend && npm run test:run && npm run lint   # 348 test
 ```
 
 ## Tiến độ
