@@ -10,7 +10,7 @@ const TOP_PRODUCTS = 5;
 const TOP_CUSTOMERS = 10;
 const LOW_STOCK_THRESHOLD = 10;
 const LOW_STOCK_SHOWN = 20;
-const statusKeys = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
+const statusKeys = ['pending', 'confirmed', 'shipping', 'ready_for_pickup', 'delivered', 'completed', 'cancelled'];
 
 // "Today" for the dashboard is Vietnam time, matching how revenue is grouped.
 const vietnamToday = () => {

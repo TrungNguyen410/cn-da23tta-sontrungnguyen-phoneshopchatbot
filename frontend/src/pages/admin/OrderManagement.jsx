@@ -168,12 +168,12 @@ export default function OrderManagement() {
     { key: 'createdAt', label: 'Ngày đặt', render: (order) => formatDate(order.createdAt, true) },
     { key: 'items', label: 'Sản phẩm', render: (order) => `${order.items.reduce((sum, item) => sum + item.quantity, 0)} sản phẩm` },
     { key: 'total', label: 'Tổng tiền', render: (order) => <strong>{formatCurrency(order.total)}</strong> },
-    { key: 'paymentMethod', label: 'Thanh toán', render: (order) => <span className="payment-method-badge">{paymentMethodLabel(order.paymentMethod)}</span> },
+    { key: 'paymentMethod', label: 'Thanh toán', render: (order) => <><span className="payment-method-badge">{paymentMethodLabel(order.paymentMethod)}</span>{order.fulfillmentMethod === 'pickup' && <small className="pickup-badge">Nhận tại cửa hàng</small>}</> },
     {
       key: 'status',
       label: 'Trạng thái',
       render: (order) => {
-        const choices = [order.status, ...getNextOrderStatuses(order.status)];
+        const choices = [order.status, ...getNextOrderStatuses(order.status, order)];
         return (
           <select
             aria-label={`Trạng thái đơn ${order.orderNumber}`}
@@ -210,7 +210,9 @@ export default function OrderManagement() {
           <h2>{selectedOrder.orderNumber}</h2>
           <div className="admin-order-customer">
             <div><small>Khách hàng</small><strong>{selectedOrder.customer.fullName}</strong><span>{selectedOrder.customer.phone}</span></div>
-            <div><small>Địa chỉ giao hàng</small><strong>{[selectedOrder.customer.address, selectedOrder.customer.ward, selectedOrder.customer.district, selectedOrder.customer.province].filter(Boolean).join(', ')}</strong></div>
+            {selectedOrder.fulfillmentMethod === 'pickup'
+              ? <div><small>Nhận tại cửa hàng</small><strong>{selectedOrder.pickupStore?.address || 'Cửa hàng'}</strong>{selectedOrder.pickupDeadline && <span>Giữ hàng đến {formatDate(selectedOrder.pickupDeadline, true)}</span>}</div>
+              : <div><small>Địa chỉ giao hàng</small><strong>{[selectedOrder.customer.address, selectedOrder.customer.ward, selectedOrder.customer.district, selectedOrder.customer.province].filter(Boolean).join(', ')}</strong></div>}
             <div><small>Phương thức thanh toán</small><strong>{paymentMethodLabel(selectedOrder.paymentMethod)}</strong></div>
           </div>
           {selectedOrder.items.map((item) => (
@@ -271,6 +273,7 @@ export default function OrderManagement() {
                 </div>
               </section>
             )}
+          {selectedOrder.fulfillmentMethod !== 'pickup' && (
           <form className="admin-tracking-form" onSubmit={saveTracking}>
             <h3><FiTruck /> Thông tin vận chuyển</h3>
             <div className="form-grid">
@@ -280,6 +283,7 @@ export default function OrderManagement() {
             </div>
             <button className="btn btn-primary" disabled={savingTracking}>{savingTracking ? 'Đang lưu…' : 'Lưu vận đơn'}</button>
           </form>
+          )}
           <div className="success-total"><span>Tổng thanh toán</span><strong>{formatCurrency(selectedOrder.total)}</strong></div>
         </AccessibleDialog>
       )}

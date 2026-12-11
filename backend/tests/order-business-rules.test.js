@@ -249,6 +249,8 @@ describe('dashboard order status chart (A3)', () => {
       .expect(200);
 
     const counts = Object.fromEntries(response.body.data.orderStatus.map((row) => [row.status, row.count]));
-    expect(counts).toEqual({ pending: 0, confirmed: 0, shipping: 0, delivered: 2, completed: 1, cancelled: 0 });
+    expect(counts).toEqual({
+      pending: 0, confirmed: 0, shipping: 0, ready_for_pickup: 0, delivered: 2, completed: 1, cancelled: 0,
+    });
   });
 });

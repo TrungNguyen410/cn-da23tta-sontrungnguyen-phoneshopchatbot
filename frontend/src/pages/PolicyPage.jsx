@@ -32,6 +32,7 @@ const policies = {
       ['Phí giao hàng', 'Đơn từ 10.000.000đ được miễn phí. Các mức phí còn lại hiển thị tại checkout trước khi khách xác nhận đơn.'],
       ['Theo dõi đơn', 'Mã vận đơn, đơn vị vận chuyển và ngày giao dự kiến xuất hiện trong trang tra cứu ngay khi nhân viên cập nhật.'],
       ['Khi nhận hàng', 'Kiểm tra tình trạng kiện hàng và thông tin người nhận trước khi ký nhận; liên hệ PhoneShopAI ngay nếu bao bì có dấu hiệu bất thường.'],
+      ['Nhận tại cửa hàng', 'Chọn "Nhận tại cửa hàng" khi đặt hàng để không mất phí vận chuyển. Khi hàng sẵn sàng, PhoneShopAI báo cho bạn và giữ hàng 3 ngày; quá hạn chưa nhận (và chưa thanh toán) thì đơn tự hủy. Bạn thanh toán tại quầy hoặc chuyển khoản trước.'],
     ],
   },
   payment: {

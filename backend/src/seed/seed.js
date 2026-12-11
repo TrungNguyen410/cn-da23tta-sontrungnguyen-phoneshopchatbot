@@ -534,10 +534,13 @@ const run = async () => {
       _id: 'kb-shipping',
       title: 'Giao hàng và phí vận chuyển',
       category: 'shipping',
-      keywords: ['giao hàng', 'giao hang', 'ship', 'vận chuyển', 'van chuyen', 'phí ship', 'bao lâu'],
+      keywords: ['giao hàng', 'giao hang', 'ship', 'vận chuyển', 'van chuyen', 'phí ship', 'bao lâu', 'nhận tại cửa hàng', 'nhan tai cua hang', 'lấy hàng'],
       content: 'Miễn phí giao hàng cho địa chỉ trong bán kính 5 km quanh cửa hàng, nhận trong 1 ngày. '
         + 'Ngoài bán kính đó phí giao hàng đồng giá 40.000đ, 3-4 ngày. Đơn từ 10.000.000đ được miễn phí giao hàng. '
-        + 'Mã FREESHIP miễn toàn bộ phí giao hàng. Khách được kiểm tra hàng trước khi nhận.',
+        + 'Mã FREESHIP miễn toàn bộ phí giao hàng. Khách được kiểm tra hàng trước khi nhận. '
+        + 'Khách cũng có thể chọn "Nhận tại cửa hàng" khi đặt hàng: không mất phí vận chuyển, không cần địa chỉ; '
+        + 'khi hàng sẵn sàng cửa hàng báo cho khách và giữ hàng 3 ngày, quá hạn chưa nhận thì đơn tự hủy. '
+        + 'Khách thanh toán tại quầy khi nhận hoặc chuyển khoản trước.',
     },
     {
       _id: 'kb-payment',

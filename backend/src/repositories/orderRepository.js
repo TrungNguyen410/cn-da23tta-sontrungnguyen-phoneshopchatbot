@@ -95,6 +95,17 @@ class OrderRepository extends BaseRepository {
     return orders.map((order) => order.toJSON());
   }
 
+  async findOverduePickupOrders(now) {
+    const orders = await Order.find({
+      isDeleted: false,
+      fulfillmentMethod: 'pickup',
+      status: 'ready_for_pickup',
+      paymentStatus: { $in: ['pending', 'failed'] },
+      pickupDeadline: { $ne: null, $lte: now },
+    }).sort({ pickupDeadline: 1 }).limit(100);
+    return orders.map((order) => order.toJSON());
+  }
+
   async claimVoucherUsageRelease(id, session) {
     const order = await Order.findOneAndUpdate(
       {

@@ -6,7 +6,7 @@ const TOP_PRODUCTS = 5;
 const TOP_CUSTOMERS = 10;
 const LOW_STOCK_SHOWN = 20;
 const REVENUE_STATUSES = ['delivered', 'completed'];
-const STATUS_KEYS = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
+const STATUS_KEYS = ['pending', 'confirmed', 'shipping', 'ready_for_pickup', 'delivered', 'completed', 'cancelled'];
 const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 // Calendar parts in Vietnam time (UTC+7, no daylight saving), as the backend groups revenue.

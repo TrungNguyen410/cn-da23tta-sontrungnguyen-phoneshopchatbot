@@ -1,10 +1,14 @@
 const { body, query } = require('express-validator');
 const { normalizeVietnamesePhone } = require('../utils/phone');
 
-const statuses = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
+const statuses = ['pending', 'confirmed', 'shipping', 'ready_for_pickup', 'delivered', 'completed', 'cancelled'];
 const MAX_ORDER_ITEMS = 50;
 const MAX_ITEM_ID_LENGTH = 100;
-const checkoutFields = ['items', 'customer', 'note', 'paymentMethod', 'voucherCode', 'saveAddress', 'setDefaultAddress'];
+const checkoutFields = [
+  'items', 'customer', 'note', 'paymentMethod', 'fulfillmentMethod', 'voucherCode', 'saveAddress', 'setDefaultAddress',
+];
+// A store-pickup order needs no delivery address.
+const isDelivery = (value, { req }) => req.body?.fulfillmentMethod !== 'pickup';
 const customerFields = ['fullName', 'email', 'phone', 'address', 'province', 'district', 'ward'];
 const itemFields = ['id', 'productId', 'accessoryId', 'variantId', 'type', 'quantity'];
 
@@ -50,10 +54,12 @@ const commonCreate = [
   body('customer.fullName').trim().notEmpty().isLength({ max: 120 }),
   body('customer.email').optional({ checkFalsy: true }).isEmail().normalizeEmail(),
   body('customer.phone').trim().custom((value) => Boolean(normalizeVietnamesePhone(value))),
-  body('customer.address').trim().notEmpty().isLength({ max: 255 }),
-  body('customer.province').trim().notEmpty().isLength({ max: 100 }),
+  body('fulfillmentMethod').optional().isIn(['delivery', 'pickup'])
+    .withMessage('Hình thức nhận hàng không hợp lệ'),
+  body('customer.address').if(isDelivery).trim().notEmpty().isLength({ max: 255 }),
+  body('customer.province').if(isDelivery).trim().notEmpty().isLength({ max: 100 }),
   body('customer.district').optional({ checkFalsy: true }).trim().isLength({ max: 100 }),
-  body('customer.ward').trim().notEmpty().isLength({ max: 100 }),
+  body('customer.ward').if(isDelivery).trim().notEmpty().isLength({ max: 100 }),
   body('voucherCode').optional({ checkFalsy: true }).trim().isLength({ max: 50 }),
   body('note').optional({ checkFalsy: true }).trim().isLength({ max: 1000 }),
   body('saveAddress').optional().isBoolean({ strict: true })

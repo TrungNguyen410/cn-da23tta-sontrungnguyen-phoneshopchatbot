@@ -81,7 +81,7 @@ describe('mock dashboard rules', () => {
 
     const { orderStatus } = buildDashboard({ orders, year: 2026, month: 12 });
     expect(Object.fromEntries(orderStatus.map((row) => [row.status, row.count]))).toEqual({
-      pending: 0, confirmed: 0, shipping: 0, delivered: 1, completed: 1, cancelled: 0,
+      pending: 0, confirmed: 0, shipping: 0, ready_for_pickup: 0, delivered: 1, completed: 1, cancelled: 0,
     });
   });
 });

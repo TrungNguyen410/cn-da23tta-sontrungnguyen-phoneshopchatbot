@@ -41,8 +41,8 @@ describe('mock public contracts', () => {
     expect(order.customer.email).toBeUndefined();
     expect(order.customer.address).toBeUndefined();
     expect(Object.keys(order).sort()).toEqual([
-      'createdAt', 'customer', 'estimatedDelivery', 'id', 'items', 'orderNumber', 'shippingProvider',
-      'status', 'total', 'trackingNumber',
+      'createdAt', 'customer', 'estimatedDelivery', 'fulfillmentMethod', 'id', 'items', 'orderNumber',
+      'pickupDeadline', 'pickupStore', 'shippingProvider', 'status', 'total', 'trackingNumber',
     ]);
   });
 });

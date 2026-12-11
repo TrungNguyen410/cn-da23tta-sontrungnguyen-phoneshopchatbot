@@ -97,7 +97,7 @@ describe('Checkout payment methods', () => {
     render(<MemoryRouter><Checkout /></MemoryRouter>);
 
     expect(await screen.findByRole('radio', { name: /Chuyển khoản ngân hàng/i })).toBeInTheDocument();
-    expect(screen.getAllByRole('radio')).toHaveLength(2);
+    expect(screen.getAllByRole('radio', { name: /Thanh toán khi nhận hàng|Chuyển khoản ngân hàng|VNPay|MoMo/i })).toHaveLength(2);
     expect(screen.queryByRole('radio', { name: /MoMo/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: /VNPay/i })).not.toBeInTheDocument();
   });
@@ -370,5 +370,26 @@ describe('Checkout payment methods', () => {
       expect(await screen.findByText(/có trong danh sách của tỉnh\/thành đã chọn/)).toBeInTheDocument();
       expect(orderApi.create).not.toHaveBeenCalled();
     });
+  });
+
+  it('places a store-pickup order without an address or shipping fee', async () => {
+    render(<MemoryRouter><Checkout /></MemoryRouter>);
+
+    fireEvent.click(await screen.findByRole('radio', { name: /Nhận tại cửa hàng/i }));
+    expect(screen.queryByRole('combobox', { name: /Tỉnh\/thành phố/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Phí vận chuyển').nextElementSibling).toHaveTextContent('Miễn phí');
+    expect(screen.getByRole('radio', { name: /Thanh toán tại quầy khi nhận hàng/i })).toBeInTheDocument();
+
+    await clickPlaceOrder();
+
+    await waitFor(() => expect(orderApi.create).toHaveBeenCalled());
+    const [payload] = orderApi.create.mock.calls[0];
+    expect(payload).toMatchObject({
+      fulfillmentMethod: 'pickup',
+      customer: { fullName: 'Test User', email: 'test@example.com', phone: '0911111111' },
+      setDefaultAddress: false,
+    });
+    expect(payload.customer.address).toBeUndefined();
+    expect(orderApi.getShippingQuote).not.toHaveBeenCalled();
   });
 });

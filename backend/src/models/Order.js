@@ -24,7 +24,8 @@ const customerSchema = new mongoose.Schema(
     // Accounts registered by phone or Facebook may have no email, so it is optional (matches the validator).
     email: { type: String, default: '' },
     phone: { type: String, required: true },
-    address: { type: String, required: true },
+    // Empty for store-pickup orders, which need no delivery address.
+    address: { type: String, default: '' },
     province: { type: String, default: '' },
     district: { type: String, default: '' },
     ward: { type: String, default: '' },
@@ -41,7 +42,7 @@ const orderSchema = new mongoose.Schema(
     userId: { type: String, ref: 'User', default: null, index: true },
     status: {
       type: String,
-      enum: ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'],
+      enum: ['pending', 'confirmed', 'shipping', 'ready_for_pickup', 'delivered', 'completed', 'cancelled'],
       default: 'pending',
       index: true,
     },
@@ -50,6 +51,14 @@ const orderSchema = new mongoose.Schema(
     shippingFee: { type: Number, default: 0, min: 0 },
     discount: { type: Number, default: 0, min: 0 },
     total: { type: Number, required: true, min: 0 },
+    // 'pickup': the customer collects the order at the store (no shipping fee, no address).
+    fulfillmentMethod: { type: String, enum: ['delivery', 'pickup'], default: 'delivery' },
+    pickupStore: {
+      name: { type: String, default: '' },
+      address: { type: String, default: '' },
+    },
+    // Set when a pickup order becomes ready; an unpaid order not collected by then is cancelled.
+    pickupDeadline: { type: Date, default: null },
     paymentMethod: { type: String, enum: ['cod', 'bank'], default: 'cod' },
     paymentStatus: {
       type: String,
@@ -73,8 +82,9 @@ const orderSchema = new mongoose.Schema(
     deliveredAt: { type: Date, default: null },
     // Money paid back through accepted returns; revenue counts total minus this.
     refundedAmount: { type: Number, default: 0, min: 0 },
-    // 'payment_timeout' when the system cancelled an unpaid bank-transfer order; empty otherwise.
-    cancelReason: { type: String, enum: ['', 'payment_timeout'], default: '' },
+    // Set when the system cancelled the order: 'payment_timeout' for an unpaid bank transfer,
+    // 'pickup_timeout' for a pickup order not collected in time; empty otherwise.
+    cancelReason: { type: String, enum: ['', 'payment_timeout', 'pickup_timeout'], default: '' },
     customer: { type: customerSchema, required: true },
     note: { type: String, default: '' },
     voucherCode: { type: String, default: null },

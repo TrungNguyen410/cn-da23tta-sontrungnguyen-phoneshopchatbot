@@ -19,11 +19,14 @@ const { findVariant, hasVariants, variantLabel } = require('../utils/productVari
 
 const ADMIN_CANNOT_ORDER_MESSAGE = 'Tài khoản quản trị không thể đặt hàng. Vui lòng dùng tài khoản khách hàng.';
 
-const allowedStatuses = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
+const allowedStatuses = ['pending', 'confirmed', 'shipping', 'ready_for_pickup', 'delivered', 'completed', 'cancelled'];
+// A store-pickup order goes confirmed -> ready_for_pickup -> delivered (collected) instead of shipping.
+const PICKUP_HOLD_DAYS = 3;
 const statusTransitions = {
   pending: ['confirmed', 'cancelled'],
-  confirmed: ['shipping', 'cancelled'],
+  confirmed: ['shipping', 'ready_for_pickup', 'cancelled'],
   shipping: ['delivered', 'completed'],
+  ready_for_pickup: ['delivered', 'completed', 'cancelled'],
   delivered: ['completed'],
   completed: [],
   cancelled: [],
@@ -32,6 +35,7 @@ const statusLabels = {
   pending: 'chờ xác nhận',
   confirmed: 'đã xác nhận',
   shipping: 'đang giao hàng',
+  ready_for_pickup: 'chờ nhận tại cửa hàng',
   delivered: 'đã giao hàng',
   completed: 'hoàn thành',
   cancelled: 'đã hủy',
@@ -92,6 +96,7 @@ class OrderService {
         ward: String(customer.ward || '').trim(),
       },
       paymentMethod: payload.paymentMethod || 'cod',
+      fulfillmentMethod: payload.fulfillmentMethod === 'pickup' ? 'pickup' : 'delivery',
       voucherCode: String(payload.voucherCode || '').trim().toUpperCase(),
       note: String(payload.note || '').trim(),
     };
@@ -247,6 +252,7 @@ class OrderService {
       throw new AppError(ADMIN_CANNOT_ORDER_MESSAGE, 403);
     }
     const order = await this.placeOrder(payload, user, metadata);
+    if (order.fulfillmentMethod === 'pickup') return order;
     // `saveAddress` is the older name of the "make it my default address" flag.
     const makeDefault = payload.setDefaultAddress === true || payload.saveAddress === true;
     await this.rememberShippingAddress(user, order.customer, makeDefault);
@@ -271,12 +277,17 @@ class OrderService {
   }
 
   async placeOrder(payload, user, metadata = {}) {
-    const customer = this.canonicalCustomer(payload.customer);
+    const pickup = payload.fulfillmentMethod === 'pickup';
+    // A pickup order keeps no delivery address: the customer collects it at the store.
+    const customer = pickup
+      ? { ...this.canonicalCustomer(payload.customer), address: '', province: '', district: '', ward: '' }
+      : this.canonicalCustomer(payload.customer);
     const paymentMethod = payload.paymentMethod || 'cod';
     const requestFingerprint = this.buildRequestFingerprint({
       ...payload,
       customer,
       paymentMethod,
+      fulfillmentMethod: pickup ? 'pickup' : 'delivery',
     });
     const idempotencyKey = this.buildIdempotencyKey(
       metadata.idempotencyKey,
@@ -294,7 +305,7 @@ class OrderService {
     }
     // The free-shipping zone may need the geocoding service, so it is resolved outside the transaction.
     const shippingSettings = await shippingService.settings();
-    const shippingZone = await shippingService.zoneFor(customer, shippingSettings);
+    const shippingZone = pickup ? null : await shippingService.zoneFor(customer, shippingSettings);
     try {
       return await withTransaction(async (session) => {
         if (idempotencyKey) {
@@ -316,12 +327,15 @@ class OrderService {
         const items = await this.normalizeItems(requestedItems, session);
         if (!items.length) throw new AppError('Đơn hàng phải có ít nhất một sản phẩm', 422);
         const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-        const shipping = shippingService.feeFor(shippingZone, subtotal, shippingSettings);
+        const shipping = pickup ? { fee: 0, days: 0 } : shippingService.feeFor(shippingZone, subtotal, shippingSettings);
         const shippingFee = shipping.fee;
         const voucher = payload.voucherCode
           ? await voucherService.reserve(payload.voucherCode, subtotal, session, user)
           : null;
         // Throwing aborts the transaction, so the voucher use reserved above is not spent.
+        if (voucher?.type === 'shipping' && pickup) {
+          throw new AppError('Đơn nhận tại cửa hàng không mất phí vận chuyển nên không cần dùng mã miễn phí vận chuyển', 422);
+        }
         if (voucher?.type === 'shipping' && shippingFee === 0) {
           throw new AppError('Đơn hàng đã được miễn phí vận chuyển nên không cần dùng mã miễn phí vận chuyển', 422);
         }
@@ -348,10 +362,12 @@ class OrderService {
           paymentStatus: 'pending',
           paymentReference: payload.paymentReference || '',
           paymentDueAt,
-          shippingProvider: 'PhoneShopAI Express',
+          fulfillmentMethod: pickup ? 'pickup' : 'delivery',
+          ...(pickup ? { pickupStore: { name: 'PhoneShopAI', address: shippingSettings.address } } : {}),
+          shippingProvider: pickup ? '' : 'PhoneShopAI Express',
           // Derived from the unique order number so two orders created together never share one.
-          trackingNumber: `TPX${orderNumber.slice(2)}`,
-          estimatedDelivery: new Date(Date.now() + shipping.days * 24 * 60 * 60 * 1000),
+          trackingNumber: pickup ? '' : `TPX${orderNumber.slice(2)}`,
+          estimatedDelivery: pickup ? null : new Date(Date.now() + shipping.days * 24 * 60 * 60 * 1000),
           note: payload.note || '',
           voucherCode: voucher?.code || null,
           status: 'pending',
@@ -432,6 +448,9 @@ class OrderService {
         type,
       })),
       total: order.total,
+      fulfillmentMethod: order.fulfillmentMethod || 'delivery',
+      pickupStore: order.pickupStore,
+      pickupDeadline: order.pickupDeadline,
       shippingProvider: order.shippingProvider,
       trackingNumber: order.trackingNumber,
       estimatedDelivery: order.estimatedDelivery,
@@ -467,13 +486,20 @@ class OrderService {
         400,
       );
     }
+    const isPickup = order.fulfillmentMethod === 'pickup';
+    if (isPickup && status === 'shipping') {
+      throw new AppError('Đơn nhận tại cửa hàng không giao hàng. Hãy chuyển sang "Chờ nhận tại cửa hàng".', 400);
+    }
+    if (!isPickup && status === 'ready_for_pickup') {
+      throw new AppError('Chỉ đơn nhận tại cửa hàng mới chuyển sang "Chờ nhận tại cửa hàng"', 400);
+    }
     if (status === 'cancelled') {
       const cancelled = await this.cancelOrder(order.id);
       await notificationService.orderStatusChanged(cancelled);
       return cancelled;
     }
     // Bank-transfer orders ship only after the money arrived; COD is paid on delivery.
-    const requiresPayment = ['shipping', 'delivered', 'completed'].includes(status);
+    const requiresPayment = ['shipping', 'ready_for_pickup', 'delivered', 'completed'].includes(status);
     if (requiresPayment && order.paymentMethod === 'bank' && order.paymentStatus !== 'paid') {
       throw new AppError('Đơn chuyển khoản chưa được thanh toán nên chưa thể giao hàng', 400);
     }
@@ -481,6 +507,7 @@ class OrderService {
     const now = new Date();
     const changes = { status };
     if (reachedCustomer && !order.deliveredAt) changes.deliveredAt = now;
+    if (status === 'ready_for_pickup') changes.pickupDeadline = new Date(now.getTime() + PICKUP_HOLD_DAYS * 24 * 60 * 60 * 1000);
     // The shipper collects COD money on delivery, so the order is paid from then on.
     const collectsCod = reachedCustomer && order.paymentMethod === 'cod' && order.paymentStatus === 'pending';
     if (collectsCod) {
@@ -488,7 +515,7 @@ class OrderService {
       changes.paymentAudit = {
         confirmedBy: null,
         confirmedAt: now,
-        note: 'Đã thu tiền mặt khi giao hàng (COD).',
+        note: isPickup ? 'Đã thu tiền tại cửa hàng khi khách nhận hàng.' : 'Đã thu tiền mặt khi giao hàng (COD).',
       };
     }
     const updated = await orderRepository.updateState(
@@ -532,7 +559,7 @@ class OrderService {
 
     const previous = await orderRepository.transitionToCancelled(
       id,
-      options.statuses || (isCustomer ? ['pending'] : ['pending', 'confirmed']),
+      options.statuses || (isCustomer ? ['pending'] : ['pending', 'confirmed', 'ready_for_pickup']),
       session,
       options.reason ? { cancelReason: options.reason } : {},
     );
@@ -598,6 +625,32 @@ class OrderService {
         }
       } catch (error) {
         // Paid or confirmed meanwhile: the order is no longer overdue, so it is left as it is.
+        if (!(error instanceof AppError)) throw error;
+      }
+    }
+    return expired;
+  }
+
+  // Pickup orders the customer did not collect within PICKUP_HOLD_DAYS go back on sale. Only
+  // unpaid ones (paying at the store): a paid order needs a refund, so the shop handles it by hand.
+  async expireUncollectedPickupOrders(now = new Date()) {
+    const overdue = await orderRepository.findOverduePickupOrders(now);
+    const expired = [];
+    for (const order of overdue) {
+      try {
+        const cancelled = await withTransaction((session) => this.cancelOrderInSession(
+          order.id,
+          null,
+          session,
+          { statuses: ['ready_for_pickup'], reason: 'pickup_timeout' },
+        ));
+        if (cancelled?.cancelReason === 'pickup_timeout') {
+          expired.push(cancelled.orderNumber);
+          await notificationService.orderStatusChanged(cancelled);
+          await stockAlertService.notifyForItems(cancelled.items);
+        }
+      } catch (error) {
+        // Collected or paid meanwhile: the order is left as it is.
         if (!(error instanceof AppError)) throw error;
       }
     }

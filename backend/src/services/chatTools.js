@@ -20,6 +20,15 @@ const { variantLabel } = require('../utils/productVariants');
 const { RETURN_STATUS_LABELS, returnDeadlines } = require('../utils/returnPolicy');
 const returnRequestRepository = require('../repositories/returnRequestRepository');
 
+// How the order reaches the customer: delivery, or pickup at the store with the hold deadline.
+const fulfillmentInfo = (order) => (order.fulfillmentMethod === 'pickup'
+  ? {
+    fulfillment: 'Nhận tại cửa hàng',
+    pickupStore: order.pickupStore?.address || '',
+    pickupDeadline: order.pickupDeadline || null,
+  }
+  : { fulfillment: 'Giao tận nơi' });
+
 const MAX_RESULTS = 5;
 // Same budget as GET /api/orders/lookup so the chatbot cannot be used to guess orders faster.
 const ORDER_LOOKUP_WINDOW_MS = 15 * 60 * 1000;
@@ -28,6 +37,7 @@ const ORDER_STATUS_LABELS = {
   pending: 'Chờ xác nhận',
   confirmed: 'Đã xác nhận',
   shipping: 'Đang giao hàng',
+  ready_for_pickup: 'Chờ nhận tại cửa hàng',
   delivered: 'Đã giao hàng',
   completed: 'Hoàn tất',
   cancelled: 'Đã hủy',
@@ -455,6 +465,7 @@ const handlers = {
           shippingProvider: order.shippingProvider,
           trackingNumber: order.trackingNumber || '',
           estimatedDelivery: order.estimatedDelivery,
+          ...fulfillmentInfo(order),
         },
       };
     } catch (error) {
@@ -494,6 +505,7 @@ const handlers = {
         shippingProvider: order.shippingProvider,
         trackingNumber: order.trackingNumber || '',
         estimatedDelivery: order.estimatedDelivery,
+        ...fulfillmentInfo(order),
         url: '/account?tab=orders',
         ...returnInfo(order, latestReturn.get(order.id)),
       })),

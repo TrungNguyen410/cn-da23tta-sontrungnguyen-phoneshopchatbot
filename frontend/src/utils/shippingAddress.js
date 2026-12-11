@@ -44,6 +44,12 @@ export function validateShippingAddress(address, { wards = [], wardsReady = fals
   return errors;
 }
 
+// Store pickup: only the contact person is needed.
+export function validatePickupContact(contact) {
+  const { fullName, email, phone } = validateShippingAddress({ ...contact, address: '-', province: '-', ward: '' });
+  return Object.fromEntries(Object.entries({ fullName, email, phone }).filter(([, message]) => message));
+}
+
 // ---------- Address book: "Địa chỉ 1, 2, 3..." (same rules as the backend utils/shippingAddress) ----------
 const createAddressId = () => (
   `addr-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`}`

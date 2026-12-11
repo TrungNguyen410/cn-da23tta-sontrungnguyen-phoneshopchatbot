@@ -4,10 +4,10 @@
 Làm 7 nghiệp vụ: thông báo (web + email), phiên bản sản phẩm, báo khi có hàng, đổi trả, nhận tại cửa hàng, hoá đơn công ty, đăng ký tư vấn trả góp. Mỗi task xong phải test xanh rồi commit cục bộ; cuối cùng test lại toàn bộ rồi push một lần. Không làm thu cũ đổi mới.
 
 ## Current Phase
-Phase 5
+Phase 6
 
 ## Next Step
-Phase 5: fulfillmentMethod delivery|pickup, phí 0, không cần địa chỉ, trạng thái ready_for_pickup, giữ hàng 3 ngày rồi tự huỷ.
+Phase 6: hoá đơn công ty — order.invoice {companyName, taxCode 10/13 số, address, email}; admin đánh dấu đã xuất kèm số hoá đơn.
 
 ## Phases
 
@@ -44,10 +44,10 @@ Phase 5: fulfillmentMethod delivery|pickup, phí 0, không cần địa chỉ, t
 - **Status:** complete
 
 ### Phase 5: Nhận tại cửa hàng
-- [ ] fulfillmentMethod delivery|pickup; phí 0, không cần địa chỉ; trạng thái ready_for_pickup; giữ hàng 3 ngày
-- [ ] Checkout, admin, tra cứu đơn, chatbot
-- [ ] Test → commit
-- **Status:** pending
+- [x] fulfillmentMethod delivery|pickup; phí 0, không cần địa chỉ; trạng thái ready_for_pickup; giữ hàng 3 ngày
+- [x] Checkout, admin, tra cứu đơn, chatbot
+- [x] Test → commit
+- **Status:** complete
 
 ### Phase 6: Hoá đơn công ty
 - [ ] order.invoice (tên công ty, MST 10/13 số, địa chỉ, email); admin đánh dấu đã xuất + số hoá đơn

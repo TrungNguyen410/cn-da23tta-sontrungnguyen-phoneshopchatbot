@@ -79,7 +79,7 @@ router.get(
   [
     ...adminPagination,
     ...adminSearch,
-    query('status').optional({ values: 'falsy' }).isIn(['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled']),
+    query('status').optional({ values: 'falsy' }).isIn(['pending', 'confirmed', 'shipping', 'ready_for_pickup', 'delivered', 'completed', 'cancelled']),
   ],
   validate,
   orderController.list,

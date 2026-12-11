@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FiCheckCircle, FiCreditCard, FiMapPin, FiPackage, FiPlus, FiUser } from 'react-icons/fi';
+import { FiCheckCircle, FiCreditCard, FiHome, FiMapPin, FiPackage, FiPlus, FiTruck, FiUser } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { orderApi } from '../api/orderApi';
@@ -8,10 +8,12 @@ import EmptyState from '../components/common/EmptyState';
 import ShippingAddressFields from '../components/order/ShippingAddressFields';
 import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
+import { useStoreSettings } from '../hooks/useStoreSettings';
 import { useWards } from '../hooks/useWards';
 import { ADMIN_CANNOT_ORDER_MESSAGE, PAYMENT_METHODS } from '../utils/constants';
 import { calculateVoucherDiscount } from '../utils/checkoutPricing';
 import { formatCurrency } from '../utils/formatCurrency';
+import { PICKUP_HOLD_DAYS } from '../utils/orderStatus';
 import {
   addToAddressBook,
   addressBookFields,
@@ -20,15 +22,20 @@ import {
   formatShippingAddress,
   pickShippingAddress,
   savedAddressesOf,
+  validatePickupContact,
   validateShippingAddress,
 } from '../utils/shippingAddress';
 import { matchWard } from '../utils/wards';
 import { trackEvent } from '../utils/analytics';
 
-const paymentHint = (method) => {
-  if (method === 'cod') return 'Thanh toán trực tiếp cho nhân viên giao hàng';
+const paymentHint = (method, pickup) => {
+  if (method === 'cod') return pickup ? 'Thanh toán tại quầy khi nhận hàng' : 'Thanh toán trực tiếp cho nhân viên giao hàng';
   return 'Đặt hàng rồi quét mã VietQR theo mã đơn; thanh toán được xác nhận tự động';
 };
+const FULFILLMENT_OPTIONS = [
+  { value: 'delivery', label: 'Giao tận nơi', icon: FiTruck },
+  { value: 'pickup', label: 'Nhận tại cửa hàng', icon: FiHome },
+];
 const NEW_ADDRESS = 'new';
 const createCheckoutKey = () =>
   `checkout-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
@@ -37,6 +44,9 @@ export default function Checkout() {
   const navigate = useNavigate();
   const { user, updateLocalUser } = useAuth();
   const cart = useCart();
+  const store = useStoreSettings();
+  const [fulfillment, setFulfillment] = useState('delivery');
+  const pickup = fulfillment === 'pickup';
   // The account's address book (Địa chỉ 1, 2, 3...). The default one is picked first; the dropdown
   // switches to another saved address or to "Giao đến địa chỉ khác", which opens the form.
   const [savedAddresses] = useState(() => savedAddressesOf(user));
@@ -77,7 +87,7 @@ export default function Checkout() {
   // Quoted only once the ward matches the official list (or the list could not load), so a
   // half-typed ward does not send a request on every pause.
   const quoteWard = wardsFailed ? form.ward.trim() : (wardsReady && matchWard(wards, form.ward)) || '';
-  const quoteKey = form.province && quoteWard ? `${form.province}|${quoteWard}|${cart.subtotal}` : '';
+  const quoteKey = !pickup && form.province && quoteWard ? `${form.province}|${quoteWard}|${cart.subtotal}` : '';
   const [quote, setQuote] = useState({ key: '', fee: 0, eta: '', failed: false });
   const [quoteAttempt, setQuoteAttempt] = useState(0);
   useEffect(() => {
@@ -101,7 +111,7 @@ export default function Checkout() {
   const shippingFailed = Boolean(quoteKey) && quote.key === quoteKey && quote.failed;
   const shipping = shippingCalculated ? quote : { fee: 0, eta: '' };
   // FREESHIP is pointless (and would be refused) when the order already ships free.
-  const freeShippingVoucherUnused = cart.voucher?.type === 'shipping' && shippingCalculated && shipping.fee === 0;
+  const freeShippingVoucherUnused = cart.voucher?.type === 'shipping' && (pickup || (shippingCalculated && shipping.fee === 0));
   const checkoutDiscount = useMemo(
     () => (freeShippingVoucherUnused ? 0 : calculateVoucherDiscount(cart.voucher, cart.subtotal, shipping.fee)),
     [cart.subtotal, cart.voucher, freeShippingVoucherUnused, shipping.fee],
@@ -110,6 +120,7 @@ export default function Checkout() {
   let shippingLabel = quoteKey ? 'Đang tính…' : 'Chọn phường/xã để tính';
   if (shippingFailed) shippingLabel = 'Chưa tính được';
   if (shippingCalculated) shippingLabel = shipping.fee ? formatCurrency(shipping.fee) : 'Miễn phí';
+  if (pickup) shippingLabel = 'Miễn phí';
 
   useEffect(() => {
     if (checkoutTrackedRef.current || !cart.cartItems.length) return;
@@ -161,12 +172,12 @@ export default function Checkout() {
   };
 
   const validateCheckout = () => {
-    const nextErrors = validateShippingAddress(form, { wards, wardsReady });
+    const nextErrors = pickup ? validatePickupContact(form) : validateShippingAddress(form, { wards, wardsReady });
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       // A saved address that no longer validates (e.g. no email yet) is opened in the form so the customer
       // can complete it; the corrected receiver is saved to the address book with the order.
-      if (useSavedAddress) setSelectedAddressId(NEW_ADDRESS);
+      if (useSavedAddress && !pickup) setSelectedAddressId(NEW_ADDRESS);
       toast.error('Vui lòng kiểm tra lại thông tin nhận hàng');
       return false;
     }
@@ -196,8 +207,10 @@ export default function Checkout() {
   });
   const orderPayload = () => ({
     items: checkoutItems,
-    customer: receiver(),
-    setDefaultAddress: makeDefaultAddress,
+    ...(pickup
+      ? { fulfillmentMethod: 'pickup', customer: { fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim() } }
+      : { fulfillmentMethod: 'delivery', customer: receiver() }),
+    setDefaultAddress: !pickup && makeDefaultAddress,
     note: form.note.trim(),
     paymentMethod: form.paymentMethod,
     voucherCode: freeShippingVoucherUnused ? null : cart.voucher?.code || null,
@@ -210,8 +223,10 @@ export default function Checkout() {
     try {
       const payload = orderPayload();
       const order = await orderApi.create(payload, idempotencyKeyRef.current);
-      const book = addToAddressBook(savedAddresses, payload.customer, { makeDefault: payload.setDefaultAddress });
-      if (book) updateLocalUser?.(addressBookFields(book));
+      if (!pickup) {
+        const book = addToAddressBook(savedAddresses, payload.customer, { makeDefault: payload.setDefaultAddress });
+        if (book) updateLocalUser?.(addressBookFields(book));
+      }
       cart.clearCart();
       navigate(`/order-success/${order.id}`, { state: { order }, replace: true });
     } catch (error) {
@@ -238,9 +253,37 @@ export default function Checkout() {
         <form className="checkout-layout" onSubmit={submit}>
           <div className="checkout-main">
             <section className="panel checkout-section">
+              <h2><FiMapPin /> Hình thức nhận hàng</h2>
+              <div className="payment-options fulfillment-options">
+                {FULFILLMENT_OPTIONS.map((option) => (
+                  <label className={fulfillment === option.value ? 'active' : ''} key={option.value}>
+                    <input
+                      type="radio"
+                      name="fulfillment"
+                      value={option.value}
+                      checked={fulfillment === option.value}
+                      onChange={() => { setFulfillment(option.value); setErrors({}); }}
+                    />
+                    <span>
+                      <strong><option.icon aria-hidden="true" /> {option.label}</strong>
+                      <small>
+                        {option.value === 'pickup'
+                          ? `Miễn phí, nhận tại ${store.address}. Giữ hàng ${PICKUP_HOLD_DAYS} ngày sau khi báo hàng sẵn sàng.`
+                          : 'Giao tới địa chỉ của bạn, phí tính theo khoảng cách tới cửa hàng'}
+                      </small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </section>
+
+            <section className="panel checkout-section">
               <h2><FiUser /> Thông tin người nhận</h2>
               {/* Saved addresses are shown as cards to click; the last card opens the form for a new address. */}
-              {savedAddresses.length > 0 && (
+              {pickup && (
+                <ShippingAddressFields idPrefix="checkout" value={form} errors={errors} onChange={update} contactOnly />
+              )}
+              {!pickup && savedAddresses.length > 0 && (
                 <fieldset className="address-choices">
                   <legend>Chọn địa chỉ giao hàng</legend>
                   <div className="address-choice-grid">
@@ -279,7 +322,7 @@ export default function Checkout() {
                   </div>
                 </fieldset>
               )}
-              {!useSavedAddress && (
+              {!pickup && !useSavedAddress && (
                 <>
                   <ShippingAddressFields
                     idPrefix="checkout"
@@ -311,7 +354,7 @@ export default function Checkout() {
                     rows="3"
                     value={form.note}
                     onChange={(event) => update('note', event.target.value)}
-                    placeholder="Ví dụ: giao giờ hành chính"
+                    placeholder={pickup ? 'Ví dụ: tôi sẽ ghé nhận sau 18h' : 'Ví dụ: giao giờ hành chính'}
                   />
                 </label>
               </div>
@@ -331,7 +374,7 @@ export default function Checkout() {
                       checked={form.paymentMethod === method.value}
                       onChange={(event) => update('paymentMethod', event.target.value)}
                     />
-                    <span><strong>{method.label}</strong><small>{paymentHint(method.value)}</small></span>
+                    <span><strong>{method.label}</strong><small>{paymentHint(method.value, pickup)}</small></span>
                   </label>
                 ))}
               </div>
@@ -352,7 +395,9 @@ export default function Checkout() {
             <div className="summary-lines">
               <div><span>Tạm tính</span><strong>{formatCurrency(cart.subtotal)}</strong></div>
               <div><span>Phí vận chuyển</span><strong>{shippingLabel}</strong></div>
-              <div><span>Dự kiến giao</span><strong>{shipping.eta || '—'}</strong></div>
+              {pickup
+                ? <div><span>Nhận hàng</span><strong>Khi cửa hàng báo sẵn sàng</strong></div>
+                : <div><span>Dự kiến giao</span><strong>{shipping.eta || '—'}</strong></div>}
               {checkoutDiscount > 0 && <div className="discount-line"><span>Giảm giá</span><strong>-{formatCurrency(checkoutDiscount)}</strong></div>}
               {shippingFailed && (
                 <p className="checkout-address-note">
@@ -361,14 +406,18 @@ export default function Checkout() {
                 </p>
               )}
               {freeShippingVoucherUnused && (
-                <p className="checkout-address-note">Đơn đã được miễn phí vận chuyển nên mã {cart.voucher.code} sẽ không được dùng (không tốn lượt).</p>
+                <p className="checkout-address-note">
+                  {pickup ? 'Đơn nhận tại cửa hàng không mất phí vận chuyển' : 'Đơn đã được miễn phí vận chuyển'} nên mã {cart.voucher.code} sẽ không được dùng (không tốn lượt).
+                </p>
               )}
             </div>
             <div className="summary-total"><span>Tổng thanh toán</span><strong>{formatCurrency(orderTotal)}</strong></div>
             <button className="btn btn-primary checkout-button" disabled={submitting || (Boolean(quoteKey) && !shippingCalculated)}>
               {submitting ? 'Đang tạo đơn hàng...' : 'Xác nhận đặt hàng'}
             </button>
-            <p className="checkout-address-note"><FiMapPin /> Giao đến địa chỉ bạn đã cung cấp</p>
+            <p className="checkout-address-note">
+              <FiMapPin /> {pickup ? `Nhận tại cửa hàng: ${store.address}` : 'Giao đến địa chỉ bạn đã cung cấp'}
+            </p>
           </aside>
         </form>
       </div>

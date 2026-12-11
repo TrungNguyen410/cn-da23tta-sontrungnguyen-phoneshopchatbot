@@ -549,3 +549,24 @@
   color: var(--color-ink-muted);
   font-size: 13px;
 }
+
+/* ---------- Store pickup ---------- */
+.fulfillment-options strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pickup-note strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pickup-badge {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 600;
+}

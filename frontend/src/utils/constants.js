@@ -36,4 +36,4 @@ export const PAYMENT_METHODS = [
   { value: 'bank', label: 'Chuyển khoản ngân hàng' },
 ];
 
-export const ORDER_STATUSES = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
+export const ORDER_STATUSES = ['pending', 'confirmed', 'shipping', 'ready_for_pickup', 'delivered', 'completed', 'cancelled'];

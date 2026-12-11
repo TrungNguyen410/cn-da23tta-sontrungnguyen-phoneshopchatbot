@@ -3,7 +3,10 @@ import { matchWard } from '../../utils/wards';
 
 // Receiver form shared by checkout and the account page. Since 01/07/2025 an address is
 // province + ward/commune (no district), so the ward list follows the chosen province.
-export default function ShippingAddressFields({ idPrefix, value, errors = {}, onChange, wards = [], wardsFailed = false }) {
+// `contactOnly` keeps just name, phone and email (store pickup needs no address).
+export default function ShippingAddressFields({
+  idPrefix, value, errors = {}, onChange, wards = [], wardsFailed = false, contactOnly = false,
+}) {
   const errorProps = (key) => ({
     'aria-invalid': Boolean(errors[key]),
     'aria-describedby': errors[key] ? `${idPrefix}-${key}-error` : undefined,
@@ -36,6 +39,8 @@ export default function ShippingAddressFields({ idPrefix, value, errors = {}, on
         <input {...errorProps('email')} type="email" autoComplete="email" value={value.email} onChange={(event) => onChange('email', event.target.value)} />
         {errorText('email')}
       </label>
+      {!contactOnly && (
+      <>
       <label className="form-field">
         <span>Tỉnh/thành phố *</span>
         <select {...errorProps('province')} value={value.province} onChange={(event) => changeProvince(event.target.value)}>
@@ -67,6 +72,8 @@ export default function ShippingAddressFields({ idPrefix, value, errors = {}, on
         <input {...errorProps('address')} autoComplete="street-address" value={value.address} placeholder="Ví dụ: 12 Lê Lợi" onChange={(event) => onChange('address', event.target.value)} />
         {errorText('address')}
       </label>
+      </>
+      )}
     </div>
   );
 }

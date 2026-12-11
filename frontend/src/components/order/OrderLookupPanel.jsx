@@ -3,7 +3,8 @@ import { FiCheck, FiSearch } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import { orderApi } from '../../api/orderApi';
 import { formatCurrency, formatDate } from '../../utils/formatCurrency';
-import { getOrderStatus, ORDER_TIMELINE } from '../../utils/orderStatus';
+import { getOrderStatus, orderTimeline } from '../../utils/orderStatus';
+import PickupNote from './PickupNote';
 import { isValidVietnamesePhone } from '../../utils/validators';
 
 export default function OrderLookupPanel({ initialPhone = '' }) {
@@ -26,7 +27,8 @@ export default function OrderLookupPanel({ initialPhone = '' }) {
     }
   };
 
-  const currentIndex = order ? ORDER_TIMELINE.indexOf(order.status) : -1;
+  const timeline = orderTimeline(order);
+  const currentIndex = order ? timeline.indexOf(order.status) : -1;
   const status = order ? getOrderStatus(order.status) : null;
 
   return (
@@ -71,7 +73,7 @@ export default function OrderLookupPanel({ initialPhone = '' }) {
             <div className="cancelled-notice">Đơn hàng này đã được hủy.</div>
           ) : (
             <div className="order-timeline">
-              {ORDER_TIMELINE.map((item, index) => (
+              {timeline.map((item, index) => (
                 <div className={index <= currentIndex ? 'active' : ''} key={item}>
                   <span>{index <= currentIndex ? <FiCheck /> : index + 1}</span>
                   <strong>{getOrderStatus(item).label}</strong>
@@ -84,7 +86,7 @@ export default function OrderLookupPanel({ initialPhone = '' }) {
               <h3>Người nhận</h3>
               <p>{order.customer.fullName}</p>
               <p>{order.customer.phone}</p>
-              <p>{order.customer.address}</p>
+              {order.customer.address && <p>{order.customer.address}</p>}
             </div>
             <div>
               <h3>Sản phẩm</h3>
@@ -100,6 +102,7 @@ export default function OrderLookupPanel({ initialPhone = '' }) {
           <div className="success-total">
             <span>Tổng thanh toán</span><strong>{formatCurrency(order.total)}</strong>
           </div>
+          <PickupNote order={order} />
           {order.trackingNumber && <div className="order-shipping-note"><strong>{order.shippingProvider || 'Đơn vị giao hàng'}</strong><span>Mã vận đơn: <b>{order.trackingNumber}</b></span>{order.estimatedDelivery && <span>Dự kiến giao: {formatDate(order.estimatedDelivery, true)}</span>}</div>}
         </div>
       )}
