@@ -160,6 +160,15 @@ const env = {
   sepay: {
     webhookApiKey: String(process.env.SEPAY_WEBHOOK_API_KEY || '').trim(),
   },
+  // Outgoing email for customer notifications. Without SMTP_HOST no email is sent (in-site notices still are).
+  smtp: {
+    host: String(process.env.SMTP_HOST || '').trim(),
+    port: positiveNumber(process.env.SMTP_PORT, 587),
+    secure: String(process.env.SMTP_SECURE || '').trim().toLowerCase() === 'true',
+    user: String(process.env.SMTP_USER || '').trim(),
+    pass: String(process.env.SMTP_PASS || ''),
+    from: String(process.env.MAIL_FROM || process.env.SMTP_USER || '').trim(),
+  },
   gemini: {
     apiKey: String(process.env.GEMINI_API_KEY || '').trim(),
     model: String(process.env.GEMINI_MODEL || 'gemini-3.5-flash').trim(),

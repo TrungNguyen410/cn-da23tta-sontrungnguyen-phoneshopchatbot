@@ -14,6 +14,7 @@ import { mockUsers } from './mockUsers';
 import { mockVouchers } from './mockVouchers';
 import { mockBrands, mockCategories } from './mockTaxonomy';
 import { buildDashboard, buildRevenue } from './mockDashboard';
+import { orderStatusNotice, paymentNotice } from './mockNotifications';
 import { normalizeVietnamesePhone } from '../utils/validators';
 import {
   addToAddressBook,
@@ -42,6 +43,7 @@ const collections = {
   categories: [STORAGE_KEYS.mockCategories, mockCategories],
   brands: [STORAGE_KEYS.mockBrands, mockBrands],
   contacts: [STORAGE_KEYS.mockContacts, mockContacts],
+  notifications: [STORAGE_KEYS.mockNotifications, []],
 };
 
 const readCollection = (name) => {
@@ -55,6 +57,16 @@ const readCollection = (name) => {
 const write = (name, value) => {
   storage.set(collections[name][0], value);
   return clone(value);
+};
+
+// Stores an in-site notification for a customer (mock counterpart of notificationService.notify).
+const pushNotification = (notice) => {
+  if (!notice?.userId) return;
+  const now = new Date().toISOString();
+  write('notifications', [
+    { id: `notification-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, readAt: null, createdAt: now, updatedAt: now, ...notice },
+    ...readCollection('notifications'),
+  ]);
 };
 
 // Same minutes as the backend default (BANK_TRANSFER_TIMEOUT_MINUTES).
@@ -104,6 +116,7 @@ const expireOverdueBankOrders = (now = Date.now()) => {
     order.updatedAt = new Date(now).toISOString();
   });
   write('orders', orders);
+  overdue.forEach((order) => pushNotification(orderStatusNotice(order)));
 };
 
 const read = (name) => {
@@ -479,7 +492,8 @@ export const mockDb = {
     return wait(publicLookupOrder(order));
   },
 
-  async updateOrderStatus(id, status) {
+  // `silent` skips the customer notification (the customer cancelled the order themself).
+  async updateOrderStatus(id, status, { silent = false } = {}) {
     const orders = read('orders');
     const order = orders.find((item) => item.id === id);
     if (!order) fail('Không tìm thấy đơn hàng', 404);
@@ -507,9 +521,11 @@ export const mockDb = {
         order.paymentAudit = { confirmedBy: null, confirmedAt: now, note: 'Đã thu tiền mặt khi giao hàng (COD).' };
       }
     }
+    const changed = order.status !== status;
     order.status = status;
     order.updatedAt = now;
     write('orders', orders);
+    if (changed && !silent) pushNotification(orderStatusNotice(order));
     return wait(clone(order));
   },
 
@@ -526,7 +542,7 @@ export const mockDb = {
     if (session.role !== 'admin' && order.status !== 'pending') {
       fail('Đơn hàng đã được cửa hàng xác nhận nên bạn không thể tự hủy. Vui lòng liên hệ cửa hàng để được hỗ trợ.', 400);
     }
-    return this.updateOrderStatus(id, 'cancelled');
+    return this.updateOrderStatus(id, 'cancelled', { silent: true });
   },
 
   async updateOrderShipping(id, payload) {
@@ -583,7 +599,42 @@ export const mockDb = {
     if (payload.status === 'paid' && order.status === 'pending') order.status = 'confirmed';
     order.updatedAt = new Date().toISOString();
     write('orders', orders);
+    if (order.paymentStatus === 'paid') pushNotification(paymentNotice(order));
     return wait(clone(order));
+  },
+
+  async notifications() {
+    const session = currentMockUser();
+    if (!session) fail('Vui lòng đăng nhập để tiếp tục', 401);
+    const own = readCollection('notifications')
+      .filter((item) => item.userId === session.id)
+      .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+    return wait(clone({ items: own.slice(0, 30), unread: own.filter((item) => !item.readAt).length }));
+  },
+
+  async markNotificationRead(id) {
+    const session = currentMockUser();
+    if (!session) fail('Vui lòng đăng nhập để tiếp tục', 401);
+    const items = readCollection('notifications');
+    const notification = items.find((item) => item.id === id && item.userId === session.id);
+    if (!notification) fail('Không tìm thấy thông báo', 404);
+    if (!notification.readAt) notification.readAt = new Date().toISOString();
+    write('notifications', items);
+    return wait(clone(notification));
+  },
+
+  async markAllNotificationsRead() {
+    const session = currentMockUser();
+    if (!session) fail('Vui lòng đăng nhập để tiếp tục', 401);
+    const now = new Date().toISOString();
+    let updated = 0;
+    const items = readCollection('notifications').map((item) => {
+      if (item.userId !== session.id || item.readAt) return item;
+      updated += 1;
+      return { ...item, readAt: now };
+    });
+    write('notifications', items);
+    return wait({ updated });
   },
 
   async checkVoucher(code, subtotal) {

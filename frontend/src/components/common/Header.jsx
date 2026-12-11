@@ -21,6 +21,7 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import { storage } from '../../utils/storage';
 import StoreBrand from './StoreBrand';
 import AccessibleDialog from './AccessibleDialog';
+import NotificationBell from './NotificationBell';
 import { trackEvent } from '../../utils/analytics';
 
 const normalizeSearch = (value = '') => value
@@ -207,6 +208,7 @@ export default function Header() {
               <FiShoppingBag />
               {cartCount > 0 && <b>{cartCount}</b>}
             </Link>
+            {isAuthenticated && user?.role !== 'admin' && <NotificationBell />}
             {isAuthenticated ? (
               <>
                 <Link className="header-account is-signed-in" to="/account" title="Tài khoản của tôi">

@@ -1,0 +1,115 @@
+const notificationRepository = require('../repositories/notificationRepository');
+const userRepository = require('../repositories/userRepository');
+const emailService = require('./emailService');
+const AppError = require('../utils/AppError');
+
+const LIST_LIMIT = 30;
+const ORDERS_LINK = '/account?tab=orders';
+const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')}đ`;
+
+// What the customer is told when their order moves to a status.
+const orderStatusMessages = {
+  confirmed: (order) => ({
+    title: `Đơn ${order.orderNumber} đã được xác nhận`,
+    message: 'PhoneShopAI đã xác nhận đơn hàng của bạn và đang chuẩn bị hàng.',
+  }),
+  shipping: (order) => ({
+    title: `Đơn ${order.orderNumber} đang được giao`,
+    message: order.trackingNumber
+      ? `Đơn hàng đang trên đường giao tới bạn, mã vận đơn ${order.trackingNumber}.`
+      : 'Đơn hàng đang trên đường giao tới bạn.',
+  }),
+  ready_for_pickup: (order) => ({
+    title: `Đơn ${order.orderNumber} đã sẵn sàng tại cửa hàng`,
+    message: 'Hàng đã được chuẩn bị xong. Bạn mang theo mã đơn tới cửa hàng để nhận trong vòng 3 ngày.',
+  }),
+  delivered: (order) => ({
+    title: `Đơn ${order.orderNumber} đã giao thành công`,
+    message: 'Cảm ơn bạn đã mua sắm. Nếu sản phẩm có vấn đề, bạn có thể gửi yêu cầu đổi trả trong mục Đơn hàng của tôi.',
+  }),
+  completed: (order) => ({
+    title: `Đơn ${order.orderNumber} đã hoàn thành`,
+    message: 'Đơn hàng đã hoàn tất. Hãy để lại đánh giá để giúp những khách hàng khác nhé.',
+  }),
+  cancelled: (order) => (order.cancelReason === 'payment_timeout'
+    ? {
+      title: `Đơn ${order.orderNumber} đã tự hủy do quá hạn thanh toán`,
+      message: 'Cửa hàng chưa nhận đủ tiền chuyển khoản trong thời hạn nên đơn đã hủy và sản phẩm được trả lại kho. Nếu bạn đã chuyển tiền, PhoneShopAI sẽ hoàn lại.',
+    }
+    : {
+      title: `Đơn ${order.orderNumber} đã bị hủy`,
+      message: 'Cửa hàng đã hủy đơn hàng của bạn. Vui lòng liên hệ hotline nếu cần hỗ trợ.',
+    }),
+};
+
+class NotificationService {
+  // Creates the in-site notice and emails it when possible. Never throws: a failed
+  // notification must not undo the order change that triggered it.
+  async notify({ userId, email, type, title, message, link = '', orderId = null }) {
+    if (!userId && !email) return null;
+    let notification = null;
+    try {
+      if (userId) {
+        notification = await notificationRepository.create({ userId, type, title, message, link, orderId });
+      }
+      const recipient = email || (userId ? (await userRepository.findById(userId))?.email : '');
+      await emailService.send({ to: recipient, subject: title, text: message, link });
+    } catch (error) {
+      console.error('Could not deliver notification:', error.message);
+    }
+    return notification;
+  }
+
+  orderEmail(order) {
+    return String(order?.customer?.email || '').trim();
+  }
+
+  async orderStatusChanged(order) {
+    const build = orderStatusMessages[order?.status];
+    if (!order?.userId || !build) return null;
+    const { title, message } = build(order);
+    return this.notify({
+      userId: order.userId,
+      email: this.orderEmail(order),
+      type: 'order',
+      title,
+      message,
+      link: ORDERS_LINK,
+      orderId: order.id,
+    });
+  }
+
+  async paymentReceived(order) {
+    if (!order?.userId) return null;
+    return this.notify({
+      userId: order.userId,
+      email: this.orderEmail(order),
+      type: 'payment',
+      title: `Đã nhận thanh toán đơn ${order.orderNumber}`,
+      message: `PhoneShopAI đã nhận ${formatMoney(order.total)} cho đơn ${order.orderNumber} và xác nhận đơn hàng.`,
+      link: ORDERS_LINK,
+      orderId: order.id,
+    });
+  }
+
+  async listForUser(userId) {
+    const [items, unread] = await Promise.all([
+      notificationRepository.listForUser(userId, LIST_LIMIT),
+      notificationRepository.countUnread(userId),
+    ]);
+    return { items, unread };
+  }
+
+  async markRead(userId, id) {
+    const notification = await notificationRepository.markRead(userId, id);
+    if (!notification) throw new AppError('Không tìm thấy thông báo', 404);
+    return notification;
+  }
+
+  async markAllRead(userId) {
+    const updated = await notificationRepository.markAllRead(userId);
+    return { updated };
+  }
+}
+
+module.exports = new NotificationService();

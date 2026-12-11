@@ -4,6 +4,7 @@ const env = require('../config/env');
 const orderRepository = require('../repositories/orderRepository');
 const paymentTransactionRepository = require('../repositories/paymentTransactionRepository');
 const withTransaction = require('../utils/withTransaction');
+const notificationService = require('./notificationService');
 const { extractOrderNumber } = require('../utils/orderNumber');
 
 const SETTLED_PAYMENT_STATUSES = ['paid', 'refund_required', 'refunded'];
@@ -87,6 +88,7 @@ class PaymentService {
     if (!updatedOrder) {
       throw new AppError('Trạng thái thanh toán vừa thay đổi. Vui lòng thử lại.', 409);
     }
+    if (updatedOrder.paymentStatus === 'paid') await notificationService.paymentReceived(updatedOrder);
     return updatedOrder;
   }
 
@@ -173,8 +175,11 @@ class PaymentService {
 
     const reference = `SEPAY-${providerTransactionId}`;
     await paymentTransactionRepository.ensureIndexes();
+    // Set when this transfer completes the payment; the customer is told after the transaction commits.
+    let paidOrder = null;
     try {
-      return await withTransaction(async (session) => {
+      const result = await withTransaction(async (session) => {
+        paidOrder = null;
         if (await paymentTransactionRepository.findByReference(reference, session)) {
           return { matched: true, duplicate: true, orderNumber };
         }
@@ -253,8 +258,11 @@ class PaymentService {
         if (!updatedOrder) {
           throw new AppError('Trạng thái thanh toán của đơn hàng vừa thay đổi. Vui lòng thử lại.', 409);
         }
+        paidOrder = updatedOrder;
         return { matched: true, orderNumber, paymentStatus: updatedOrder.paymentStatus };
       });
+      if (paidOrder) await notificationService.paymentReceived(paidOrder);
+      return result;
     } catch (error) {
       if (error?.code === 11000) return { matched: true, duplicate: true, orderNumber };
       throw error;

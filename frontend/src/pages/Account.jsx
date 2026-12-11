@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FiEye, FiGift, FiLock, FiLogOut, FiPackage, FiRefreshCcw, FiUser, FiXCircle } from 'react-icons/fi';
-import { useSearchParams } from 'react-router-dom';
+import { FiBell, FiEye, FiGift, FiLock, FiLogOut, FiPackage, FiRefreshCcw, FiUser, FiXCircle } from 'react-icons/fi';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { accessoryApi } from '../api/accessoryApi';
 import { orderApi } from '../api/orderApi';
@@ -13,7 +13,9 @@ import AccessibleDialog from '../components/common/AccessibleDialog';
 import MyVouchers from '../components/order/MyVouchers';
 import OrderLookupPanel from '../components/order/OrderLookupPanel';
 import AddressBook from '../components/order/AddressBook';
+import NotificationList from '../components/common/NotificationList';
 import { useAuth } from '../hooks/useAuth';
+import { useNotifications } from '../hooks/useNotifications';
 import { useCart } from '../hooks/useCart';
 import { formatCurrency, formatDate } from '../utils/formatCurrency';
 import { getOrderStatus } from '../utils/orderStatus';
@@ -24,7 +26,9 @@ import { isStrongEnoughPassword, validateRequired } from '../utils/validators';
 // Google/Facebook accounts have no login phone and no password.
 const SOCIAL_PROVIDER_NAMES = { google: 'Google', facebook: 'Facebook' };
 const accountTabs = (socialProvider) => (
-  socialProvider ? ['profile', 'orders', 'vouchers'] : ['profile', 'orders', 'vouchers', 'password']
+  socialProvider
+    ? ['profile', 'orders', 'notifications', 'vouchers']
+    : ['profile', 'orders', 'notifications', 'vouchers', 'password']
 );
 
 const canSelfCancel = (order) =>
@@ -49,6 +53,18 @@ export default function Account() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [cancelOrderId, setCancelOrderId] = useState(null);
   const [reorderingId, setReorderingId] = useState(null);
+  const navigate = useNavigate();
+  const notifications = useNotifications(tab === 'notifications');
+  const openNotification = async (item) => {
+    if (!item.readAt) {
+      try {
+        await notifications.markRead(item.id);
+      } catch (error) {
+        toast.error(error.friendlyMessage || error.message);
+      }
+    }
+    if (item.link) navigate(item.link);
+  };
 
   useEffect(() => {
     const requestedTab = searchParams.get('tab');
@@ -156,6 +172,7 @@ export default function Account() {
             <div className="account-user"><div>{(user.fullName || user.phone || '?').charAt(0)}</div><span><strong>{user.fullName}</strong><small>{user.phone || user.email || `Tài khoản ${socialProvider}`}</small></span></div>
             <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}><FiUser /> Thông tin cá nhân</button>
             <button className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}><FiPackage /> Đơn hàng của tôi</button>
+            <button className={tab === 'notifications' ? 'active' : ''} onClick={() => setTab('notifications')}><FiBell /> Thông báo</button>
             <button className={tab === 'vouchers' ? 'active' : ''} onClick={() => setTab('vouchers')}><FiGift /> Voucher của tôi</button>
             {!socialProvider && <button className={tab === 'password' ? 'active' : ''} onClick={() => setTab('password')}><FiLock /> Đổi mật khẩu</button>}
             <button className="logout" onClick={logout}><FiLogOut /> Đăng xuất</button>
@@ -198,6 +215,21 @@ export default function Account() {
                     })}
                   </div>
                 )}
+              </div>
+            )}
+            {tab === 'notifications' && (
+              <div>
+                <div className="content-heading notification-heading">
+                  <div><h2>Thông báo</h2><p>Cập nhật về đơn hàng, thanh toán, đổi trả và sản phẩm bạn đang chờ. Nếu tài khoản có email, thông báo cũng được gửi qua email.</p></div>
+                  {notifications.unread > 0 && (
+                    <button type="button" className="btn btn-light" onClick={() => notifications.markAllRead().catch((error) => toast.error(error.friendlyMessage || error.message))}>
+                      Đánh dấu đã đọc tất cả
+                    </button>
+                  )}
+                </div>
+                {notifications.loaded ? (
+                  <NotificationList items={notifications.items} onOpen={openNotification} />
+                ) : <Loading />}
               </div>
             )}
             {tab === 'vouchers' && (

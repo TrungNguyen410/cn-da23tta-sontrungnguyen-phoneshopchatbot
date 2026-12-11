@@ -1,0 +1,52 @@
+// Mock-mode copies of the backend notification texts (backend/src/services/notificationService.js).
+const ORDERS_LINK = '/account?tab=orders';
+const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')}đ`;
+
+const orderStatusMessages = {
+  confirmed: (order) => ({
+    title: `Đơn ${order.orderNumber} đã được xác nhận`,
+    message: 'PhoneShopAI đã xác nhận đơn hàng của bạn và đang chuẩn bị hàng.',
+  }),
+  shipping: (order) => ({
+    title: `Đơn ${order.orderNumber} đang được giao`,
+    message: order.trackingNumber
+      ? `Đơn hàng đang trên đường giao tới bạn, mã vận đơn ${order.trackingNumber}.`
+      : 'Đơn hàng đang trên đường giao tới bạn.',
+  }),
+  ready_for_pickup: (order) => ({
+    title: `Đơn ${order.orderNumber} đã sẵn sàng tại cửa hàng`,
+    message: 'Hàng đã được chuẩn bị xong. Bạn mang theo mã đơn tới cửa hàng để nhận trong vòng 3 ngày.',
+  }),
+  delivered: (order) => ({
+    title: `Đơn ${order.orderNumber} đã giao thành công`,
+    message: 'Cảm ơn bạn đã mua sắm. Nếu sản phẩm có vấn đề, bạn có thể gửi yêu cầu đổi trả trong mục Đơn hàng của tôi.',
+  }),
+  completed: (order) => ({
+    title: `Đơn ${order.orderNumber} đã hoàn thành`,
+    message: 'Đơn hàng đã hoàn tất. Hãy để lại đánh giá để giúp những khách hàng khác nhé.',
+  }),
+  cancelled: (order) => (order.cancelReason === 'payment_timeout'
+    ? {
+      title: `Đơn ${order.orderNumber} đã tự hủy do quá hạn thanh toán`,
+      message: 'Cửa hàng chưa nhận đủ tiền chuyển khoản trong thời hạn nên đơn đã hủy và sản phẩm được trả lại kho. Nếu bạn đã chuyển tiền, PhoneShopAI sẽ hoàn lại.',
+    }
+    : {
+      title: `Đơn ${order.orderNumber} đã bị hủy`,
+      message: 'Cửa hàng đã hủy đơn hàng của bạn. Vui lòng liên hệ hotline nếu cần hỗ trợ.',
+    }),
+};
+
+export const orderStatusNotice = (order) => {
+  const build = orderStatusMessages[order?.status];
+  if (!order?.userId || !build) return null;
+  return { userId: order.userId, type: 'order', link: ORDERS_LINK, orderId: order.id, ...build(order) };
+};
+
+export const paymentNotice = (order) => (order?.userId ? {
+  userId: order.userId,
+  type: 'payment',
+  title: `Đã nhận thanh toán đơn ${order.orderNumber}`,
+  message: `PhoneShopAI đã nhận ${formatMoney(order.total)} cho đơn ${order.orderNumber} và xác nhận đơn hàng.`,
+  link: ORDERS_LINK,
+  orderId: order.id,
+} : null);

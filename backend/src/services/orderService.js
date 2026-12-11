@@ -5,6 +5,7 @@ const accessoryRepository = require('../repositories/accessoryRepository');
 const orderRepository = require('../repositories/orderRepository');
 const paymentTransactionRepository = require('../repositories/paymentTransactionRepository');
 const paymentService = require('./paymentService');
+const notificationService = require('./notificationService');
 const shippingService = require('./shippingService');
 const productRepository = require('../repositories/productRepository');
 const userRepository = require('../repositories/userRepository');
@@ -438,7 +439,11 @@ class OrderService {
         400,
       );
     }
-    if (status === 'cancelled') return this.cancelOrder(order.id);
+    if (status === 'cancelled') {
+      const cancelled = await this.cancelOrder(order.id);
+      await notificationService.orderStatusChanged(cancelled);
+      return cancelled;
+    }
     // Bank-transfer orders ship only after the money arrived; COD is paid on delivery.
     const requiresPayment = ['shipping', 'delivered', 'completed'].includes(status);
     if (requiresPayment && order.paymentMethod === 'bank' && order.paymentStatus !== 'paid') {
@@ -468,6 +473,7 @@ class OrderService {
       changes,
     );
     if (!updated) throw new AppError('Đơn hàng vừa thay đổi. Vui lòng tải lại và thử lại.', 409);
+    await notificationService.orderStatusChanged(updated);
     return updated;
   }
 
@@ -554,7 +560,10 @@ class OrderService {
           session,
           { statuses: ['pending'], reason: 'payment_timeout' },
         ));
-        if (cancelled?.cancelReason === 'payment_timeout') expired.push(cancelled.orderNumber);
+        if (cancelled?.cancelReason === 'payment_timeout') {
+          expired.push(cancelled.orderNumber);
+          await notificationService.orderStatusChanged(cancelled);
+        }
       } catch (error) {
         // Paid or confirmed meanwhile: the order is no longer overdue, so it is left as it is.
         if (!(error instanceof AppError)) throw error;
