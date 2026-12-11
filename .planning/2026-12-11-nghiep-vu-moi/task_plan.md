@@ -7,7 +7,7 @@ Làm 7 nghiệp vụ: thông báo (web + email), phiên bản sản phẩm, báo
 Phase 8
 
 ## Next Step
-Push main và theo dõi CI.
+Hoàn tất. Đã push f4e0ab1, CI xanh (Backend tests, Frontend quality, Docker build).
 
 ## Phases
 
@@ -62,8 +62,8 @@ Push main và theo dõi CI.
 
 ### Phase 8: Kiểm tra lại toàn bộ + push
 - [x] backend npm test, frontend test + lint + build, bộ câu hỏi chatbot offline
-- [ ] README số test + tính năng; push main; theo dõi CI
-- **Status:** pending
+- [x] README số test + tính năng; push main; theo dõi CI
+- **Status:** complete
 
 ## Decisions Made
 | Decision | Rationale |
