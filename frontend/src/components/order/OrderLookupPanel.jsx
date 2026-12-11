@@ -89,9 +89,9 @@ export default function OrderLookupPanel({ initialPhone = '' }) {
             <div>
               <h3>Sản phẩm</h3>
               {order.items.map((item) => (
-                <div className="lookup-item" key={item.id}>
+                <div className="lookup-item" key={`${item.id}:${item.variantId || ''}`}>
                   <img src={item.image} alt="" />
-                  <span>{item.name} × {item.quantity}</span>
+                  <span>{item.name}{item.variantLabel ? ` (${item.variantLabel})` : ''} × {item.quantity}</span>
                   <strong>{formatCurrency(item.price * item.quantity)}</strong>
                 </div>
               ))}

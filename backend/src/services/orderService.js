@@ -14,6 +14,7 @@ const withTransaction = require('../utils/withTransaction');
 const { normalizeVietnamesePhone } = require('../utils/phone');
 const { vietnamDatePart } = require('../utils/vietnamTime');
 const { addToAddressBook, addressBookUpdate, savedAddressesOf } = require('../utils/shippingAddress');
+const { findVariant, hasVariants, variantLabel } = require('../utils/productVariants');
 
 const ADMIN_CANNOT_ORDER_MESSAGE = 'Tài khoản quản trị không thể đặt hàng. Vui lòng dùng tài khoản khách hàng.';
 
@@ -69,13 +70,14 @@ class OrderService {
           : item.productId || item.id;
         return {
           id: String(id || ''),
+          variantId: type === 'product' ? String(item.variantId || '') : '',
           quantity: Number(item.quantity),
           type,
         };
       })
       .sort((left, right) => (
-        `${left.type}:${left.id}:${left.quantity}`
-          .localeCompare(`${right.type}:${right.id}:${right.quantity}`)
+        `${left.type}:${left.id}:${left.variantId}:${left.quantity}`
+          .localeCompare(`${right.type}:${right.id}:${right.variantId}:${right.quantity}`)
       ));
     const intent = {
       items,
@@ -122,10 +124,12 @@ class OrderService {
           ? item.accessoryId || item.productId || item.id
           : item.productId || item.id,
       );
-      const key = `${type}:${id}`;
+      const variantId = type === 'product' ? String(item.variantId || '') : '';
+      const key = `${type}:${id}:${variantId}`;
       grouped.set(key, {
         type,
         id,
+        variantId,
         quantity: (grouped.get(key)?.quantity || 0) + Number(item.quantity),
       });
     }
@@ -147,22 +151,43 @@ class OrderService {
       if (!catalogItem || catalogItem.status !== 'active') {
         throw new AppError(`${type === 'accessory' ? 'Phụ kiện' : 'Sản phẩm'} hiện không khả dụng`, 400);
       }
-      if (catalogItem.stock < quantity) {
-        throw new AppError(`${catalogItem.name} không đủ số lượng tồn kho`, 400);
+      const variant = type === 'product' ? this.resolveVariant(catalogItem, item.variantId) : null;
+      const stock = variant ? variant.stock : catalogItem.stock;
+      const label = variant ? variantLabel(variant) : '';
+      if (stock < quantity) {
+        throw new AppError(`${catalogItem.name}${label ? ` (${label})` : ''} không đủ số lượng tồn kho`, 400);
       }
 
       normalized.push({
         id: catalogItem.id,
         productId: type === 'product' ? catalogItem.id : null,
         accessoryId: type === 'accessory' ? catalogItem.id : null,
+        variantId: variant?.id || null,
+        variantLabel: label,
         name: catalogItem.name,
         image: catalogItem.image || '',
-        price: Number(catalogItem.price),
+        price: Number(variant ? variant.price : catalogItem.price),
         quantity,
         type,
       });
     }
     return normalized;
+  }
+
+  // A phone with versions must be bought as one of them. A request without a version only works
+  // when there is exactly one (older carts and links made before versions existed).
+  resolveVariant(product, variantId) {
+    if (!hasVariants(product)) {
+      if (variantId) throw new AppError(`${product.name} không có phiên bản này`, 400);
+      return null;
+    }
+    if (!variantId) {
+      if (product.variants.length === 1) return product.variants[0];
+      throw new AppError(`Vui lòng chọn phiên bản (dung lượng, màu) cho ${product.name}`, 400);
+    }
+    const variant = findVariant(product, variantId);
+    if (!variant) throw new AppError(`Phiên bản đã chọn của ${product.name} không còn bán`, 400);
+    return variant;
   }
 
   calculateDiscount(voucher, subtotal, shippingFee) {
@@ -182,8 +207,8 @@ class OrderService {
   }
 
   async rollbackInventory(decrements, session) {
-    for (const { repository, id, quantity } of decrements) {
-      await repository.releaseStock(id, quantity, session);
+    for (const { repository, id, quantity, variantId } of decrements) {
+      await repository.releaseStock(id, quantity, session, variantId);
     }
   }
 
@@ -192,14 +217,15 @@ class OrderService {
     for (const item of items) {
       const repository = this.catalogRepository(item.type);
       const id = item.type === 'accessory' ? item.accessoryId : item.productId;
-      const updated = await repository.reserveStock(id, item.quantity, session);
+      const updated = await repository.reserveStock(id, item.quantity, session, item.variantId || null);
 
       if (!updated) {
         if (!session) await this.rollbackInventory(decrements);
-        throw new AppError(`${item.name} không đủ số lượng tồn kho`, 400);
+        const label = item.variantLabel ? ` (${item.variantLabel})` : '';
+        throw new AppError(`${item.name}${label} không đủ số lượng tồn kho`, 400);
       }
 
-      decrements.push({ repository, id, quantity: item.quantity });
+      decrements.push({ repository, id, quantity: item.quantity, variantId: item.variantId || null });
     }
     return decrements;
   }
@@ -208,7 +234,8 @@ class OrderService {
     for (const item of items) {
       const type = item.type === 'accessory' || item.accessoryId ? 'accessory' : 'product';
       const id = type === 'accessory' ? item.accessoryId || item.id : item.productId || item.id;
-      await this.catalogRepository(type).releaseStock(id, item.quantity, session);
+      const variantId = type === 'product' ? item.variantId || null : null;
+      await this.catalogRepository(type).releaseStock(id, item.quantity, session, variantId);
     }
   }
 

@@ -95,10 +95,12 @@ const mockReply = async (message) => {
     image: item.image,
     url: `/products/${item.id}`,
     stock: item.stock,
+    hasVariants: (item.variants || []).length > 1,
+    variantId: (item.variants || []).length === 1 ? item.variants[0].id : undefined,
   }));
   return {
     content: products.length
-      ? `Chế độ demo (mock). ${describeBudget(budget)}:\n${products.map((item) => `- **${item.name}**: ${formatVnd(item.price)}`).join('\n')}`
+      ? `Chế độ demo (mock). ${describeBudget(budget)}:\n${products.map((item) => `- **${item.name}**: ${(item.variants || []).length > 1 ? 'từ ' : ''}${formatVnd(item.price)}`).join('\n')}`
       : 'Chế độ demo (mock): chưa tìm thấy sản phẩm phù hợp.',
     products: cards,
   };

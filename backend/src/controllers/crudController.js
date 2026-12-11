@@ -18,12 +18,12 @@ const mutationFields = {
   productCreate: [
     'name', 'brandId', 'categoryId', 'price', 'oldPrice', 'discountPercent', 'image', 'images',
     'ram', 'storage', 'screen', 'battery', 'camera', 'chip', 'description', 'specifications',
-    'stock', 'rating', 'status',
+    'stock', 'rating', 'status', 'variants',
   ],
   productUpdate: [
     'name', 'brandId', 'categoryId', 'price', 'oldPrice', 'discountPercent', 'image', 'images',
     'ram', 'storage', 'screen', 'battery', 'camera', 'chip', 'description', 'specifications',
-    'stock', 'rating', 'status',
+    'stock', 'rating', 'status', 'variants',
   ],
   accessoryCreate: [
     'name', 'brandId', 'categoryId', 'price', 'oldPrice', 'discountPercent', 'image', 'images',

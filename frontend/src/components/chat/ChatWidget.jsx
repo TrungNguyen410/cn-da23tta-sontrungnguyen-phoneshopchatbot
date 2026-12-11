@@ -41,17 +41,21 @@ function ProductCard({ product, onAdd }) {
       {product.image && <img src={product.image} alt="" loading="lazy" />}
       <div>
         <Link to={product.url}>{product.name}</Link>
-        <strong>{formatCurrency(product.price)}</strong>
+        <strong>{product.hasVariants ? 'Từ ' : ''}{formatCurrency(product.price)}</strong>
         {product.oldPrice > product.price && <del>{formatCurrency(product.oldPrice)}</del>}
       </div>
-      <button
+      {product.hasVariants ? (
+        <Link className="chat-product-choose" to={product.url} aria-label={`Chọn phiên bản ${product.name}`}>
+          Chọn bản
+        </Link>
+      ) : <button
         type="button"
         aria-label={`Thêm ${product.name} vào giỏ`}
         disabled={!product.stock}
         onClick={() => onAdd(product)}
       >
         <FiShoppingCart />
-      </button>
+      </button>}
     </article>
   );
 }
@@ -219,7 +223,12 @@ export default function ChatWidget() {
   };
 
   const addToCart = (product) => {
-    if (!cart.addToCart(product, 1, product.type === 'accessory' ? 'accessory' : 'product')) return;
+    const type = product.type === 'accessory' ? 'accessory' : 'product';
+    // A phone with a single version: the card carries its id so the cart line is that version.
+    const variant = type === 'product' && product.variantId
+      ? { id: product.variantId, price: product.price, oldPrice: product.oldPrice, stock: product.stock }
+      : null;
+    if (!cart.addToCart(product, 1, type, variant)) return;
     toast.success(`Đã thêm ${product.name} vào giỏ hàng`);
   };
 

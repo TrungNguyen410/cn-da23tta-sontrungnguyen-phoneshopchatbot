@@ -20,6 +20,7 @@ import { useCart } from '../hooks/useCart';
 import { formatCurrency, formatDate } from '../utils/formatCurrency';
 import { getOrderStatus } from '../utils/orderStatus';
 import { savedAddressesOf } from '../utils/shippingAddress';
+import { findVariant, hasVariants } from '../utils/productVariants';
 import { isStrongEnoughPassword, validateRequired } from '../utils/validators';
 
 // Customers may cancel only before the shop confirms the order (same rule as the backend).
@@ -145,12 +146,18 @@ export default function Account() {
       const unavailable = [];
       let added = 0;
       resolved.forEach(({ current, historical, type }) => {
-        if (!current || current.status !== 'active' || Number(current.stock) <= 0) {
-          unavailable.push(historical.name);
+        // The same version as before; a phone whose versions changed cannot be re-added blindly.
+        const variant = type === 'product' && hasVariants(current)
+          ? findVariant(current, historical.variantId) || (current.variants.length === 1 ? current.variants[0] : null)
+          : null;
+        const stock = variant ? variant.stock : Number(current?.stock);
+        const label = historical.variantLabel ? ` (${historical.variantLabel})` : '';
+        if (!current || current.status !== 'active' || (hasVariants(current) && type === 'product' && !variant) || stock <= 0) {
+          unavailable.push(`${historical.name}${label}`);
           return;
         }
-        const quantity = Math.min(Number(historical.quantity) || 1, Number(current.stock));
-        if (addToCart(current, quantity, type)) added += 1;
+        const quantity = Math.min(Number(historical.quantity) || 1, stock);
+        if (addToCart(current, quantity, type, variant)) added += 1;
       });
       if (added) toast.success('Đã thêm lại sản phẩm còn hàng vào giỏ hàng');
       if (unavailable.length) {
@@ -261,7 +268,7 @@ export default function Account() {
         >
             <button className="icon-button modal-close" aria-label="Đóng chi tiết đơn" onClick={() => setSelectedOrder(null)}>×</button>
              <h2>Chi tiết đơn {selectedOrder.orderNumber}</h2>
-             {selectedOrder.items.map((item) => <div className="modal-order-item" key={item.id}><img src={item.image} alt={item.name} /><span><strong>{item.name}</strong><small>{formatCurrency(item.price)} × {item.quantity}</small></span><b>{formatCurrency(item.price * item.quantity)}</b></div>)}
+             {selectedOrder.items.map((item) => <div className="modal-order-item" key={`${item.id}:${item.variantId || ''}`}><img src={item.image} alt={item.name} /><span><strong>{item.name}</strong><small>{item.variantLabel ? `${item.variantLabel} · ` : ''}{formatCurrency(item.price)} × {item.quantity}</small></span><b>{formatCurrency(item.price * item.quantity)}</b></div>)}
              {selectedOrder.trackingNumber && <div className="order-shipping-note"><strong>{selectedOrder.shippingProvider || 'Đơn vị giao hàng'}</strong><span>Mã vận đơn: <b>{selectedOrder.trackingNumber}</b></span>{selectedOrder.estimatedDelivery && <span>Dự kiến giao: {formatDate(selectedOrder.estimatedDelivery, true)}</span>}</div>}
              <div className="success-total"><span>Tổng thanh toán</span><strong>{formatCurrency(selectedOrder.total)}</strong></div>
         </AccessibleDialog>

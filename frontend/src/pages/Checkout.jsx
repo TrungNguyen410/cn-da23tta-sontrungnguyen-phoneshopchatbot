@@ -184,6 +184,7 @@ export default function Checkout() {
     return {
       id,
       ...(type === 'accessory' ? { accessoryId: id } : { productId: id }),
+      ...(type === 'product' && item.variantId ? { variantId: item.variantId } : {}),
       type,
       quantity: item.quantity,
     };
@@ -343,7 +344,7 @@ export default function Checkout() {
               {cart.cartItems.map((item) => (
                 <div key={item.id}>
                   <img src={item.image} alt={item.name} />
-                  <span><strong>{item.name}</strong><small>Số lượng: {item.quantity}</small></span>
+                  <span><strong>{item.name}</strong><small>{item.variantLabel ? `${item.variantLabel} · ` : ''}Số lượng: {item.quantity}</small></span>
                   <b>{formatCurrency(item.price * item.quantity)}</b>
                 </div>
               ))}

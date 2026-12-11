@@ -4,10 +4,10 @@
 Làm 7 nghiệp vụ: thông báo (web + email), phiên bản sản phẩm, báo khi có hàng, đổi trả, nhận tại cửa hàng, hoá đơn công ty, đăng ký tư vấn trả góp. Mỗi task xong phải test xanh rồi commit cục bộ; cuối cùng test lại toàn bộ rồi push một lần. Không làm thu cũ đổi mới.
 
 ## Current Phase
-Phase 2
+Phase 3
 
 ## Next Step
-Phase 2: lấy giá phiên bản từ trang nguồn cho các điện thoại trong seed/mock, rồi sửa model Product + đơn hàng.
+Phase 3: model StockAlert + API đăng ký báo khi có hàng (theo sản phẩm/phiên bản), gửi thông báo khi tồn kho từ 0 lên >0.
 
 ## Phases
 
@@ -20,14 +20,14 @@ Phase 2: lấy giá phiên bản từ trang nguồn cho các điện thoại tro
 - **Status:** complete
 
 ### Phase 2: Phiên bản sản phẩm (dung lượng × màu)
-- [ ] Product.variants; price/stock/oldPrice ở cấp sản phẩm suy ra từ phiên bản
-- [ ] reserve/release theo phiên bản; order item có variantId, variantLabel
-- [ ] Giỏ hàng khoá theo productId:variantId; chuyển giỏ cũ
-- [ ] Trang chi tiết chọn phiên bản; form admin bảng phiên bản; chatbot
-- [ ] Dữ liệu seed + mock: giá từng phiên bản lấy từ trang nguồn, ghi nguồn
-- [ ] Script chuyển dữ liệu Atlas (mỗi sản phẩm → 1 phiên bản)
-- [ ] Test → commit
-- **Status:** pending
+- [x] Product.variants; price/stock/oldPrice ở cấp sản phẩm suy ra từ phiên bản
+- [x] reserve/release theo phiên bản; order item có variantId, variantLabel
+- [x] Giỏ hàng khoá theo productId:variantId; chuyển giỏ cũ
+- [x] Trang chi tiết chọn phiên bản; form admin bảng phiên bản; chatbot
+- [x] Dữ liệu seed + mock: giá từng phiên bản lấy từ trang nguồn, ghi nguồn
+- [x] Script chuyển dữ liệu Atlas (mỗi sản phẩm → 1 phiên bản)
+- [x] Test → commit
+- **Status:** complete
 
 ### Phase 3: Báo tôi khi có hàng
 - [ ] Model StockAlert (sản phẩm/phiên bản, user hoặc email)

@@ -15,6 +15,7 @@ import { mockVouchers } from './mockVouchers';
 import { mockBrands, mockCategories } from './mockTaxonomy';
 import { buildDashboard, buildRevenue } from './mockDashboard';
 import { orderStatusNotice, paymentNotice } from './mockNotifications';
+import { findVariant, hasVariants, normalizeVariants, variantLabel, variantTotals } from '../utils/productVariants';
 import { normalizeVietnamesePhone } from '../utils/validators';
 import {
   addToAddressBook,
@@ -84,6 +85,11 @@ const releaseOrderStock = (order) => {
     if (current) {
       current.stock = Number(current.stock || 0) + Number(item.quantity);
       current.sold = Math.max(0, Number(current.sold || 0) - Number(item.quantity));
+      const variant = item.variantId ? findVariant(current, item.variantId) : null;
+      if (variant) {
+        variant.stock = Number(variant.stock || 0) + Number(item.quantity);
+        variant.sold = Math.max(0, Number(variant.sold || 0) - Number(item.quantity));
+      }
     }
   });
   if (order.voucherCode && !order.voucherUsageReleased) {
@@ -356,6 +362,11 @@ export const mockDb = {
 
   async save(name, payload) {
     if ((name === 'categories' || name === 'brands') && payload.name && !payload.slug) payload = { ...payload, slug: slugify(payload.name) };
+    // Same as the backend: versions drive the phone's price and stock summaries.
+    if (name === 'products' && Array.isArray(payload.variants)) {
+      const variants = normalizeVariants(payload.variants);
+      payload = { ...payload, variants, ...variantTotals(variants) };
+    }
     const items = read(name);
     const now = new Date().toISOString();
     if (payload.id) {
@@ -401,18 +412,33 @@ export const mockDb = {
       if (!current || current.status !== 'active') {
         fail(`${type === 'accessory' ? 'Phụ kiện' : 'Sản phẩm'} hiện không khả dụng`);
       }
-      if (!Number.isInteger(quantity) || quantity < 1 || current.stock < quantity) {
-        fail(`${current.name} không đủ số lượng tồn kho`);
+      // Same version rules as the backend (orderService.resolveVariant).
+      let variant = null;
+      if (type === 'product' && hasVariants(current)) {
+        if (!item.variantId && current.variants.length > 1) fail(`Vui lòng chọn phiên bản (dung lượng, màu) cho ${current.name}`);
+        variant = item.variantId ? findVariant(current, item.variantId) : current.variants[0];
+        if (!variant) fail(`Phiên bản đã chọn của ${current.name} không còn bán`);
+      }
+      const label = variantLabel(variant);
+      const available = variant ? variant.stock : current.stock;
+      if (!Number.isInteger(quantity) || quantity < 1 || available < quantity) {
+        fail(`${current.name}${label ? ` (${label})` : ''} không đủ số lượng tồn kho`);
       }
       current.stock -= quantity;
       current.sold = Number(current.sold || 0) + quantity;
+      if (variant) {
+        variant.stock -= quantity;
+        variant.sold = Number(variant.sold || 0) + quantity;
+      }
       return {
         id: current.id,
         productId: type === 'product' ? current.id : null,
         accessoryId: type === 'accessory' ? current.id : null,
+        variantId: variant?.id || null,
+        variantLabel: label,
         name: current.name,
         image: current.image || '',
-        price: Number(current.price),
+        price: Number(variant ? variant.price : current.price),
         quantity,
         type,
       };

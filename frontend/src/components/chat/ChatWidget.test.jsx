@@ -145,7 +145,7 @@ describe('ChatWidget', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Có mã giảm giá nào không?' }));
 
     fireEvent.click(await screen.findByRole('button', { name: 'Thêm Redmi Note 14 vào giỏ' }));
-    expect(cart.addToCart).toHaveBeenCalledWith(expect.objectContaining({ id: 'p-redmi', stock: 3 }), 1, 'product');
+    expect(cart.addToCart).toHaveBeenCalledWith(expect.objectContaining({ id: 'p-redmi', stock: 3 }), 1, 'product', null);
 
     fireEvent.click(screen.getByRole('button', { name: 'Câu trả lời hữu ích' }));
     await waitFor(() => expect(chatApi.sendFeedback).toHaveBeenCalledWith('msg-1', 'up', expect.stringMatching(/^v-/)));

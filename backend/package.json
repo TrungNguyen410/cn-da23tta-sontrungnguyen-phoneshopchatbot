@@ -13,6 +13,7 @@
     "migrate:taxonomy": "node src/scripts/migrateCatalogTaxonomy.js",
     "migrate:phone-auth": "node src/scripts/migratePhoneAuth.js",
     "migrate:soft-delete-indexes": "node src/scripts/migrateSoftDeleteIndexes.js",
+    "migrate:variants": "node src/scripts/migrateProductVariants.js",
     "eval:chatbot": "node scripts/evaluateChatbot.mjs",
     "smoke": "node scripts/smokeTest.mjs",
     "test": "jest --runInBand",

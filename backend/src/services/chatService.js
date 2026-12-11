@@ -26,6 +26,8 @@ const DEFAULT_CONFIG = {
 };
 
 const formatVnd = (value) => `${Number(value || 0).toLocaleString('vi-VN')}đ`;
+// Phones with several versions are quoted from their cheapest one.
+const priceText = (item) => `${item.priceFrom ? 'từ ' : ''}${formatVnd(item.price)}`;
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '');
 // "phí ship về nhà bao nhiêu", "giao về ... mất bao lâu".
 const SHIPPING_FEE_QUESTION = /phi (ship|giao hang|giao|van chuyen)|ship (ve|den|toi)|giao (ve|den|toi)|bao lau (thi )?(nhan|giao|toi)/;
@@ -53,6 +55,7 @@ const buildSystemInstruction = (store = {}, user = null) => [
   '3b. Khi gọi search_products: giá truyền bằng số đồng đầy đủ (20 triệu = 20000000). "trên / hơn / ngoài / từ X trở lên" → minPrice = X; "dưới / không quá / X đổ lại" → maxPrice = X; "từ A đến B" → minPrice = A, maxPrice = B; "tầm / khoảng X" → minPrice = 80% X, maxPrice = X; chỉ nói "X" → minPrice = X, maxPrice = X + 10%. Khách nêu nhu cầu thì truyền need (battery, camera, gaming, big_screen, compact).',
   '3c. Mở đầu câu tư vấn bằng điều kiện đã hiểu (khoảng giá, hãng, nhu cầu). Chỉ nêu sản phẩm có trong kết quả công cụ của lượt hiện tại.',
   '4. Khi so sánh: nêu khác biệt chính (chip, RAM, camera, pin, giá) và kết luận nên chọn máy nào cho nhu cầu nào.',
+  '4b. Máy có priceFrom = true có nhiều phiên bản (variants: dung lượng, màu, giá riêng): báo giá "từ X"; khi khách hỏi chi tiết hoặc hỏi giá một bản cụ thể thì nêu đúng giá của phiên bản đó; khách muốn mua thì nhắc chọn phiên bản ở trang sản phẩm.',
   user
     ? '5. Khách đã đăng nhập: khi khách hỏi về đơn của mình thì gọi get_my_orders (không cần hỏi mã đơn hay số điện thoại). Chỉ dùng lookup_order khi khách tra đơn của người khác và đưa đủ mã đơn + số điện thoại người nhận.'
     : '5. Tra cứu đơn hàng cần mã đơn (bắt đầu bằng TP, ví dụ TP2610200001) và số điện thoại người nhận; nếu thiếu thì hỏi khách, hoặc mời khách đăng nhập để xem đơn của mình.',
@@ -523,7 +526,7 @@ class ChatService {
         const output = await run('compare_products', { names });
         const items = output.result.products || [];
         const missing = output.result.missing || [];
-        const describe = (item) => `- **${item.name}**: ${formatVnd(item.price)} | ${item.chip || 'chip ?'} | RAM ${item.ram || '?'} | ${item.storage || ''} | pin ${item.battery || '?'} | camera ${item.camera || '?'}`;
+        const describe = (item) => `- **${item.name}**: ${priceText(item)} | ${item.chip || 'chip ?'} | RAM ${item.ram || '?'} | ${item.storage || ''} | pin ${item.battery || '?'} | camera ${item.camera || '?'}`;
         if (items.length >= 2) {
           return done(['So sánh nhanh:', ...items.map(describe)].join('\n'), output.cards);
         }
@@ -611,7 +614,7 @@ class ChatService {
         const first = needDetail(item, criteria.need);
         const details = [first, item.chip, item.ram && `RAM ${item.ram}`, item.storage, item.battery && `pin ${item.battery}`]
           .filter((detail, index, all) => detail && all.indexOf(detail) === index);
-        return `- **${item.name}**: ${formatVnd(item.price)} — ${details.join(', ')}${item.inStock ? ` — còn hàng (${item.stock} máy)` : ' (tạm hết hàng)'}`;
+        return `- **${item.name}**: ${priceText(item)} — ${details.join(', ')}${item.inStock ? ` — còn hàng (${item.stock} máy)` : ' (tạm hết hàng)'}`;
       }),
       'Bạn muốn mình so sánh chi tiết hay tư vấn thêm theo nhu cầu (chơi game, chụp ảnh, pin trâu) không?',
     ].join('\n'), output.cards.slice(0, 3));

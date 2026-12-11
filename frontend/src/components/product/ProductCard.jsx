@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FiBarChart2, FiHeart, FiPlus, FiShoppingCart, FiStar } from 'react-icons/fi';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useCart } from '../../hooks/useCart';
 import { useAuth } from '../../hooks/useAuth';
@@ -8,6 +8,7 @@ import { STORAGE_KEYS } from '../../utils/constants';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { storage } from '../../utils/storage';
 import { getComparedProducts, toggleComparedProduct } from '../../utils/commercePreferences';
+import { hasChoice } from '../../utils/productVariants';
 
 export default function ProductCard({ product, type = 'product' }) {
   const { addToCart } = useCart();
@@ -16,6 +17,9 @@ export default function ProductCard({ product, type = 'product' }) {
   const [favorite, setFavorite] = useState(() => (user?.wishlist || storage.get(STORAGE_KEYS.wishlist, [])).includes(product.id));
   const [compared, setCompared] = useState(() => getComparedProducts().includes(product.id));
   const isOutOfStock = product.status !== 'active' || product.stock <= 0;
+  // A phone sold in several versions is chosen on its page, not added straight from the card.
+  const mustChoose = type === 'product' && hasChoice(product);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const sync = () => setFavorite((user?.wishlist || storage.get(STORAGE_KEYS.wishlist, [])).includes(product.id));
@@ -31,6 +35,7 @@ export default function ProductCard({ product, type = 'product' }) {
 
   const add = () => {
     if (isOutOfStock) return toast.error('Sản phẩm đã hết hàng');
+    if (mustChoose) return navigate(detailPath);
     if (!addToCart(product, 1, type)) return;
     toast.success(`Đã thêm ${product.name} vào giỏ hàng`);
   };
@@ -78,7 +83,7 @@ export default function ProductCard({ product, type = 'product' }) {
             </div>
           )}
           <div className="price-row">
-            <strong>{formatCurrency(product.price)}</strong>
+            <strong>{mustChoose && <small className="price-from">Từ </small>}{formatCurrency(product.price)}</strong>
             {product.oldPrice > product.price && <del>{formatCurrency(product.oldPrice)}</del>}
           </div>
         </div>
@@ -104,9 +109,9 @@ export default function ProductCard({ product, type = 'product' }) {
         </button>
       )}
       <div className="product-card-actions">
-        <button className="add-cart-button" disabled={isOutOfStock} onClick={add} title={isOutOfStock ? 'Hết hàng' : 'Thêm vào giỏ'}>
+        <button className="add-cart-button" disabled={isOutOfStock} onClick={add} title={isOutOfStock ? 'Hết hàng' : mustChoose ? 'Chọn phiên bản' : 'Thêm vào giỏ'}>
           {isOutOfStock ? <FiShoppingCart aria-hidden="true" /> : <FiPlus aria-hidden="true" />}
-          <span className="add-cart-label">{isOutOfStock ? 'Hết hàng' : 'Thêm vào giỏ'}</span>
+          <span className="add-cart-label">{isOutOfStock ? 'Hết hàng' : mustChoose ? 'Chọn phiên bản' : 'Thêm vào giỏ'}</span>
         </button>
       </div>
     </article>

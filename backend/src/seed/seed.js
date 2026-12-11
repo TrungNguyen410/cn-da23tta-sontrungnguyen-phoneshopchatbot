@@ -19,6 +19,31 @@ const User = require('../models/User');
 const Voucher = require('../models/Voucher');
 const VerificationCode = require('../models/VerificationCode');
 const { resolveSeedPassword } = require('../utils/seedCredentials');
+const { normalizeVariants, variantTotals } = require('../utils/productVariants');
+const { variantsFor } = require('./variantPrices');
+
+// Gives a phone its sourced versions (see variantPrices.js); the demo "sold" count is spread
+// across them so best-seller ordering stays the same. Phones without sourced prices are unchanged.
+const withVariants = (product) => {
+  const raw = variantsFor(product.name);
+  if (!raw.length) return product;
+  const share = Math.floor((product.sold || 0) / raw.length);
+  const variants = normalizeVariants(raw.map((variant, index) => ({
+    ...variant,
+    sold: share + (index === 0 ? (product.sold || 0) - share * raw.length : 0),
+  })));
+  const totals = variantTotals(variants);
+  return {
+    ...product,
+    variants,
+    ...totals,
+    specifications: {
+      ...product.specifications,
+      ...(totals.storage ? { Storage: totals.storage } : {}),
+      ...(totals.ram ? { RAM: totals.ram } : {}),
+    },
+  };
+};
 
 const imageFor = (label, color = '2563eb') =>
   `https://placehold.co/800x800/${color}/ffffff?text=${encodeURIComponent(label)}`;
@@ -273,7 +298,7 @@ const run = async () => {
       rating: 0,
       status: 'inactive',
     },
-  ]);
+  ].map(withVariants));
   await Accessory.insertMany([
     ...accessories,
     {

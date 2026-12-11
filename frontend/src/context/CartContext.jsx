@@ -6,6 +6,7 @@ import { ADMIN_CANNOT_ORDER_MESSAGE, STORAGE_KEYS } from '../utils/constants';
 import { storage } from '../utils/storage';
 import { trackEvent } from '../utils/analytics';
 import { calculateVoucherDiscount } from '../utils/checkoutPricing';
+import { cartLineId, hasChoice, variantLabel } from '../utils/productVariants';
 
 export const CartContext = createContext(null);
 
@@ -21,40 +22,52 @@ export function CartProvider({ children }) {
   }, [voucher]);
 
   // Returns false when nothing could be added, so callers skip their success message.
-  const addToCart = useCallback((product, quantity = 1, type = 'product') => {
+  // A phone with versions is added as one version (price and stock of that version); with a
+  // single version it is picked automatically, with several the caller must pass `variant`.
+  const addToCart = useCallback((product, quantity = 1, type = 'product', variant = null) => {
     if (isAdmin) {
       toast.warning(ADMIN_CANNOT_ORDER_MESSAGE, { toastId: 'admin-cannot-order' });
       return false;
     }
+    const chosen = type === 'product'
+      ? variant || (product.variants?.length === 1 ? product.variants[0] : null)
+      : null;
+    if (type === 'product' && !chosen && hasChoice(product)) {
+      toast.info('Vui lòng chọn phiên bản (dung lượng, màu) ở trang sản phẩm');
+      return false;
+    }
+    const price = chosen ? chosen.price : product.price;
+    const maxStock = Number(chosen ? chosen.stock : product.stock) || 0;
+    if (maxStock <= 0) return false;
+    const lineId = cartLineId(product.id, chosen?.id);
     trackEvent('add_to_cart', {
       item_id: product.id,
       item_type: type,
       quantity,
-      value: Number(product.price) * quantity,
+      value: Number(price) * quantity,
       currency: 'VND',
     });
     setCartItems((current) => {
-      const maxStock = Number(product.stock) || 0;
-      if (maxStock <= 0) return current;
       const safeQuantity = Math.min(quantity, maxStock);
-      const existing = current.find((item) => item.id === product.id);
+      const existing = current.find((item) => item.id === lineId);
       if (existing) {
         return current.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: Math.min(item.quantity + safeQuantity, maxStock) }
+          item.id === lineId
+            ? { ...item, stock: maxStock, quantity: Math.min(item.quantity + safeQuantity, maxStock) }
             : item,
         );
       }
       return [
         ...current,
         {
-          id: product.id,
+          id: lineId,
           productId: product.id,
+          ...(chosen ? { variantId: chosen.id, variantLabel: variantLabel(chosen) } : {}),
           name: product.name,
           image: product.image,
-          price: product.price,
-          oldPrice: product.oldPrice,
-          stock: product.stock,
+          price,
+          oldPrice: chosen ? chosen.oldPrice : product.oldPrice,
+          stock: maxStock,
           quantity: safeQuantity,
           type,
         },

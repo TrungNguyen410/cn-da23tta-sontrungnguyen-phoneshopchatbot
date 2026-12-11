@@ -214,9 +214,9 @@ export default function OrderManagement() {
             <div><small>Phương thức thanh toán</small><strong>{paymentMethodLabel(selectedOrder.paymentMethod)}</strong></div>
           </div>
           {selectedOrder.items.map((item) => (
-            <div className="modal-order-item" key={item.id}>
+            <div className="modal-order-item" key={`${item.id}:${item.variantId || ''}`}>
               <img src={item.image} alt="" />
-              <span><strong>{item.name}</strong><small>{formatCurrency(item.price)} × {item.quantity}</small></span>
+              <span><strong>{item.name}</strong><small>{item.variantLabel ? `${item.variantLabel} · ` : ''}{formatCurrency(item.price)} × {item.quantity}</small></span>
               <b>{formatCurrency(item.price * item.quantity)}</b>
             </div>
           ))}

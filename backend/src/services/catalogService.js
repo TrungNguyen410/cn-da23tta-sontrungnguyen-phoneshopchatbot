@@ -1,5 +1,6 @@
 const AppError = require('../utils/AppError');
 const { buildRegex, parsePagination } = require('../utils/query');
+const { hasVariants, normalizeVariants, variantTotals } = require('../utils/productVariants');
 
 const sortMap = {
   newest: { createdAt: -1 },
@@ -10,8 +11,9 @@ const sortMap = {
 };
 
 class CatalogService {
-  constructor(repository, { brandRepository, categoryRepository } = {}) {
+  constructor(repository, { brandRepository, categoryRepository, supportsVariants = false } = {}) {
     this.repository = repository;
+    this.supportsVariants = supportsVariants;
     this.brandRepository = brandRepository;
     this.categoryRepository = categoryRepository;
   }
@@ -96,12 +98,36 @@ class CatalogService {
     return { ...payload, images, image: images[0] || payload.image || '' };
   }
 
+  // Versions only exist on phones (products). When the admin sends them, the product-level price
+  // and stock are recomputed from them; when a product already has versions and the admin edits
+  // other fields, a stray price/stock in the payload must not overwrite the computed summaries.
+  async applyVariants(payload, existing = null) {
+    if (!this.supportsVariants) {
+      const { variants: _ignored, ...rest } = payload;
+      return rest;
+    }
+    if (Array.isArray(payload.variants)) {
+      const variants = normalizeVariants(payload.variants);
+      return { ...payload, variants, ...variantTotals(variants) };
+    }
+    if (hasVariants(existing)) {
+      const { price: _price, oldPrice: _oldPrice, discountPercent: _discount, stock: _stock, sold: _sold, ...rest } = payload;
+      return rest;
+    }
+    return payload;
+  }
+
   async create(payload) {
-    return this.denormalize(await this.repository.create(this.normalizeImages(payload)));
+    const data = await this.applyVariants(this.normalizeImages(payload));
+    return this.denormalize(await this.repository.create(data));
   }
 
   async update(id, payload) {
-    return this.denormalize(await this.repository.update(id, this.normalizeImages(payload)));
+    const existing = this.supportsVariants && !Array.isArray(payload.variants)
+      ? await this.repository.findById(id)
+      : null;
+    const data = await this.applyVariants(this.normalizeImages(payload), existing);
+    return this.denormalize(await this.repository.update(id, data));
   }
   async remove(id) { return this.repository.softDelete(id); }
 }

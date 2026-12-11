@@ -10,10 +10,18 @@ class StockedRepository extends BaseRepository {
   }
 
   // Atomically takes `quantity` out of stock; returns null when the item is unavailable or short.
-  async reserveStock(id, quantity, session) {
+  // With a variantId the version's stock is checked and both it and the product total move together.
+  async reserveStock(id, quantity, session, variantId = null) {
+    const filter = { _id: id, isDeleted: false, status: 'active', stock: { $gte: quantity } };
+    const change = { stock: -quantity, sold: quantity };
+    if (variantId) {
+      filter.variants = { $elemMatch: { id: variantId, stock: { $gte: quantity } } };
+      change['variants.$.stock'] = -quantity;
+      change['variants.$.sold'] = quantity;
+    }
     const doc = await this.model.findOneAndUpdate(
-      { _id: id, isDeleted: false, status: 'active', stock: { $gte: quantity } },
-      { $inc: { stock: -quantity, sold: quantity } },
+      filter,
+      { $inc: change },
       { returnDocument: 'after', runValidators: true, session },
     );
     return toResource(doc);
@@ -33,7 +41,16 @@ class StockedRepository extends BaseRepository {
     return { items, total };
   }
 
-  async releaseStock(id, quantity, session) {
+  // Puts stock back. If the version was removed meanwhile, only the product total is restored.
+  async releaseStock(id, quantity, session, variantId = null) {
+    if (variantId) {
+      const result = await this.model.updateOne(
+        { _id: id, 'variants.id': variantId },
+        { $inc: { stock: quantity, sold: -quantity, 'variants.$.stock': quantity, 'variants.$.sold': -quantity } },
+        { session },
+      );
+      if (result.matchedCount) return;
+    }
     await this.model.updateOne(
       { _id: id },
       { $inc: { stock: quantity, sold: -quantity } },

@@ -7,6 +7,8 @@ const orderItemSnapshotSchema = new mongoose.Schema(
     id: { type: String },
     productId: { type: String, default: null },
     accessoryId: { type: String, default: null },
+    variantId: { type: String, default: null },
+    variantLabel: { type: String, default: '' },
     name: { type: String, required: true },
     image: { type: String, default: '' },
     price: { type: Number, required: true, min: 0 },

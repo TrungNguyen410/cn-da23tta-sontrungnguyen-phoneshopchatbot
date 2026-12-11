@@ -136,3 +136,154 @@
   justify-content: space-between;
   gap: 12px;
 }
+
+/* ---------- Product versions ---------- */
+.variant-picker {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 6px;
+}
+
+.variant-picker fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.variant-picker legend {
+  margin-bottom: 8px;
+  color: var(--color-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.variant-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 8px;
+}
+
+.variant-option {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  background: var(--color-paper-raised);
+  color: var(--color-ink);
+  text-align: left;
+  transition: border-color var(--dur-short, 0.15s) ease, box-shadow var(--dur-short, 0.15s) ease;
+}
+
+.variant-option strong {
+  font-size: 14px;
+}
+
+.variant-option small {
+  color: var(--color-ink-muted);
+  font-size: 12px;
+}
+
+.variant-option:hover {
+  border-color: var(--color-accent);
+}
+
+.variant-option.active {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.variant-option.sold-out {
+  opacity: 0.55;
+}
+
+.variant-option.sold-out small {
+  text-decoration: line-through;
+}
+
+.price-from {
+  margin-right: 2px;
+  color: var(--color-ink-muted);
+  font-size: 0.72em;
+  font-weight: 500;
+}
+
+.cart-item-variant {
+  display: block;
+  color: var(--color-ink-muted);
+  font-size: 13px;
+}
+
+.chat-product-choose {
+  flex: none;
+  align-self: center;
+  padding: 6px 10px;
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.variant-editor {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed var(--color-rule);
+  border-radius: 14px;
+}
+
+.variant-editor legend {
+  float: none;
+  width: auto;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.variant-editor-hint,
+.variant-summary-note {
+  margin: 0 0 10px;
+  color: var(--color-ink-muted);
+  font-size: 13px;
+}
+
+.variant-editor-table {
+  width: 100%;
+  margin-bottom: 10px;
+  border-collapse: collapse;
+}
+
+.variant-editor-table th {
+  padding: 4px 6px;
+  color: var(--color-ink-subtle);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.variant-editor-table td {
+  padding: 4px;
+}
+
+.variant-editor-table input {
+  width: 100%;
+  min-width: 80px;
+  padding: 6px 8px;
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  background: var(--color-paper-raised);
+  color: var(--color-ink);
+}
+
+.variant-remove {
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-muted);
+}
+
+.variant-remove:hover {
+  color: var(--color-danger, #dc2626);
+}

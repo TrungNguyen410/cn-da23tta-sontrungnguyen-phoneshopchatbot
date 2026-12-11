@@ -170,6 +170,7 @@ describe('Account profile', () => {
       expect.objectContaining({ name: 'Current Phone', price: 200, stock: 1 }),
       1,
       'product',
+      null,
     );
     expect(cartMock.addToCart).toHaveBeenCalledTimes(1);
     expect(toast.error).toHaveBeenCalledWith('Không thể thêm: Old Case');

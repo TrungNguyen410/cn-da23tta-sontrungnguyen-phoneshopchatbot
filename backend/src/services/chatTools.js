@@ -16,6 +16,7 @@ const { normalizePriceArgs } = require('../utils/budget');
 const { NEEDS, rankByNeed } = require('../utils/needs');
 const { buildRegex } = require('../utils/query');
 const { normalizeVi } = require('../utils/vietnamese');
+const { variantLabel } = require('../utils/productVariants');
 
 const MAX_RESULTS = 5;
 // Same budget as GET /api/orders/lookup so the chatbot cannot be used to guess orders faster.
@@ -163,6 +164,9 @@ const toProductCard = (item, type = 'product') => ({
   image: item.image || '',
   url: type === 'accessory' ? `/accessories/${item.id}` : `/products/${item.id}`,
   stock: item.stock || 0,
+  // Several versions: the chat card sends the customer to the product page to pick one.
+  hasVariants: Array.isArray(item.variants) && item.variants.length > 1,
+  variantId: Array.isArray(item.variants) && item.variants.length === 1 ? item.variants[0].id : undefined,
 });
 
 const productSummary = (product, brandNames = {}) => ({
@@ -180,6 +184,14 @@ const productSummary = (product, brandNames = {}) => ({
   rating: product.rating,
   inStock: product.stock > 0,
   stock: product.stock,
+  // With several versions `price` is the lowest one ("từ ..."); each version has its own price.
+  priceFrom: Array.isArray(product.variants) && product.variants.length > 1,
+  variants: (product.variants || []).map((variant) => ({
+    label: variantLabel(variant),
+    price: variant.price,
+    oldPrice: variant.oldPrice || 0,
+    inStock: variant.stock > 0,
+  })),
   url: `/products/${product.id}`,
 });
 

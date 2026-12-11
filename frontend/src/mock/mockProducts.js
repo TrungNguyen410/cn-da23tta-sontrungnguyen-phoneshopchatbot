@@ -1,5 +1,25 @@
 import { makeProductImage } from './imageFactory';
 import { brandIdByName, categoryIdByName } from './mockTaxonomy';
+import { mockVariantsFor } from './mockVariants';
+import { normalizeVariants, variantTotals } from '../utils/productVariants';
+
+// Phones with sourced version prices get them; price/stock become the versions' summaries.
+const withVariants = (product) => {
+  const raw = mockVariantsFor(product.name, product.stock, product.sold);
+  if (!raw.length) return product;
+  const variants = normalizeVariants(raw);
+  const totals = variantTotals(variants);
+  return {
+    ...product,
+    variants,
+    ...totals,
+    specifications: {
+      ...product.specifications,
+      ...(totals.ram ? { RAM: totals.ram } : {}),
+      ...(totals.storage ? { 'Bộ nhớ trong': totals.storage } : {}),
+    },
+  };
+};
 
 const catalog = [
   ['iPhone 16 Pro Max', 'Apple', 33990000, 36990000, '8GB', '256GB', '#2563eb'],
@@ -73,4 +93,4 @@ export const mockProducts = catalog.map(([name, brand, price, oldPrice, ram, sto
     status: index % 11 === 0 ? 'inactive' : 'active',
     createdAt: new Date(2026, 4 - (index % 5), 28 - (index % 20)).toISOString(),
   };
-});
+}).map(withVariants);

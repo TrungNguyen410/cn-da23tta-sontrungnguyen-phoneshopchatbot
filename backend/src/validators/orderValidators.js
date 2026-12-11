@@ -6,7 +6,7 @@ const MAX_ORDER_ITEMS = 50;
 const MAX_ITEM_ID_LENGTH = 100;
 const checkoutFields = ['items', 'customer', 'note', 'paymentMethod', 'voucherCode', 'saveAddress', 'setDefaultAddress'];
 const customerFields = ['fullName', 'email', 'phone', 'address', 'province', 'district', 'ward'];
-const itemFields = ['id', 'productId', 'accessoryId', 'type', 'quantity'];
+const itemFields = ['id', 'productId', 'accessoryId', 'variantId', 'type', 'quantity'];
 
 const isRecord = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const hasOnlyFields = (value, fields) => (
@@ -41,6 +41,8 @@ const commonCreate = [
   body('items.*.productId').optional({ checkFalsy: true }).isString().trim()
     .isLength({ min: 1, max: MAX_ITEM_ID_LENGTH }),
   body('items.*.accessoryId').optional({ checkFalsy: true }).isString().trim()
+    .isLength({ min: 1, max: MAX_ITEM_ID_LENGTH }),
+  body('items.*.variantId').optional({ checkFalsy: true }).isString().trim()
     .isLength({ min: 1, max: MAX_ITEM_ID_LENGTH }),
   body('items.*.type').optional().isIn(['product', 'accessory']).withMessage('Loại mặt hàng không hợp lệ'),
   // No fixed per-line cap: orderService checks the quantity against current stock.

@@ -19,6 +19,7 @@ import { accessoryApi } from '../api/accessoryApi';
 import Loading from '../components/common/Loading';
 import EmptyState from '../components/common/EmptyState';
 import ProductViewer from '../components/product/ProductViewer';
+import VariantPicker from '../components/product/VariantPicker';
 import ProductGrid from '../components/product/ProductGrid';
 import ProductReview from '../components/product/ProductReview';
 import RecentlyViewed from '../components/product/RecentlyViewed';
@@ -29,6 +30,7 @@ import { formatCurrency } from '../utils/formatCurrency';
 import { recommendAccessories, recommendProducts } from '../utils/merchandising';
 import { trackEvent } from '../utils/analytics';
 import { getComparedProducts, recordRecentlyViewedProduct, toggleComparedProduct } from '../utils/commercePreferences';
+import { defaultVariant, findVariant, hasVariants, variantLabel } from '../utils/productVariants';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -41,6 +43,7 @@ export default function ProductDetail() {
   const [compatibleAccessories, setCompatibleAccessories] = useState([]);
   const [selectedImage, setSelectedImage] = useState('');
   const [quantity, setQuantity] = useState(1);
+  const [variantId, setVariantId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [reviewSummary, setReviewSummary] = useState({ average: 0, count: 0 });
 
@@ -93,9 +96,11 @@ export default function ProductDetail() {
     setLoading(true);
     Promise.all([productApi.getById(id), productApi.getAll(), accessoryApi.getAll()])
       .then(([detail, products, accessories]) => {
+        const initial = defaultVariant(detail);
         setProduct(detail);
+        setVariantId(initial?.id || null);
         setSelectedImage(detail.images?.[0] || detail.image);
-        setQuantity(detail.stock > 0 ? 1 : 0);
+        setQuantity((initial ? initial.stock : detail.stock) > 0 ? 1 : 0);
         setRelated(recommendProducts(detail, products, 4));
         setCompatibleAccessories(recommendAccessories(detail, accessories, 4));
         recordRecentlyViewedProduct(detail.id);
@@ -114,7 +119,17 @@ export default function ProductDetail() {
   if (!product) return <EmptyState title="Không tìm thấy sản phẩm" description="Sản phẩm có thể đã ngừng kinh doanh." actionLabel="Xem sản phẩm khác" actionTo="/products" />;
 
   const requireLogin = () => navigate('/login', { state: { from: location } });
-  const isOutOfStock = product.status !== 'active' || product.stock <= 0;
+  // With versions, price and stock are the chosen version's.
+  const variant = findVariant(product, variantId);
+  const price = variant ? variant.price : product.price;
+  const oldPrice = variant ? variant.oldPrice : product.oldPrice;
+  const stock = variant ? variant.stock : product.stock;
+  const savingPercent = oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
+  const isOutOfStock = product.status !== 'active' || stock <= 0;
+  const chooseVariant = (next) => {
+    setVariantId(next.id);
+    setQuantity(next.stock > 0 ? Math.min(Math.max(quantity, 1), next.stock) : 0);
+  };
   const galleryImages = [...new Set([product.image, ...(product.images || [])].filter(Boolean))].slice(0, 5);
   const isCompared = getComparedProducts().includes(product.id);
   const toggleCompare = () => {
@@ -128,13 +143,13 @@ export default function ProductDetail() {
   };
   const add = () => {
     if (isOutOfStock) return toast.error('Sản phẩm đã hết hàng');
-    if (!addToCart(product, quantity)) return;
-    toast.success(`Đã thêm ${quantity} sản phẩm vào giỏ hàng`);
+    if (!addToCart(product, quantity, 'product', variant)) return;
+    toast.success(`Đã thêm ${quantity} sản phẩm${variant ? ` (${variantLabel(variant)})` : ''} vào giỏ hàng`);
   };
   const buyNow = () => {
     if (isOutOfStock) return toast.error('Sản phẩm đã hết hàng');
     if (!isAuthenticated) return requireLogin();
-    if (!addToCart(product, quantity)) return;
+    if (!addToCart(product, quantity, 'product', variant)) return;
     navigate('/checkout');
   };
 
@@ -161,20 +176,21 @@ export default function ProductDetail() {
           <div className="detail-info">
             <div className="detail-tags">
               <span className="detail-brand">{product.brand}</span>
-              {product.discountPercent > 0 && <span className="detail-tag is-coral">-{product.discountPercent}%</span>}
+              {savingPercent > 0 && <span className="detail-tag is-coral">-{savingPercent}%</span>}
               <span className="detail-tag is-green">Chính hãng</span>
             </div>
             <h1>{product.name}</h1>
             <div className="detail-rating"><span><FiStar /> {product.rating}</span><span>{product.sold} sản phẩm đã bán</span></div>
             <div className="detail-price">
               <small>Giá ưu đãi</small>
-              <strong>{formatCurrency(product.price)}</strong>
-              <del>{formatCurrency(product.oldPrice)}</del>
-              <span>Tiết kiệm {product.discountPercent}%</span>
+              <strong>{formatCurrency(price)}</strong>
+              {oldPrice > price && <del>{formatCurrency(oldPrice)}</del>}
+              {savingPercent > 0 && <span>Tiết kiệm {savingPercent}%</span>}
             </div>
+            {hasVariants(product) && <VariantPicker product={product} value={variant} onChange={chooseVariant} />}
             <div className="quick-specs">
-              <div><small>RAM</small><strong>{product.ram}</strong></div>
-              <div><small>Bộ nhớ</small><strong>{product.storage}</strong></div>
+              <div><small>RAM</small><strong>{variant?.ram || product.ram}</strong></div>
+              <div><small>Bộ nhớ</small><strong>{variant?.storage || product.storage}</strong></div>
               <div><small>Màn hình</small><strong>{product.screen.split(',')[0]}</strong></div>
               <div><small>Pin</small><strong>{product.battery}</strong></div>
             </div>
@@ -188,10 +204,10 @@ export default function ProductDetail() {
               <div className="quantity-control large">
                 <button disabled={isOutOfStock || quantity <= 1} onClick={() => setQuantity(Math.max(1, quantity - 1))}><FiMinus /></button>
                 <span>{quantity}</span>
-                <button disabled={isOutOfStock || quantity >= product.stock} onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}><FiPlus /></button>
+                <button disabled={isOutOfStock || quantity >= stock} onClick={() => setQuantity(Math.min(stock, quantity + 1))}><FiPlus /></button>
               </div>
               <span className={`in-stock ${isOutOfStock ? 'out-of-stock' : ''}`}>
-                {isOutOfStock ? <FiX /> : <FiCheck />} {isOutOfStock ? 'Hết hàng' : `Còn ${product.stock} sản phẩm`}
+                {isOutOfStock ? <FiX /> : <FiCheck />} {isOutOfStock ? (variant ? 'Phiên bản này đã hết hàng' : 'Hết hàng') : `Còn ${stock} sản phẩm`}
               </span>
             </div>
             <div className="detail-actions">

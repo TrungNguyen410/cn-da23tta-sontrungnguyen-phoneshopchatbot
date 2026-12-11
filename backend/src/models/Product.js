@@ -2,6 +2,21 @@ const mongoose = require('mongoose');
 const softDeletePlugin = require('./plugins/softDeletePlugin');
 const { baseSchemaOptions, stringId } = require('./baseSchemaOptions');
 
+// One sellable version of a phone (dung lượng / màu) with its own price and stock.
+const variantSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true },
+    ram: { type: String, default: '' },
+    storage: { type: String, default: '' },
+    color: { type: String, default: '' },
+    price: { type: Number, required: true, min: 0 },
+    oldPrice: { type: Number, default: 0, min: 0 },
+    stock: { type: Number, default: 0, min: 0 },
+    sold: { type: Number, default: 0, min: 0 },
+  },
+  { _id: false },
+);
+
 const productSchema = new mongoose.Schema(
   {
     _id: stringId,
@@ -21,6 +36,8 @@ const productSchema = new mongoose.Schema(
     chip: { type: String, default: '' },
     description: { type: String, default: '' },
     specifications: { type: mongoose.Schema.Types.Mixed, default: {} },
+    // When variants exist, price/oldPrice are the cheapest version's and stock/sold are totals.
+    variants: { type: [variantSchema], default: [] },
     stock: { type: Number, default: 0, min: 0 },
     sold: { type: Number, default: 0, min: 0 },
     rating: { type: Number, default: 0, min: 0, max: 5 },

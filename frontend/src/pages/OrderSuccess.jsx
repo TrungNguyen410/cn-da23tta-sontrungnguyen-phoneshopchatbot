@@ -77,7 +77,7 @@ export default function OrderSuccess() {
           </div>
           <div className="success-details">
             <div><h3>Thông tin người nhận</h3><p>{order.customer.fullName}</p><p>{order.customer.phone}</p><p>{order.customer.email}</p><p>{formatShippingAddress(order.customer)}</p></div>
-            <div><h3>Sản phẩm</h3>{order.items.map((item) => <p key={item.id}>{item.name} <strong>x{item.quantity}</strong></p>)}</div>
+            <div><h3>Sản phẩm</h3>{order.items.map((item) => <p key={`${item.id}:${item.variantId || ''}`}>{item.name}{item.variantLabel ? ` (${item.variantLabel})` : ''} <strong>x{item.quantity}</strong></p>)}</div>
           </div>
           {order.trackingNumber && <div className="order-shipping-note"><strong>{order.shippingProvider || 'Đơn vị giao hàng'}</strong><span>Mã vận đơn: <b>{order.trackingNumber}</b></span>{order.estimatedDelivery && <span>Dự kiến giao: {formatDate(order.estimatedDelivery, true)}</span>}</div>}
           <div className="success-total"><span>Tổng thanh toán</span><strong>{formatCurrency(order.total)}</strong></div>
