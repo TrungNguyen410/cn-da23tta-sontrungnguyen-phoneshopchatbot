@@ -20,6 +20,7 @@ import DataTable from '../../components/admin/DataTable';
 import GiftVoucherDialog from '../../components/admin/GiftVoucherDialog';
 import RevenueChart from '../../components/admin/RevenueChart';
 import StatCard from '../../components/admin/StatCard';
+import StockAlertCard from '../../components/admin/StockAlertCard';
 import Phone3D from '../../components/common/Phone3D';
 import Loading from '../../components/common/Loading';
 import LoadError from '../../components/common/LoadError';
@@ -290,6 +291,7 @@ export default function Dashboard() {
             )}
             {lowStock.total > lowStock.items.length && <small className="low-stock-more">Và {lowStock.total - lowStock.items.length} mặt hàng khác</small>}
           </div>
+          <StockAlertCard />
         </div>
       </section>
 

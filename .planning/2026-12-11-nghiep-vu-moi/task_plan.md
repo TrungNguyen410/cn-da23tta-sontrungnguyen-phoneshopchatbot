@@ -4,10 +4,10 @@
 Làm 7 nghiệp vụ: thông báo (web + email), phiên bản sản phẩm, báo khi có hàng, đổi trả, nhận tại cửa hàng, hoá đơn công ty, đăng ký tư vấn trả góp. Mỗi task xong phải test xanh rồi commit cục bộ; cuối cùng test lại toàn bộ rồi push một lần. Không làm thu cũ đổi mới.
 
 ## Current Phase
-Phase 3
+Phase 4
 
 ## Next Step
-Phase 3: model StockAlert + API đăng ký báo khi có hàng (theo sản phẩm/phiên bản), gửi thông báo khi tồn kho từ 0 lên >0.
+Phase 4: model ReturnRequest + quy tắc đổi trả (7 ngày trả, 30 ngày đổi lỗi, tính từ deliveredAt), API khách gửi yêu cầu và admin duyệt.
 
 ## Phases
 
@@ -30,11 +30,11 @@ Phase 3: model StockAlert + API đăng ký báo khi có hàng (theo sản phẩm
 - **Status:** complete
 
 ### Phase 3: Báo tôi khi có hàng
-- [ ] Model StockAlert (sản phẩm/phiên bản, user hoặc email)
-- [ ] Đăng ký trên trang sản phẩm hết hàng; báo khi tồn kho 0 → >0 (admin nhập, huỷ đơn trả hàng)
-- [ ] Admin thấy số người chờ
-- [ ] Test → commit
-- **Status:** pending
+- [x] Model StockAlert (sản phẩm/phiên bản, user hoặc email)
+- [x] Đăng ký trên trang sản phẩm hết hàng; báo khi tồn kho 0 → >0 (admin nhập, huỷ đơn trả hàng)
+- [x] Admin thấy số người chờ
+- [x] Test → commit
+- **Status:** complete
 
 ### Phase 4: Đổi trả / bảo hành
 - [ ] Model ReturnRequest + luồng trạng thái; quy tắc 7 ngày (trả, phí 10%) / 30 ngày (đổi lỗi NSX) từ deliveredAt

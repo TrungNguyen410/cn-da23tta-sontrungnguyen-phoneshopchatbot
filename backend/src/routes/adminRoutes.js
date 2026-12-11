@@ -7,6 +7,7 @@ const createCrudController = require('../controllers/crudController');
 const orderController = require('../controllers/orderController');
 const paymentController = require('../controllers/paymentController');
 const reviewController = require('../controllers/reviewController');
+const stockAlertController = require('../controllers/stockAlertController');
 const voucherController = require('../controllers/voucherController');
 const { accessoryService, bannerService, brandService, categoryService, productService, settingService } = require('../services');
 const bannerValidators = require('../validators/bannerValidators');
@@ -42,6 +43,7 @@ const dashboardPeriod = [
 ];
 
 router.get('/dashboard', dashboardPeriod, validate, adminController.dashboard);
+router.get('/stock-alerts', stockAlertController.waitingSummary);
 router.get('/dashboard/revenue', dashboardPeriod, validate, adminController.revenue);
 
 router.get('/customers', [...adminPagination, ...adminSearch], validate, adminController.customers);

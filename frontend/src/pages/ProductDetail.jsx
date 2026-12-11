@@ -20,6 +20,7 @@ import Loading from '../components/common/Loading';
 import EmptyState from '../components/common/EmptyState';
 import ProductViewer from '../components/product/ProductViewer';
 import VariantPicker from '../components/product/VariantPicker';
+import StockAlertForm from '../components/product/StockAlertForm';
 import ProductGrid from '../components/product/ProductGrid';
 import ProductReview from '../components/product/ProductReview';
 import RecentlyViewed from '../components/product/RecentlyViewed';
@@ -215,6 +216,15 @@ export default function ProductDetail() {
               <button className="btn btn-primary" disabled={isOutOfStock} onClick={buyNow}>{isOutOfStock ? 'Hết hàng' : 'Mua ngay'}</button>
               <button className="btn btn-light" onClick={toggleCompare}><FiBarChart2 /> {isCompared ? 'Bỏ so sánh' : 'So sánh'}</button>
             </div>
+            {product.status === 'active' && stock <= 0 && (
+              <StockAlertForm
+                key={variant?.id || product.id}
+                itemType="product"
+                itemId={product.id}
+                variantId={variant?.id}
+                label={variant ? `Phiên bản ${variantLabel(variant)}` : ''}
+              />
+            )}
             <div className="detail-assurances">
               <span><FiShield /> Bảo hành 12 tháng</span>
               <span><FiTruck /> Giao nhanh toàn quốc</span>

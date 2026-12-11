@@ -10,8 +10,8 @@ const productRepository = require('../repositories/productRepository');
 const settingRepository = require('../repositories/settingRepository');
 
 module.exports = {
-  productService: new CatalogService(productRepository, { brandRepository, categoryRepository, supportsVariants: true }),
-  accessoryService: new CatalogService(accessoryRepository, { brandRepository, categoryRepository }),
+  productService: new CatalogService(productRepository, { brandRepository, categoryRepository, supportsVariants: true, itemType: 'product' }),
+  accessoryService: new CatalogService(accessoryRepository, { brandRepository, categoryRepository, itemType: 'accessory' }),
   categoryService: new TaxonomyService(categoryRepository, { productRepository, accessoryRepository }),
   brandService: new TaxonomyService(brandRepository, { productRepository, accessoryRepository }),
   bannerService: new BaseCrudService(bannerRepository),

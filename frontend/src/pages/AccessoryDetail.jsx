@@ -12,6 +12,7 @@ import { useCart } from '../hooks/useCart';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { formatCurrency } from '../utils/formatCurrency';
 import { trackEvent } from '../utils/analytics';
+import StockAlertForm from '../components/product/StockAlertForm';
 
 export default function AccessoryDetail() {
   const { id } = useParams();
@@ -126,6 +127,7 @@ export default function AccessoryDetail() {
                 {isOutOfStock ? 'Hết hàng' : 'Xem giỏ hàng'}
               </button>
             </div>
+            {accessory.status === 'active' && accessory.stock <= 0 && <StockAlertForm itemType="accessory" itemId={accessory.id} />}
           </div>
         </section>
         <section className="detail-content-grid single">

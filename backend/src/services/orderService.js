@@ -6,6 +6,7 @@ const orderRepository = require('../repositories/orderRepository');
 const paymentTransactionRepository = require('../repositories/paymentTransactionRepository');
 const paymentService = require('./paymentService');
 const notificationService = require('./notificationService');
+const stockAlertService = require('./stockAlertService');
 const shippingService = require('./shippingService');
 const productRepository = require('../repositories/productRepository');
 const userRepository = require('../repositories/userRepository');
@@ -570,7 +571,10 @@ class OrderService {
   }
 
   async cancelOrder(id, user) {
-    return withTransaction((session) => this.cancelOrderInSession(id, user, session));
+    const cancelled = await withTransaction((session) => this.cancelOrderInSession(id, user, session));
+    // The stock is back on sale: tell customers waiting for these items.
+    await stockAlertService.notifyForItems(cancelled?.items);
+    return cancelled;
   }
 
   // Bank-transfer orders still waiting for money after paymentDueAt are cancelled so their stock
@@ -590,6 +594,7 @@ class OrderService {
         if (cancelled?.cancelReason === 'payment_timeout') {
           expired.push(cancelled.orderNumber);
           await notificationService.orderStatusChanged(cancelled);
+          await stockAlertService.notifyForItems(cancelled.items);
         }
       } catch (error) {
         // Paid or confirmed meanwhile: the order is no longer overdue, so it is left as it is.

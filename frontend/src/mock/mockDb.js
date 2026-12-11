@@ -45,6 +45,7 @@ const collections = {
   brands: [STORAGE_KEYS.mockBrands, mockBrands],
   contacts: [STORAGE_KEYS.mockContacts, mockContacts],
   notifications: [STORAGE_KEYS.mockNotifications, []],
+  stockAlerts: [STORAGE_KEYS.mockStockAlerts, []],
 };
 
 const readCollection = (name) => {
@@ -68,6 +69,43 @@ const pushNotification = (notice) => {
     { id: `notification-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, readAt: null, createdAt: now, updatedAt: now, ...notice },
     ...readCollection('notifications'),
   ]);
+};
+
+// Mock counterpart of stockAlertService.notifyIfAvailable: tells signed-in customers waiting for
+// an item that is back in stock (guest e-mails cannot be sent in mock mode; they are just closed).
+const stockOfAlert = (item, variantId) => {
+  const variant = variantId ? findVariant(item, variantId) : null;
+  return Number(variant ? variant.stock : item.stock) || 0;
+};
+const notifyRestocked = (itemType, itemId) => {
+  const alerts = readCollection('stockAlerts');
+  const waiting = alerts.filter((alert) => alert.status === 'waiting' && alert.itemType === itemType && alert.itemId === itemId);
+  if (!waiting.length) return;
+  const item = readCollection(itemType === 'accessory' ? 'accessories' : 'products').find((entry) => entry.id === itemId);
+  if (!item || item.status !== 'active') return;
+  const now = new Date().toISOString();
+  waiting.filter((alert) => stockOfAlert(item, alert.variantId) > 0).forEach((alert) => {
+    const label = variantLabel(findVariant(item, alert.variantId));
+    pushNotification({
+      userId: alert.userId,
+      type: 'stock',
+      title: `${item.name}${label ? ` (${label})` : ''} đã có hàng trở lại`,
+      message: 'Sản phẩm bạn đăng ký nhận tin đã về hàng tại PhoneShopAI. Số lượng có hạn, bạn đặt mua sớm nhé.',
+      link: itemType === 'accessory' ? `/accessories/${item.id}` : `/products/${item.id}`,
+    });
+    alert.status = 'notified';
+    alert.notifiedAt = now;
+  });
+  write('stockAlerts', alerts);
+};
+const notifyRestockedItems = (items = []) => {
+  [...new Set(items.map((item) => {
+    const type = item.type === 'accessory' || item.accessoryId ? 'accessory' : 'product';
+    return `${type}|${type === 'accessory' ? item.accessoryId || item.id : item.productId || item.id}`;
+  }))].forEach((key) => {
+    const [type, id] = key.split('|');
+    notifyRestocked(type, id);
+  });
 };
 
 // Same minutes as the backend default (BANK_TRANSFER_TIMEOUT_MINUTES).
@@ -101,6 +139,7 @@ const releaseOrderStock = (order) => {
   }
   write('products', products);
   write('accessories', accessories);
+  notifyRestockedItems(order.items);
 };
 
 // Mock-mode counterpart of the backend job: unpaid bank-transfer orders past paymentDueAt
@@ -374,6 +413,7 @@ export const mockDb = {
         item.id === payload.id ? { ...item, ...payload, updatedAt: now } : item,
       );
       write(name, updated);
+      if (name === 'products' || name === 'accessories') notifyRestocked(name === 'products' ? 'product' : 'accessory', payload.id);
       return wait(clone(updated.find((item) => item.id === payload.id)));
     }
     const item = { ...payload, id: createId(name.slice(0, -1)), createdAt: now, updatedAt: now };
@@ -627,6 +667,49 @@ export const mockDb = {
     write('orders', orders);
     if (order.paymentStatus === 'paid') pushNotification(paymentNotice(order));
     return wait(clone(order));
+  },
+
+  // Same rules as stockAlertService.subscribe.
+  async subscribeStockAlert({ itemType, itemId, variantId, email }) {
+    const session = currentMockUser();
+    const item = readCollection(itemType === 'accessory' ? 'accessories' : 'products').find((entry) => entry.id === itemId);
+    if (!item || item.status !== 'active') fail('Sản phẩm hiện không còn kinh doanh', 404);
+    let chosen = null;
+    if (itemType === 'product' && hasVariants(item)) {
+      chosen = variantId ? findVariant(item, variantId) : (item.variants.length === 1 ? item.variants[0] : null);
+      if (!chosen) fail('Vui lòng chọn phiên bản muốn nhận thông báo', 422);
+    }
+    if (stockOfAlert(item, chosen?.id) > 0) fail('Sản phẩm đang còn hàng, bạn có thể đặt mua ngay', 400);
+    const owner = session ? { userId: session.id, email: '' } : { userId: null, email: String(email || '').trim().toLowerCase() };
+    if (!owner.userId && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner.email)) fail('Vui lòng nhập email để nhận thông báo khi có hàng', 422);
+    const alerts = readCollection('stockAlerts');
+    const duplicate = alerts.find((alert) => alert.status === 'waiting' && alert.itemType === itemType && alert.itemId === itemId
+      && (alert.variantId || null) === (chosen?.id || null)
+      && (owner.userId ? alert.userId === owner.userId : alert.email === owner.email));
+    if (duplicate) return wait({ subscribed: true, alreadySubscribed: true });
+    write('stockAlerts', [...alerts, {
+      id: createId('stock-alert'), itemType, itemId, variantId: chosen?.id || null, ...owner, status: 'waiting', createdAt: new Date().toISOString(),
+    }]);
+    return wait({ subscribed: true, alreadySubscribed: false });
+  },
+
+  async stockAlertSummary() {
+    const groups = new Map();
+    readCollection('stockAlerts').filter((alert) => alert.status === 'waiting').forEach((alert) => {
+      const key = `${alert.itemType}|${alert.itemId}|${alert.variantId || ''}`;
+      groups.set(key, { ...(groups.get(key) || { itemType: alert.itemType, itemId: alert.itemId, variantId: alert.variantId || null, waiting: 0 }) });
+      groups.get(key).waiting += 1;
+    });
+    const summary = [...groups.values()].map((group) => {
+      const item = readCollection(group.itemType === 'accessory' ? 'accessories' : 'products').find((entry) => entry.id === group.itemId);
+      return {
+        ...group,
+        name: item?.name || '(đã xoá)',
+        variantLabel: variantLabel(item ? findVariant(item, group.variantId) : null),
+        stock: item ? stockOfAlert(item, group.variantId) : 0,
+      };
+    });
+    return wait(summary.sort((left, right) => right.waiting - left.waiting).slice(0, 10));
   },
 
   async notifications() {

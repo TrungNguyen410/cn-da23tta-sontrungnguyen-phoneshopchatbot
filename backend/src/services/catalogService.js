@@ -1,6 +1,7 @@
 const AppError = require('../utils/AppError');
 const { buildRegex, parsePagination } = require('../utils/query');
 const { hasVariants, normalizeVariants, variantTotals } = require('../utils/productVariants');
+const stockAlertService = require('./stockAlertService');
 
 const sortMap = {
   newest: { createdAt: -1 },
@@ -11,8 +12,9 @@ const sortMap = {
 };
 
 class CatalogService {
-  constructor(repository, { brandRepository, categoryRepository, supportsVariants = false } = {}) {
+  constructor(repository, { brandRepository, categoryRepository, supportsVariants = false, itemType = null } = {}) {
     this.repository = repository;
+    this.itemType = itemType;
     this.supportsVariants = supportsVariants;
     this.brandRepository = brandRepository;
     this.categoryRepository = categoryRepository;
@@ -127,7 +129,10 @@ class CatalogService {
       ? await this.repository.findById(id)
       : null;
     const data = await this.applyVariants(this.normalizeImages(payload), existing);
-    return this.denormalize(await this.repository.update(id, data));
+    const updated = await this.denormalize(await this.repository.update(id, data));
+    // Restocked by the admin: tell customers waiting for it ("báo tôi khi có hàng").
+    if (this.itemType && updated) await stockAlertService.notifyIfAvailable(this.itemType, id);
+    return updated;
   }
   async remove(id) { return this.repository.softDelete(id); }
 }

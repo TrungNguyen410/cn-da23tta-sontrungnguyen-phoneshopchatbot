@@ -287,3 +287,102 @@
 .variant-remove:hover {
   color: var(--color-danger, #dc2626);
 }
+
+/* ---------- Back-in-stock alerts ---------- */
+.stock-alert-form,
+.stock-alert-done {
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--color-accent);
+  border-radius: 14px;
+  background: var(--color-accent-soft);
+  color: var(--color-ink);
+}
+
+.stock-alert-form p {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+
+.stock-alert-form p svg,
+.stock-alert-done svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--color-accent);
+}
+
+.stock-alert-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stock-alert-row input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 10px;
+  background: var(--color-paper-raised);
+  color: var(--color-ink);
+}
+
+.stock-alert-error {
+  display: block;
+  margin-top: 6px;
+  color: var(--color-danger, #dc2626);
+}
+
+.stock-alert-done {
+  display: flex;
+  gap: 8px;
+  font-size: 14px;
+}
+
+/* Same look as the low-stock card next to it. */
+.stock-alert-card {
+  padding: 20px;
+}
+
+.stock-alert-card ul {
+  display: grid;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stock-alert-card li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-rule-soft);
+}
+
+.stock-alert-card li:last-child {
+  border-bottom: 0;
+}
+
+.stock-alert-card li > a {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  text-decoration: none;
+}
+
+.stock-alert-card li > a strong {
+  overflow: hidden;
+  color: var(--color-ink);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stock-alert-card li > a small {
+  color: var(--color-ink-subtle);
+  font-size: 7px;
+}
