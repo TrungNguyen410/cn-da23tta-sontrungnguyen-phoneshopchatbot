@@ -71,6 +71,8 @@ const orderSchema = new mongoose.Schema(
     estimatedDelivery: { type: Date, default: null },
     // When the order reached the customer; revenue is counted on this date.
     deliveredAt: { type: Date, default: null },
+    // Money paid back through accepted returns; revenue counts total minus this.
+    refundedAmount: { type: Number, default: 0, min: 0 },
     // 'payment_timeout' when the system cancelled an unpaid bank-transfer order; empty otherwise.
     cancelReason: { type: String, enum: ['', 'payment_timeout'], default: '' },
     customer: { type: customerSchema, required: true },

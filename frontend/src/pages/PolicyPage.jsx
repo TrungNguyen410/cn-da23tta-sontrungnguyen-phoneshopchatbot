@@ -16,11 +16,12 @@ const policies = {
   returns: {
     eyebrow: 'Mua sắm an tâm',
     title: 'Chính sách đổi trả',
-    intro: 'Website đang áp dụng mốc tham chiếu 30 ngày cho sản phẩm đáp ứng điều kiện; quyết định cuối cùng dựa trên kiểm tra thực tế.',
+    intro: 'Thời hạn tính từ ngày bạn nhận hàng. Gửi yêu cầu ngay trên website: Tài khoản → Đơn hàng của tôi → Đổi trả, rồi theo dõi ở tab Đổi trả.',
     sections: [
-      ['Điều kiện tiếp nhận', 'Sản phẩm đúng đơn hàng, còn phụ kiện đi kèm và không có hư hỏng do sử dụng sai hướng dẫn, va đập hoặc vào nước.'],
-      ['Sản phẩm lỗi kỹ thuật', 'PhoneShopAI tiếp nhận kiểm tra và áp dụng phương án đổi, sửa hoặc bảo hành theo kết luận kỹ thuật và chính sách của hãng.'],
-      ['Hoàn tiền', 'Phương thức và thời gian hoàn tiền phụ thuộc kênh thanh toán ban đầu và kết quả đối soát giao dịch.'],
+      ['Đổi máy mới trong 30 ngày', 'Máy lỗi phần cứng do nhà sản xuất hoặc giao nhầm sản phẩm/phiên bản được đổi máy mới cùng model, cùng phiên bản, không mất phí.'],
+      ['Trả hàng trong 7 ngày', 'Bạn có thể trả máy còn nguyên hộp, đủ phụ kiện với phí 10% giá trị sản phẩm trả; số tiền còn lại được hoàn cho bạn.'],
+      ['Điều kiện tiếp nhận', 'Sản phẩm đúng đơn hàng, còn phụ kiện đi kèm và không rơi vỡ, vào nước hay can thiệp phần mềm trái phép. Cửa hàng kiểm tra máy trước khi đổi hoặc hoàn tiền.'],
+      ['Hoàn tiền', 'Tiền hoàn chuyển vào tài khoản ngân hàng bạn khai báo trong yêu cầu, thường tới trong 3-5 ngày làm việc sau khi cửa hàng nhận máy.'],
     ],
   },
   shipping: {

@@ -17,6 +17,8 @@ const { NEEDS, rankByNeed } = require('../utils/needs');
 const { buildRegex } = require('../utils/query');
 const { normalizeVi } = require('../utils/vietnamese');
 const { variantLabel } = require('../utils/productVariants');
+const { RETURN_STATUS_LABELS, returnDeadlines } = require('../utils/returnPolicy');
+const returnRequestRepository = require('../repositories/returnRequestRepository');
 
 const MAX_RESULTS = 5;
 // Same budget as GET /api/orders/lookup so the chatbot cannot be used to guess orders faster.
@@ -154,6 +156,22 @@ const declarations = [
     },
   },
 ];
+
+// Return windows of a delivered order and the state of its latest return request.
+const returnInfo = (order, request) => {
+  const deadlines = ['delivered', 'completed'].includes(order.status) ? returnDeadlines(order) : null;
+  return {
+    ...(deadlines ? { returnUntil: deadlines.returnUntil, exchangeUntil: deadlines.exchangeUntil } : {}),
+    ...(request ? {
+      returnRequest: {
+        code: request.code,
+        type: request.type === 'exchange' ? 'Đổi máy mới' : 'Trả hàng hoàn tiền',
+        status: RETURN_STATUS_LABELS[request.status] || request.status,
+        refundAmount: request.refundAmount,
+      },
+    } : {}),
+  };
+};
 
 const toProductCard = (item, type = 'product') => ({
   id: item.id,
@@ -458,6 +476,10 @@ const handlers = {
     const status = ORDER_STATUS_LABELS[args.status] ? args.status : '';
     const orders = (await orderService.myOrders(user.id))
       .filter((order) => (!orderNumber || order.orderNumber === orderNumber) && (!status || order.status === status));
+    // Latest return/exchange request per order, so "đơn đổi trả của tôi tới đâu rồi" can be answered.
+    const latestReturn = new Map();
+    (await returnRequestRepository.listForUser(user.id))
+      .forEach((request) => { if (!latestReturn.has(request.orderId)) latestReturn.set(request.orderId, request); });
     return {
       loggedIn: true,
       totalOrders: orders.length,
@@ -473,6 +495,7 @@ const handlers = {
         trackingNumber: order.trackingNumber || '',
         estimatedDelivery: order.estimatedDelivery,
         url: '/account?tab=orders',
+        ...returnInfo(order, latestReturn.get(order.id)),
       })),
     };
   },

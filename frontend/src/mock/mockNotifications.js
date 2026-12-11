@@ -50,3 +50,35 @@ export const paymentNotice = (order) => (order?.userId ? {
   link: ORDERS_LINK,
   orderId: order.id,
 } : null);
+
+// Same texts as notificationService.returnStatusChanged.
+const returnStatusMessages = {
+  approved: (request) => ({
+    title: `Yêu cầu ${request.code} đã được duyệt`,
+    message: 'Bạn mang máy (đủ hộp, phụ kiện) tới cửa hàng hoặc gửi về PhoneShopAI để chúng tôi kiểm tra.',
+  }),
+  rejected: (request) => ({
+    title: `Yêu cầu ${request.code} chưa được chấp nhận`,
+    message: request.adminNote || 'Yêu cầu không đáp ứng điều kiện đổi trả. Vui lòng liên hệ hotline nếu cần hỗ trợ.',
+  }),
+  received: (request) => ({
+    title: `Đã nhận máy của yêu cầu ${request.code}`,
+    message: request.type === 'exchange'
+      ? 'Cửa hàng đã nhận máy và đang chuẩn bị máy mới để đổi cho bạn.'
+      : 'Cửa hàng đã nhận máy và đang làm thủ tục hoàn tiền.',
+  }),
+  refunded: (request) => ({
+    title: `Đã hoàn tiền yêu cầu ${request.code}`,
+    message: `PhoneShopAI đã hoàn ${formatMoney(request.refundAmount)} vào tài khoản bạn cung cấp (thường tới trong 3-5 ngày làm việc).`,
+  }),
+  exchanged: (request) => ({
+    title: `Đã đổi máy mới cho yêu cầu ${request.code}`,
+    message: 'Máy mới cùng model đã được giao cho bạn. Cảm ơn bạn đã tin tưởng PhoneShopAI.',
+  }),
+};
+
+export const returnNotice = (request) => {
+  const build = returnStatusMessages[request?.status];
+  if (!request?.userId || !build) return null;
+  return { userId: request.userId, type: 'return', link: '/account?tab=returns', orderId: request.orderId, ...build(request) };
+};

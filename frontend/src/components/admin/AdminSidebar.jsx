@@ -1,6 +1,7 @@
 import {
   FiBookOpen,
   FiBox,
+  FiCornerUpLeft,
   FiCpu,
   FiGrid,
   FiHome,
@@ -27,6 +28,7 @@ const groups = [
       { to: '/admin/products', label: 'Sản phẩm', icon: FiSmartphone },
       { to: '/admin/accessories', label: 'Phụ kiện', icon: FiShoppingBag },
       { to: '/admin/orders', label: 'Đơn hàng', icon: FiPackage },
+      { to: '/admin/returns', label: 'Đổi trả', icon: FiCornerUpLeft },
       { to: '/admin/customers', label: 'Khách hàng', icon: FiUsers },
       { to: '/admin/contacts', label: 'Liên hệ hỗ trợ', icon: FiMessageSquare },
       { to: '/admin/reviews', label: 'Đánh giá', icon: FiStar },

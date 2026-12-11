@@ -129,6 +129,19 @@ class OrderRepository extends BaseRepository {
     return order?.toJSON() || null;
   }
 
+  // Records money paid back for a return; the order becomes "refunded" once all of it is paid back.
+  async addRefund(id, amount, session) {
+    const order = await Order.findOneAndUpdate(
+      { _id: id, isDeleted: false },
+      [
+        { $set: { refundedAmount: { $add: [{ $ifNull: ['$refundedAmount', 0] }, amount] } } },
+        { $set: { paymentStatus: { $cond: [{ $gte: ['$refundedAmount', '$total'] }, 'refunded', '$paymentStatus'] } } },
+      ],
+      { returnDocument: 'after', session, updatePipeline: true },
+    );
+    return order?.toJSON() || null;
+  }
+
   async softDelete(id, session) {
     const order = await Order.findOneAndUpdate(
       { _id: id, isDeleted: false },
@@ -176,7 +189,8 @@ class OrderRepository extends BaseRepository {
       {
         $group: {
           _id: { [`$${unit}`]: { date: '$revenueAt', timezone: REPORT_TIMEZONE } },
-          total: { $sum: '$total' },
+          // Refunded returns are taken off; the 10% return fee stays as revenue.
+          total: { $sum: { $subtract: ['$total', { $ifNull: ['$refundedAmount', 0] }] } },
         },
       },
       { $sort: { _id: 1 } },
@@ -203,7 +217,7 @@ class OrderRepository extends BaseRepository {
         $group: {
           _id: '$userId',
           orderCount: { $sum: 1 },
-          totalSpent: { $sum: '$total' },
+          totalSpent: { $sum: { $subtract: ['$total', { $ifNull: ['$refundedAmount', 0] }] } },
           lastOrderAt: { $max: '$createdAt' },
         },
       },
@@ -232,7 +246,7 @@ class OrderRepository extends BaseRepository {
             $sum: {
               $cond: [
                 { $in: ['$status', ['delivered', 'completed']] },
-                '$total',
+                { $subtract: ['$total', { $ifNull: ['$refundedAmount', 0] }] },
                 0,
               ],
             },

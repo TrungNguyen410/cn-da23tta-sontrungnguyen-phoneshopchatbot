@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FiBell, FiEye, FiGift, FiLock, FiLogOut, FiPackage, FiRefreshCcw, FiUser, FiXCircle } from 'react-icons/fi';
+import { FiBell, FiCornerUpLeft, FiEye, FiGift, FiLock, FiLogOut, FiPackage, FiRefreshCcw, FiUser, FiXCircle } from 'react-icons/fi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { accessoryApi } from '../api/accessoryApi';
@@ -14,6 +14,8 @@ import MyVouchers from '../components/order/MyVouchers';
 import OrderLookupPanel from '../components/order/OrderLookupPanel';
 import AddressBook from '../components/order/AddressBook';
 import NotificationList from '../components/common/NotificationList';
+import MyReturns from '../components/order/MyReturns';
+import ReturnRequestDialog from '../components/order/ReturnRequestDialog';
 import { useAuth } from '../hooks/useAuth';
 import { useNotifications } from '../hooks/useNotifications';
 import { useCart } from '../hooks/useCart';
@@ -21,6 +23,7 @@ import { formatCurrency, formatDate } from '../utils/formatCurrency';
 import { getOrderStatus } from '../utils/orderStatus';
 import { savedAddressesOf } from '../utils/shippingAddress';
 import { findVariant, hasVariants } from '../utils/productVariants';
+import { mayRequestReturn } from '../utils/returnPolicy';
 import { isStrongEnoughPassword, validateRequired } from '../utils/validators';
 
 // Customers may cancel only before the shop confirms the order (same rule as the backend).
@@ -28,8 +31,8 @@ import { isStrongEnoughPassword, validateRequired } from '../utils/validators';
 const SOCIAL_PROVIDER_NAMES = { google: 'Google', facebook: 'Facebook' };
 const accountTabs = (socialProvider) => (
   socialProvider
-    ? ['profile', 'orders', 'notifications', 'vouchers']
-    : ['profile', 'orders', 'notifications', 'vouchers', 'password']
+    ? ['profile', 'orders', 'returns', 'notifications', 'vouchers']
+    : ['profile', 'orders', 'returns', 'notifications', 'vouchers', 'password']
 );
 
 const canSelfCancel = (order) =>
@@ -55,6 +58,8 @@ export default function Account() {
   const [cancelOrderId, setCancelOrderId] = useState(null);
   const [reorderingId, setReorderingId] = useState(null);
   const navigate = useNavigate();
+  const [returnOrder, setReturnOrder] = useState(null);
+  const [returnsKey, setReturnsKey] = useState(0);
   const notifications = useNotifications(tab === 'notifications');
   const openNotification = async (item) => {
     if (!item.readAt) {
@@ -179,6 +184,7 @@ export default function Account() {
             <div className="account-user"><div>{(user.fullName || user.phone || '?').charAt(0)}</div><span><strong>{user.fullName}</strong><small>{user.phone || user.email || `Tài khoản ${socialProvider}`}</small></span></div>
             <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}><FiUser /> Thông tin cá nhân</button>
             <button className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}><FiPackage /> Đơn hàng của tôi</button>
+            <button className={tab === 'returns' ? 'active' : ''} onClick={() => setTab('returns')}><FiCornerUpLeft /> Đổi trả</button>
             <button className={tab === 'notifications' ? 'active' : ''} onClick={() => setTab('notifications')}><FiBell /> Thông báo</button>
             <button className={tab === 'vouchers' ? 'active' : ''} onClick={() => setTab('vouchers')}><FiGift /> Voucher của tôi</button>
             {!socialProvider && <button className={tab === 'password' ? 'active' : ''} onClick={() => setTab('password')}><FiLock /> Đổi mật khẩu</button>}
@@ -215,13 +221,19 @@ export default function Account() {
                            <div className="order-card-head"><span><small>Mã đơn</small><strong>{order.orderNumber}</strong></span><span><small>Ngày đặt</small><strong>{formatDate(order.createdAt)}</strong></span><span className={`status-badge ${status.className}`}>{status.label}</span></div>
                            <div className="order-preview"><img src={order.items[0].image} alt="" /><div><strong>{order.items[0].name}</strong><small>{order.items.length > 1 ? `và ${order.items.length - 1} sản phẩm khác` : `${order.items[0].quantity} sản phẩm`}</small></div><b>{formatCurrency(order.total)}</b></div>
                            {order.trackingNumber && <div className="order-shipping-note"><strong>{order.shippingProvider || 'Đơn vị giao hàng'}</strong><span>Mã vận đơn: <b>{order.trackingNumber}</b></span>{order.estimatedDelivery && <span>Dự kiến giao: {formatDate(order.estimatedDelivery, true)}</span>}</div>}
-                           <div className="order-card-actions"><button onClick={() => setSelectedOrder(order)}><FiEye /> Chi tiết</button><button disabled={reorderingId === order.id} onClick={() => reorder(order)}><FiRefreshCcw /> {reorderingId === order.id ? 'Đang thêm…' : 'Đặt lại'}</button>{canSelfCancel(order) && <button className="danger" onClick={() => setCancelOrderId(order.id)}><FiXCircle /> Hủy đơn</button>}</div>
+                           <div className="order-card-actions"><button onClick={() => setSelectedOrder(order)}><FiEye /> Chi tiết</button><button disabled={reorderingId === order.id} onClick={() => reorder(order)}><FiRefreshCcw /> {reorderingId === order.id ? 'Đang thêm…' : 'Đặt lại'}</button>{canSelfCancel(order) && <button className="danger" onClick={() => setCancelOrderId(order.id)}><FiXCircle /> Hủy đơn</button>}{mayRequestReturn(order) && <button onClick={() => setReturnOrder(order)}><FiCornerUpLeft /> Đổi trả</button>}</div>
                            {order.status === 'confirmed' && <p className="order-cancel-note">Đơn đã được cửa hàng xác nhận nên không thể tự hủy. Cần hỗ trợ, vui lòng liên hệ cửa hàng.</p>}
                         </article>
                       );
                     })}
                   </div>
                 )}
+              </div>
+            )}
+            {tab === 'returns' && (
+              <div>
+                <div className="content-heading"><h2>Đổi trả</h2><p>Đổi máy mới khi lỗi do nhà sản xuất trong 30 ngày; trả hàng hoàn tiền trong 7 ngày (phí 10%), tính từ ngày nhận hàng.</p></div>
+                <MyReturns refreshKey={returnsKey} />
               </div>
             )}
             {tab === 'notifications' && (
@@ -272,6 +284,17 @@ export default function Account() {
              {selectedOrder.trackingNumber && <div className="order-shipping-note"><strong>{selectedOrder.shippingProvider || 'Đơn vị giao hàng'}</strong><span>Mã vận đơn: <b>{selectedOrder.trackingNumber}</b></span>{selectedOrder.estimatedDelivery && <span>Dự kiến giao: {formatDate(selectedOrder.estimatedDelivery, true)}</span>}</div>}
              <div className="success-total"><span>Tổng thanh toán</span><strong>{formatCurrency(selectedOrder.total)}</strong></div>
         </AccessibleDialog>
+      )}
+      {returnOrder && (
+        <ReturnRequestDialog
+          order={returnOrder}
+          onClose={() => setReturnOrder(null)}
+          onCreated={() => {
+            setReturnOrder(null);
+            setReturnsKey((key) => key + 1);
+            setTab('returns');
+          }}
+        />
       )}
       <ConfirmModal open={Boolean(cancelOrderId)} title="Hủy đơn hàng?" message="Đơn hàng sẽ được chuyển sang trạng thái đã hủy và không thể khôi phục." onCancel={() => setCancelOrderId(null)} onConfirm={cancelOrder} />
     </main>

@@ -39,7 +39,7 @@ export function buildRevenue(orders = [], { year, month, now = new Date() } = {}
     .forEach((order) => {
       // Counted on the delivery date, as the backend does; older orders fall back to the order date.
       const parts = vietnamParts(order.deliveredAt || order.createdAt);
-      const total = Number(order.total || 0);
+      const total = Number(order.total || 0) - Number(order.refundedAmount || 0);
       const yearEntry = yearly.find((entry) => entry.year === parts.year);
       if (yearEntry) yearEntry.total += total;
       if (parts.year !== selectedYear) return;
@@ -61,7 +61,7 @@ export function buildDashboard({ products = [], accessories = [], orders = [], u
     .forEach((order) => {
       const entry = spending.get(order.userId) || { orderCount: 0, totalSpent: 0, lastOrderAt: order.createdAt };
       entry.orderCount += 1;
-      entry.totalSpent += Number(order.total || 0);
+      entry.totalSpent += Number(order.total || 0) - Number(order.refundedAmount || 0);
       if (new Date(order.createdAt) > new Date(entry.lastOrderAt)) entry.lastOrderAt = order.createdAt;
       spending.set(order.userId, entry);
     });

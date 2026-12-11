@@ -14,7 +14,17 @@ import { mockUsers } from './mockUsers';
 import { mockVouchers } from './mockVouchers';
 import { mockBrands, mockCategories } from './mockTaxonomy';
 import { buildDashboard, buildRevenue } from './mockDashboard';
-import { orderStatusNotice, paymentNotice } from './mockNotifications';
+import { orderStatusNotice, paymentNotice, returnNotice } from './mockNotifications';
+import {
+  EXCHANGE_DAYS,
+  EXCHANGE_REASONS,
+  OPEN_RETURN_STATUSES,
+  RETURN_DAYS,
+  nextReturnStatuses,
+  returnDeadlines,
+  returnFee,
+  returnStatusLabel,
+} from '../utils/returnPolicy';
 import { findVariant, hasVariants, normalizeVariants, variantLabel, variantTotals } from '../utils/productVariants';
 import { normalizeVietnamesePhone } from '../utils/validators';
 import {
@@ -46,6 +56,7 @@ const collections = {
   contacts: [STORAGE_KEYS.mockContacts, mockContacts],
   notifications: [STORAGE_KEYS.mockNotifications, []],
   stockAlerts: [STORAGE_KEYS.mockStockAlerts, []],
+  returnRequests: [STORAGE_KEYS.mockReturnRequests, []],
 };
 
 const readCollection = (name) => {
@@ -710,6 +721,186 @@ export const mockDb = {
       };
     });
     return wait(summary.sort((left, right) => right.waiting - left.waiting).slice(0, 10));
+  },
+
+  // ----- Return / exchange requests (same rules as backend returnService) -----
+  returnEligibilityOf(order, requests, now = new Date()) {
+    const deadlines = ['delivered', 'completed'].includes(order.status) ? returnDeadlines(order) : null;
+    const open = requests.find((request) => OPEN_RETURN_STATUSES.includes(request.status)) || null;
+    const taken = new Map();
+    requests.filter((request) => !['rejected', 'cancelled'].includes(request.status)).forEach((request) => {
+      request.items.forEach((item) => taken.set(item.itemIndex, (taken.get(item.itemIndex) || 0) + item.quantity));
+    });
+    const items = (order.items || []).map((item, itemIndex) => ({
+      itemIndex,
+      name: item.name,
+      variantLabel: item.variantLabel || '',
+      price: item.price,
+      image: item.image || '',
+      remaining: Math.max(0, item.quantity - (taken.get(itemIndex) || 0)),
+    }));
+    const hasItems = items.some((item) => item.remaining > 0);
+    return {
+      canReturn: Boolean(deadlines && !open && hasItems && now <= deadlines.returnUntil),
+      canExchange: Boolean(deadlines && !open && hasItems && now <= deadlines.exchangeUntil),
+      returnUntil: deadlines?.returnUntil.toISOString() || null,
+      exchangeUntil: deadlines?.exchangeUntil.toISOString() || null,
+      openRequest: open ? { id: open.id, code: open.code, status: open.status } : null,
+      items,
+    };
+  },
+
+  ownOrderForReturn(orderId) {
+    const session = currentMockUser();
+    if (!session) fail('Vui lòng đăng nhập để tiếp tục', 401);
+    const order = read('orders').find((item) => item.id === orderId);
+    if (!order || order.userId !== session.id) fail('Không tìm thấy đơn hàng', 404);
+    return { session, order };
+  },
+
+  async returnEligibility(orderId) {
+    const { order } = this.ownOrderForReturn(orderId);
+    const requests = readCollection('returnRequests').filter((request) => request.orderId === order.id);
+    return wait(this.returnEligibilityOf(order, requests));
+  },
+
+  async createReturnRequest(payload) {
+    const { session, order } = this.ownOrderForReturn(payload.orderId);
+    const all = readCollection('returnRequests');
+    const requests = all.filter((request) => request.orderId === order.id);
+    const rules = this.returnEligibilityOf(order, requests);
+    const type = payload.type === 'exchange' ? 'exchange' : 'return';
+    const day = (value) => new Date(value).toLocaleDateString('vi-VN');
+    if (!['delivered', 'completed'].includes(order.status) || !rules.exchangeUntil) fail('Chỉ gửi yêu cầu đổi trả cho đơn hàng đã giao');
+    if (rules.openRequest) fail(`Đơn hàng đang có yêu cầu ${rules.openRequest.code} chưa xử lý xong`, 409);
+    if (type === 'return' && !rules.canReturn) fail(`Đã quá ${RETURN_DAYS} ngày kể từ khi nhận hàng (hạn ${day(rules.returnUntil)}) nên không thể trả hàng`);
+    if (type === 'exchange' && !rules.canExchange) fail(`Đã quá ${EXCHANGE_DAYS} ngày kể từ khi nhận hàng (hạn ${day(rules.exchangeUntil)}) nên không thể đổi máy`);
+    if (type === 'exchange' && !EXCHANGE_REASONS.includes(payload.reason)) fail('Đổi máy mới chỉ áp dụng khi máy lỗi do nhà sản xuất hoặc giao nhầm sản phẩm', 422);
+    const description = String(payload.description || '').trim();
+    if (description.length < 10) fail('Vui lòng mô tả tình trạng sản phẩm (10-1000 ký tự)', 422);
+    const items = (payload.items || []).map((line) => {
+      const source = order.items?.[Number(line.itemIndex)];
+      const available = rules.items[Number(line.itemIndex)]?.remaining || 0;
+      const quantity = Number(line.quantity);
+      if (!source) fail('Sản phẩm đổi trả không thuộc đơn hàng này', 422);
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > available) fail(`${source.name}: số lượng đổi trả tối đa là ${available}`, 422);
+      return {
+        itemIndex: Number(line.itemIndex),
+        productId: source.productId || null,
+        accessoryId: source.accessoryId || null,
+        variantId: source.variantId || null,
+        variantLabel: source.variantLabel || '',
+        type: source.type === 'accessory' || source.accessoryId ? 'accessory' : 'product',
+        name: source.name,
+        image: source.image || '',
+        price: source.price,
+        quantity,
+      };
+    });
+    if (!items.length) fail('Vui lòng chọn sản phẩm cần đổi trả', 422);
+    const account = {
+      bankName: String(payload.refundAccount?.bankName || '').trim(),
+      accountNumber: String(payload.refundAccount?.accountNumber || '').trim(),
+      accountName: String(payload.refundAccount?.accountName || '').trim(),
+    };
+    if (type === 'return' && (!account.bankName || !/^\d{6,20}$/.test(account.accountNumber) || !account.accountName)) {
+      fail('Vui lòng nhập tài khoản ngân hàng nhận tiền hoàn (ngân hàng, số tài khoản 6-20 chữ số, tên chủ tài khoản)', 422);
+    }
+    const itemsValue = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const fee = returnFee(type, itemsValue);
+    const now = new Date().toISOString();
+    const request = {
+      id: createId('return'),
+      code: `DT${order.orderNumber.slice(2)}-${requests.length + 1}`,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      userId: session.id,
+      type,
+      reason: payload.reason,
+      description: description.slice(0, 1000),
+      items,
+      itemsValue,
+      fee,
+      refundAmount: type === 'return' ? itemsValue - fee : 0,
+      refundAccount: type === 'return' ? account : { bankName: '', accountNumber: '', accountName: '' },
+      status: 'requested',
+      adminNote: '',
+      history: [{ status: 'requested', note: '', at: now }],
+      createdAt: now,
+      updatedAt: now,
+    };
+    write('returnRequests', [request, ...all]);
+    return wait(clone(request));
+  },
+
+  async myReturnRequests() {
+    const session = currentMockUser();
+    if (!session) fail('Vui lòng đăng nhập để tiếp tục', 401);
+    return wait(clone(readCollection('returnRequests').filter((request) => request.userId === session.id)));
+  },
+
+  async cancelReturnRequest(id) {
+    const session = currentMockUser();
+    if (!session) fail('Vui lòng đăng nhập để tiếp tục', 401);
+    const all = readCollection('returnRequests');
+    const request = all.find((item) => item.id === id && item.userId === session.id);
+    if (!request) fail('Không tìm thấy yêu cầu đổi trả', 404);
+    if (request.status !== 'cancelled') {
+      if (request.status !== 'requested') fail('Cửa hàng đã xử lý yêu cầu này nên bạn không thể huỷ. Vui lòng liên hệ hotline.');
+      request.status = 'cancelled';
+      request.updatedAt = new Date().toISOString();
+      request.history = [...request.history, { status: 'cancelled', note: '', at: request.updatedAt }];
+      write('returnRequests', all);
+    }
+    return wait(clone(request));
+  },
+
+  async adminReturnRequests(status = '') {
+    return wait(clone(readCollection('returnRequests').filter((request) => !status || request.status === status)));
+  },
+
+  async updateReturnRequest(id, { status, adminNote = '' }) {
+    const all = readCollection('returnRequests');
+    const request = all.find((item) => item.id === id);
+    if (!request) fail('Không tìm thấy yêu cầu đổi trả', 404);
+    if (!nextReturnStatuses(request).includes(status)) {
+      fail(`Không thể chuyển yêu cầu từ "${returnStatusLabel(request.status)}" sang "${returnStatusLabel(status)}"`);
+    }
+    const note = String(adminNote || '').trim().slice(0, 1000);
+    if (status === 'rejected' && !note) fail('Vui lòng ghi lý do từ chối để báo cho khách', 422);
+    if (status === 'refunded') {
+      const orders = read('orders');
+      const order = orders.find((item) => item.id === request.orderId);
+      if (!order) fail('Không tìm thấy đơn hàng của yêu cầu', 404);
+      order.refundedAmount = Number(order.refundedAmount || 0) + request.refundAmount;
+      if (order.refundedAmount >= order.total) order.paymentStatus = 'refunded';
+      write('orders', orders);
+    }
+    if (status === 'exchanged') {
+      const products = read('products');
+      const accessories = read('accessories');
+      request.items.forEach((item) => {
+        const catalog = item.type === 'accessory' ? accessories : products;
+        const current = catalog.find((entry) => entry.id === (item.type === 'accessory' ? item.accessoryId : item.productId));
+        const variant = current && item.variantId ? findVariant(current, item.variantId) : null;
+        const available = variant ? variant.stock : current?.stock;
+        if (!current || !(available >= item.quantity)) {
+          fail(`${item.name}${item.variantLabel ? ` (${item.variantLabel})` : ''} đã hết hàng nên chưa thể đổi máy mới`);
+        }
+        current.stock -= item.quantity;
+        if (variant) variant.stock -= item.quantity;
+      });
+      write('products', products);
+      write('accessories', accessories);
+    }
+    const now = new Date().toISOString();
+    request.status = status;
+    if (note) request.adminNote = note;
+    request.updatedAt = now;
+    request.history = [...request.history, { status, note, at: now }];
+    write('returnRequests', all);
+    pushNotification(returnNotice(request));
+    return wait(clone(request));
   },
 
   async notifications() {

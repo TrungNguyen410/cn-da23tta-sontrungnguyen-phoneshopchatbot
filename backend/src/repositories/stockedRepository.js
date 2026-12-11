@@ -27,6 +27,18 @@ class StockedRepository extends BaseRepository {
     return toResource(doc);
   }
 
+  // Hands out a replacement unit for an exchange: stock goes down but it is not a new sale.
+  async takeStock(id, quantity, session, variantId = null) {
+    const filter = { _id: id, isDeleted: false, stock: { $gte: quantity } };
+    const change = { stock: -quantity };
+    if (variantId) {
+      filter.variants = { $elemMatch: { id: variantId, stock: { $gte: quantity } } };
+      change['variants.$.stock'] = -quantity;
+    }
+    const doc = await this.model.findOneAndUpdate(filter, { $inc: change }, { returnDocument: 'after', session });
+    return toResource(doc);
+  }
+
   async findTopSelling(limit = 5) {
     return this.findAll({}, { sort: { sold: -1, createdAt: -1 }, limit });
   }

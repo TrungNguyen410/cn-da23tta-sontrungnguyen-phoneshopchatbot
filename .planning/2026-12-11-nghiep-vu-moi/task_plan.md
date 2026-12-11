@@ -4,10 +4,10 @@
 Làm 7 nghiệp vụ: thông báo (web + email), phiên bản sản phẩm, báo khi có hàng, đổi trả, nhận tại cửa hàng, hoá đơn công ty, đăng ký tư vấn trả góp. Mỗi task xong phải test xanh rồi commit cục bộ; cuối cùng test lại toàn bộ rồi push một lần. Không làm thu cũ đổi mới.
 
 ## Current Phase
-Phase 4
+Phase 5
 
 ## Next Step
-Phase 4: model ReturnRequest + quy tắc đổi trả (7 ngày trả, 30 ngày đổi lỗi, tính từ deliveredAt), API khách gửi yêu cầu và admin duyệt.
+Phase 5: fulfillmentMethod delivery|pickup, phí 0, không cần địa chỉ, trạng thái ready_for_pickup, giữ hàng 3 ngày rồi tự huỷ.
 
 ## Phases
 
@@ -37,11 +37,11 @@ Phase 4: model ReturnRequest + quy tắc đổi trả (7 ngày trả, 30 ngày �
 - **Status:** complete
 
 ### Phase 4: Đổi trả / bảo hành
-- [ ] Model ReturnRequest + luồng trạng thái; quy tắc 7 ngày (trả, phí 10%) / 30 ngày (đổi lỗi NSX) từ deliveredAt
-- [ ] Khách gửi yêu cầu ở Tài khoản; admin trang Đổi trả; hoàn tiền → paymentStatus refunded, bỏ khỏi doanh thu
-- [ ] Thông báo khi cập nhật; chatbot thấy trạng thái
-- [ ] Test → commit
-- **Status:** pending
+- [x] Model ReturnRequest + luồng trạng thái; quy tắc 7 ngày (trả, phí 10%) / 30 ngày (đổi lỗi NSX) từ deliveredAt
+- [x] Khách gửi yêu cầu ở Tài khoản; admin trang Đổi trả; hoàn tiền → paymentStatus refunded, bỏ khỏi doanh thu
+- [x] Thông báo khi cập nhật; chatbot thấy trạng thái
+- [x] Test → commit
+- **Status:** complete
 
 ### Phase 5: Nhận tại cửa hàng
 - [ ] fulfillmentMethod delivery|pickup; phí 0, không cần địa chỉ; trạng thái ready_for_pickup; giữ hàng 3 ngày

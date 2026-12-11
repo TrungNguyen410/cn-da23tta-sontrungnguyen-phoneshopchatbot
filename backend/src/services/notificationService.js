@@ -5,6 +5,7 @@ const AppError = require('../utils/AppError');
 
 const LIST_LIMIT = 30;
 const ORDERS_LINK = '/account?tab=orders';
+const RETURNS_LINK = '/account?tab=returns';
 const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')}đ`;
 
 // What the customer is told when their order moves to a status.
@@ -40,6 +41,32 @@ const orderStatusMessages = {
       title: `Đơn ${order.orderNumber} đã bị hủy`,
       message: 'Cửa hàng đã hủy đơn hàng của bạn. Vui lòng liên hệ hotline nếu cần hỗ trợ.',
     }),
+};
+
+// What the customer is told when the shop handles their return/exchange request.
+const returnStatusMessages = {
+  approved: (request) => ({
+    title: `Yêu cầu ${request.code} đã được duyệt`,
+    message: 'Bạn mang máy (đủ hộp, phụ kiện) tới cửa hàng hoặc gửi về PhoneShopAI để chúng tôi kiểm tra.',
+  }),
+  rejected: (request) => ({
+    title: `Yêu cầu ${request.code} chưa được chấp nhận`,
+    message: request.adminNote || 'Yêu cầu không đáp ứng điều kiện đổi trả. Vui lòng liên hệ hotline nếu cần hỗ trợ.',
+  }),
+  received: (request) => ({
+    title: `Đã nhận máy của yêu cầu ${request.code}`,
+    message: request.type === 'exchange'
+      ? 'Cửa hàng đã nhận máy và đang chuẩn bị máy mới để đổi cho bạn.'
+      : 'Cửa hàng đã nhận máy và đang làm thủ tục hoàn tiền.',
+  }),
+  refunded: (request) => ({
+    title: `Đã hoàn tiền yêu cầu ${request.code}`,
+    message: `PhoneShopAI đã hoàn ${formatMoney(request.refundAmount)} vào tài khoản bạn cung cấp (thường tới trong 3-5 ngày làm việc).`,
+  }),
+  exchanged: (request) => ({
+    title: `Đã đổi máy mới cho yêu cầu ${request.code}`,
+    message: 'Máy mới cùng model đã được giao cho bạn. Cảm ơn bạn đã tin tưởng PhoneShopAI.',
+  }),
 };
 
 class NotificationService {
@@ -89,6 +116,20 @@ class NotificationService {
       message: `PhoneShopAI đã nhận ${formatMoney(order.total)} cho đơn ${order.orderNumber} và xác nhận đơn hàng.`,
       link: ORDERS_LINK,
       orderId: order.id,
+    });
+  }
+
+  async returnStatusChanged(request) {
+    const build = returnStatusMessages[request?.status];
+    if (!request?.userId || !build) return null;
+    const { title, message } = build(request);
+    return this.notify({
+      userId: request.userId,
+      type: 'return',
+      title,
+      message,
+      link: RETURNS_LINK,
+      orderId: request.orderId,
     });
   }
 
