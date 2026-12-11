@@ -44,7 +44,7 @@ const collections = {
   contacts: [STORAGE_KEYS.mockContacts, mockContacts],
 };
 
-const read = (name) => {
+const readCollection = (name) => {
   const [key, initial] = collections[name];
   const value = storage.get(key);
   if (value) return value;
@@ -55,6 +55,60 @@ const read = (name) => {
 const write = (name, value) => {
   storage.set(collections[name][0], value);
   return clone(value);
+};
+
+// Same minutes as the backend default (BANK_TRANSFER_TIMEOUT_MINUTES).
+export const MOCK_BANK_TRANSFER_TIMEOUT_MINUTES = 15;
+
+// Puts a cancelled order's items back in stock and frees its voucher use.
+const releaseOrderStock = (order) => {
+  const products = readCollection('products');
+  const accessories = readCollection('accessories');
+  (order.items || []).forEach((item) => {
+    const catalog = item.type === 'accessory' ? accessories : products;
+    const current = catalog.find(
+      (entry) => entry.id === (item.accessoryId || item.productId || item.id),
+    );
+    if (current) {
+      current.stock = Number(current.stock || 0) + Number(item.quantity);
+      current.sold = Math.max(0, Number(current.sold || 0) - Number(item.quantity));
+    }
+  });
+  if (order.voucherCode && !order.voucherUsageReleased) {
+    const vouchers = readCollection('vouchers');
+    const voucher = vouchers.find((item) => item.code === order.voucherCode);
+    if (voucher) voucher.used = Math.max(0, Number(voucher.used || 0) - 1);
+    write('vouchers', vouchers);
+    order.voucherUsageReleased = true;
+  }
+  write('products', products);
+  write('accessories', accessories);
+};
+
+// Mock-mode counterpart of the backend job: unpaid bank-transfer orders past paymentDueAt
+// that the shop has not confirmed are cancelled and their stock released.
+const expireOverdueBankOrders = (now = Date.now()) => {
+  const orders = readCollection('orders');
+  const overdue = orders.filter((order) => (
+    order.paymentMethod === 'bank'
+    && order.status === 'pending'
+    && ['pending', 'failed', undefined].includes(order.paymentStatus)
+    && order.paymentDueAt
+    && new Date(order.paymentDueAt).getTime() <= now
+  ));
+  if (!overdue.length) return;
+  overdue.forEach((order) => {
+    releaseOrderStock(order);
+    order.status = 'cancelled';
+    order.cancelReason = 'payment_timeout';
+    order.updatedAt = new Date(now).toISOString();
+  });
+  write('orders', orders);
+};
+
+const read = (name) => {
+  if (name === 'orders') expireOverdueBankOrders();
+  return readCollection(name);
 };
 
 const publicUser = ({ password: _password, ...user }) => user;
@@ -391,6 +445,10 @@ export const mockDb = {
       id: createId('order'),
       orderNumber: `TP${now.toISOString().slice(2, 10).replaceAll('-', '')}${String(orders.length + 1).padStart(2, '0')}`,
       status: 'pending',
+      paymentStatus: 'pending',
+      paymentDueAt: (payload.paymentMethod || 'cod') === 'bank'
+        ? new Date(now.getTime() + MOCK_BANK_TRANSFER_TIMEOUT_MINUTES * 60 * 1000).toISOString()
+        : null,
       createdAt: now.toISOString(),
       updatedAt: now.toISOString(),
     };
@@ -438,30 +496,19 @@ export const mockDb = {
       if (['shipping', 'delivered', 'completed'].includes(order.status)) {
         fail('Đơn hàng không còn có thể hủy', 400);
       }
-      const products = read('products');
-      const accessories = read('accessories');
-      (order.items || []).forEach((item) => {
-        const catalog = item.type === 'accessory' ? accessories : products;
-        const current = catalog.find(
-          (entry) => entry.id === (item.accessoryId || item.productId || item.id),
-        );
-        if (current) {
-          current.stock = Number(current.stock || 0) + Number(item.quantity);
-          current.sold = Math.max(0, Number(current.sold || 0) - Number(item.quantity));
-        }
-      });
-      if (order.voucherCode && !order.voucherUsageReleased) {
-        const vouchers = read('vouchers');
-        const voucher = vouchers.find((item) => item.code === order.voucherCode);
-        if (voucher) voucher.used = Math.max(0, Number(voucher.used || 0) - 1);
-        write('vouchers', vouchers);
-        order.voucherUsageReleased = true;
+      releaseOrderStock(order);
+    }
+    const now = new Date().toISOString();
+    if (['delivered', 'completed'].includes(status)) {
+      if (!order.deliveredAt) order.deliveredAt = now;
+      // The shipper collects COD money on delivery, as in the backend.
+      if (order.paymentMethod === 'cod' && ['pending', undefined].includes(order.paymentStatus)) {
+        order.paymentStatus = 'paid';
+        order.paymentAudit = { confirmedBy: null, confirmedAt: now, note: 'Đã thu tiền mặt khi giao hàng (COD).' };
       }
-      write('products', products);
-      write('accessories', accessories);
     }
     order.status = status;
-    order.updatedAt = new Date().toISOString();
+    order.updatedAt = now;
     write('orders', orders);
     return wait(clone(order));
   },

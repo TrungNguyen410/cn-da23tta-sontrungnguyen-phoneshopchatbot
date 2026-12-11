@@ -55,6 +55,8 @@ const orderSchema = new mongoose.Schema(
       default: 'pending',
     },
     paymentReference: { type: String, default: '' },
+    // Bank-transfer orders only: past this time an unpaid order is cancelled automatically.
+    paymentDueAt: { type: Date, default: null },
     // Bumped inside every payment/cancel transaction so concurrent ones conflict and retry in order.
     paymentLockVersion: { type: Number, default: 0 },
     paymentAudit: {
@@ -65,6 +67,10 @@ const orderSchema = new mongoose.Schema(
     shippingProvider: { type: String, default: 'PhoneShopAI Express' },
     trackingNumber: { type: String, default: '' },
     estimatedDelivery: { type: Date, default: null },
+    // When the order reached the customer; revenue is counted on this date.
+    deliveredAt: { type: Date, default: null },
+    // 'payment_timeout' when the system cancelled an unpaid bank-transfer order; empty otherwise.
+    cancelReason: { type: String, enum: ['', 'payment_timeout'], default: '' },
     customer: { type: customerSchema, required: true },
     note: { type: String, default: '' },
     voucherCode: { type: String, default: null },

@@ -367,6 +367,7 @@ const run = async () => {
       discount: 200000,
       shippingFee: 0,
       note: 'Bank transfer received.',
+      paymentStatus: 'paid',
       items: [
         { id: 'phone-3', productId: 'phone-3', name: products[2].name, image: products[2].image, price: products[2].price, quantity: 1, type: 'product' },
       ],
@@ -382,6 +383,7 @@ const run = async () => {
       discount: 30000,
       shippingFee: 30000,
       note: 'Out for delivery.',
+      paymentStatus: 'paid',
       items: [
         { id: 'accessory-1', accessoryId: 'accessory-1', name: accessories[0].name, image: accessories[0].image, price: accessories[0].price, quantity: 1, type: 'accessory' },
       ],
@@ -397,6 +399,8 @@ const run = async () => {
       discount: 0,
       shippingFee: 0,
       note: 'Delivered, waiting completion confirmation.',
+      paymentStatus: 'paid',
+      deliveredAt: new Date(),
       items: [
         { id: 'phone-4', productId: 'phone-4', name: products[3].name, image: products[3].image, price: products[3].price, quantity: 1, type: 'product' },
       ],
@@ -412,6 +416,8 @@ const run = async () => {
       discount: 0,
       shippingFee: 0,
       note: 'Completed sample order.',
+      paymentStatus: 'paid',
+      deliveredAt: new Date(),
       items: [
         { id: 'phone-1', productId: 'phone-1', name: products[0].name, image: products[0].image, price: products[0].price, quantity: 1, type: 'product' },
       ],
@@ -471,7 +477,7 @@ const run = async () => {
     { _id: 'setting-1', key: 'storeName', value: 'PhoneShopAI', group: 'general', label: 'Store name' },
     { _id: 'setting-2', key: 'hotline', value: '1900 6868', group: 'general', label: 'Hotline' },
     { _id: 'setting-3', key: 'email', value: 'support@phoneshopai.vn', group: 'general', label: 'Support email' },
-    { _id: 'setting-4', key: 'address', value: '123 Nguyen Hue, District 1, Ho Chi Minh City', group: 'general', label: 'Store address' },
+    { _id: 'setting-4', key: 'address', value: '123 Nguyễn Huệ, Phường Sài Gòn, TP. Hồ Chí Minh', group: 'general', label: 'Store address' },
     { _id: 'setting-5', key: 'freeShippingThreshold', value: 10000000, group: 'checkout', label: 'Free shipping threshold' },
     { _id: 'setting-9', key: 'storeProvince', value: 'TP. Hồ Chí Minh', group: 'checkout', label: 'Store province' },
     { _id: 'setting-10', key: 'storeWard', value: 'Phường Sài Gòn', group: 'checkout', label: 'Store ward' },
@@ -513,15 +519,17 @@ const run = async () => {
       category: 'payment',
       keywords: ['thanh toán', 'thanh toan', 'chuyển khoản', 'chuyen khoan', 'cod', 'vietqr', 'sepay', 'qr', 'momo', 'vnpay'],
       content: 'Hỗ trợ thanh toán khi nhận hàng (COD), chuyển khoản ngân hàng qua mã VietQR (hệ thống tự động xác nhận khi nhận được tiền, '
-        + 'ghi đúng nội dung là mã đơn hàng). Cửa hàng không nhận thanh toán qua ví MoMo hay cổng VNPay.',
+        + 'ghi đúng nội dung là mã đơn hàng). Đơn chuyển khoản cần thanh toán trong 15 phút kể từ khi đặt; quá hạn chưa nhận đủ tiền '
+        + 'thì đơn tự hủy và sản phẩm được trả lại kho, tiền chuyển sau khi đơn đã hủy sẽ được hoàn lại. '
+        + 'Cửa hàng không nhận thanh toán qua ví MoMo hay cổng VNPay.',
     },
     {
       _id: 'kb-installment',
       title: 'Mua trả góp',
       category: 'installment',
       keywords: ['trả góp', 'tra gop', 'góp', '0%', 'lãi suất'],
-      content: 'Hỗ trợ trả góp 0% qua thẻ tín dụng của các ngân hàng liên kết cho đơn từ 3.000.000đ, kỳ hạn 6-12 tháng. '
-        + 'Trả góp qua công ty tài chính cần CCCD, duyệt hồ sơ khoảng 15 phút tại cửa hàng.',
+      content: 'Hiện cửa hàng chưa hỗ trợ mua trả góp, kể cả trả góp qua thẻ tín dụng hay qua công ty tài chính. '
+        + 'Khách có thể thanh toán khi nhận hàng (COD) hoặc chuyển khoản ngân hàng qua mã VietQR.',
     },
     {
       _id: 'kb-store',
@@ -529,7 +537,7 @@ const run = async () => {
       category: 'store',
       keywords: ['địa chỉ', 'dia chi', 'hotline', 'giờ mở cửa', 'mo cua', 'liên hệ', 'cửa hàng'],
       content: 'Cửa hàng mở cửa 8:00-21:30 tất cả các ngày trong tuần. Hotline 1900 6868, email support@phoneshopai.vn, '
-        + 'địa chỉ 123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh.',
+        + 'địa chỉ 123 Nguyễn Huệ, Phường Sài Gòn, TP. Hồ Chí Minh.',
     },
   ]);
 

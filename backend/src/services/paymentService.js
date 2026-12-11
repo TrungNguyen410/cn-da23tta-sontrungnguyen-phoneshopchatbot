@@ -33,6 +33,7 @@ class PaymentService {
           ...(bankEnabled
             ? {
                 autoConfirm: Boolean(env.sepay?.webhookApiKey),
+                timeoutMinutes: env.bank.transferTimeoutMinutes,
                 display: {
                   bankName: bank.name,
                   bankBin: bank.bin,

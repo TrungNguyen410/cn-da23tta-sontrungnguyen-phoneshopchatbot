@@ -129,7 +129,7 @@ export default function Header() {
         <div className="container topbar-inner">
           <div className="topbar-marquee">
             <span><i />Miễn phí vận chuyển đơn từ <strong>10 triệu</strong></span>
-            <span><i />Trả góp 0% qua thẻ tín dụng</span>
+            <span><i />Thanh toán COD hoặc chuyển khoản VietQR</span>
             <span><i />Trợ lý AI tư vấn 24/7</span>
           </div>
           <div className="topbar-links">

@@ -1136,7 +1136,7 @@ h4 {
   font-size: 0.7rem;
 }
 
-.hero-chip-installment {
+.hero-chip-payment {
   top: 92px;
   right: 420px;
 }
@@ -4854,7 +4854,7 @@ h4 {
     right: calc(50% - 130px);
   }
 
-  .hero-chip-installment,
+  .hero-chip-payment,
   .hero-chip-warranty {
     display: none;
   }

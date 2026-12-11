@@ -81,7 +81,7 @@ export default function OrderSuccess() {
           </div>
           {order.trackingNumber && <div className="order-shipping-note"><strong>{order.shippingProvider || 'Đơn vị giao hàng'}</strong><span>Mã vận đơn: <b>{order.trackingNumber}</b></span>{order.estimatedDelivery && <span>Dự kiến giao: {formatDate(order.estimatedDelivery, true)}</span>}</div>}
           <div className="success-total"><span>Tổng thanh toán</span><strong>{formatCurrency(order.total)}</strong></div>
-          {order.paymentMethod === 'bank' && <BankTransferPanel order={order} onPaid={setOrder} />}
+          {order.paymentMethod === 'bank' && <BankTransferPanel order={order} onChange={setOrder} />}
           <div className="success-actions">
             <Link className="btn btn-light" to="/"><FiHome /> Về trang chủ</Link>
             <Link className="btn btn-primary" to="/order-lookup"><FiPackage /> Tra cứu đơn</Link>

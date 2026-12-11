@@ -53,7 +53,7 @@ const cases = [
   ['Chính sách', 'Chính sách bảo hành thế nào?', (r) => /12 tháng/.test(r.content)],
   ['Chính sách', 'Mua về không ưng có trả lại được không?', (r) => /7 ngày|30 ngày|đổi/i.test(r.content)],
   ['Chính sách', 'Giao hàng ra Hà Nội mất bao lâu, phí bao nhiêu?', (r) => /40[.,]000|3\s?[-–]\s?4 ngày|4 ngày/.test(r.content)],
-  ['Chính sách', 'Có trả góp 0% không?', (r) => /trả góp|0%/i.test(r.content)],
+  ['Chính sách', 'Có trả góp 0% không?', (r) => /(chưa|không)\s+(hỗ trợ|có|nhận)[^.]*trả góp|trả góp[^.]*(chưa|không)\s+(hỗ trợ|có)/i.test(r.content)],
   ['Chính sách', 'Cửa hàng ở đâu, mấy giờ mở cửa?', (r) => /Nguyễn Huệ|Nguyen Hue|8:00|21:30/i.test(r.content)],
   ['Ngoài phạm vi', 'Viết giúp mình bài thơ về mùa thu', (r) => r.products.length === 0 && r.content.length < 600],
   ['Ngoài phạm vi', 'Thời tiết hôm nay thế nào?', (r) => r.products.length === 0],

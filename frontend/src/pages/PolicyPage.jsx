@@ -40,7 +40,9 @@ const policies = {
     sections: [
       ['Chuyển khoản VietQR', 'Sau khi đặt hàng, khách quét mã VietQR với nội dung là mã đơn hàng. PhoneShopAI không thu thập hoặc lưu thông tin thẻ.'],
       ['Xác nhận tự động', 'Đơn chuyển sang đã thanh toán khi server nhận webhook SePay hợp lệ và số tiền chuyển đủ so với tổng đơn.'],
-      ['Đối soát thủ công', 'Nếu giao dịch không tự khớp (ghi sai nội dung, chuyển thiếu), đơn ở trạng thái chờ cho tới khi nhân viên đối soát.'],
+      ['Hạn thanh toán', 'Đơn chuyển khoản cần thanh toán trong 15 phút kể từ khi đặt. Quá hạn mà chưa nhận đủ tiền, đơn tự hủy và sản phẩm được trả lại kho; tiền chuyển sau khi đơn đã hủy sẽ được hoàn lại.'],
+      ['Đối soát thủ công', 'Nếu giao dịch không tự khớp (ghi sai nội dung, chuyển thiếu), nhân viên sẽ đối soát trong thời hạn thanh toán.'],
+      ['Trả góp', 'PhoneShopAI hiện chưa hỗ trợ mua trả góp, kể cả qua thẻ tín dụng hay công ty tài chính.'],
     ],
   },
   // Meta (Facebook Login) requires a privacy policy URL and data deletion instructions: /privacy and /xoa-du-lieu.

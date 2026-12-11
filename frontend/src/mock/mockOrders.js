@@ -34,6 +34,9 @@ export const mockOrders = rawOrders.map(([orderNumber, userId, status, start, co
     discount: index === 1 ? 200000 : 0,
     total: subtotal + shippingFee - (index === 1 ? 200000 : 0),
     paymentMethod: ['cod', 'bank'][index % 2],
+    // Bank orders are shipped only once paid; COD is paid on delivery.
+    paymentStatus: ['completed', 'shipping'].includes(status) ? 'paid' : 'pending',
+    deliveredAt: status === 'completed' ? createdAt : null,
     customer: {
       fullName: index < 2 ? 'Nguyễn Minh Anh' : index === 2 || index === 4 ? 'Trần Hoàng Nam' : 'Lê Thảo Vy',
       email: index < 2 ? 'user@gmail.com' : 'customer@example.com',

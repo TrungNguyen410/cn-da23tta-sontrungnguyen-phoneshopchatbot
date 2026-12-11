@@ -23,6 +23,11 @@ const parseHttpUrl = (name, developmentFallback = '') => {
   return parsed;
 };
 
+const positiveNumber = (value, fallback) => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+};
+
 const isLoopbackHostname = (hostname) => {
   const normalized = hostname
     .toLowerCase()
@@ -149,6 +154,8 @@ const env = {
     bin: process.env.BANK_BIN || '',
     accountNumber: process.env.BANK_ACCOUNT_NUMBER || '',
     accountName: process.env.BANK_ACCOUNT_NAME || '',
+    // An unpaid bank-transfer order is cancelled (and its stock released) after this many minutes.
+    transferTimeoutMinutes: positiveNumber(process.env.BANK_TRANSFER_TIMEOUT_MINUTES, 15),
   },
   sepay: {
     webhookApiKey: String(process.env.SEPAY_WEBHOOK_API_KEY || '').trim(),

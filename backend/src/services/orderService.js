@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const AppError = require('../utils/AppError');
+const env = require('../config/env');
 const accessoryRepository = require('../repositories/accessoryRepository');
 const orderRepository = require('../repositories/orderRepository');
 const paymentTransactionRepository = require('../repositories/paymentTransactionRepository');
@@ -300,6 +301,9 @@ class OrderService {
 
         await this.decrementInventory(items, session);
         const orderNumber = await this.generateOrderNumber(session);
+        const paymentDueAt = paymentMethod === 'bank'
+          ? new Date(Date.now() + env.bank.transferTimeoutMinutes * 60 * 1000)
+          : null;
         return orderRepository.create({
           orderNumber,
           idempotencyKey: idempotencyKey || undefined,
@@ -314,6 +318,7 @@ class OrderService {
           paymentMethod,
           paymentStatus: 'pending',
           paymentReference: payload.paymentReference || '',
+          paymentDueAt,
           shippingProvider: 'PhoneShopAI Express',
           // Derived from the unique order number so two orders created together never share one.
           trackingNumber: `TPX${orderNumber.slice(2)}`,
@@ -439,19 +444,35 @@ class OrderService {
     if (requiresPayment && order.paymentMethod === 'bank' && order.paymentStatus !== 'paid') {
       throw new AppError('Đơn chuyển khoản chưa được thanh toán nên chưa thể giao hàng', 400);
     }
+    const reachedCustomer = ['delivered', 'completed'].includes(status);
+    const now = new Date();
+    const changes = { status };
+    if (reachedCustomer && !order.deliveredAt) changes.deliveredAt = now;
+    // The shipper collects COD money on delivery, so the order is paid from then on.
+    const collectsCod = reachedCustomer && order.paymentMethod === 'cod' && order.paymentStatus === 'pending';
+    if (collectsCod) {
+      changes.paymentStatus = 'paid';
+      changes.paymentAudit = {
+        confirmedBy: null,
+        confirmedAt: now,
+        note: 'Đã thu tiền mặt khi giao hàng (COD).',
+      };
+    }
     const updated = await orderRepository.updateState(
       id,
       {
         status: order.status,
         ...(requiresPayment && order.paymentMethod === 'bank' ? { paymentStatus: 'paid' } : {}),
+        ...(collectsCod ? { paymentStatus: 'pending' } : {}),
       },
-      { status },
+      changes,
     );
     if (!updated) throw new AppError('Đơn hàng vừa thay đổi. Vui lòng tải lại và thử lại.', 409);
     return updated;
   }
 
-  async cancelOrderInSession(id, user, session) {
+  // options.statuses narrows which statuses may be cancelled; options.reason is stored as cancelReason.
+  async cancelOrderInSession(id, user, session, options = {}) {
     const found = await orderRepository.findById(id, { session });
     if (!found) throw new AppError('Không tìm thấy đơn hàng', 404);
     if (user && user.role !== 'admin' && found.userId !== user.id) {
@@ -477,8 +498,9 @@ class OrderService {
 
     const previous = await orderRepository.transitionToCancelled(
       id,
-      isCustomer ? ['pending'] : ['pending', 'confirmed'],
+      options.statuses || (isCustomer ? ['pending'] : ['pending', 'confirmed']),
       session,
+      options.reason ? { cancelReason: options.reason } : {},
     );
     if (!previous) {
       const current = await orderRepository.findById(id, { session });
@@ -516,6 +538,29 @@ class OrderService {
 
   async cancelOrder(id, user) {
     return withTransaction((session) => this.cancelOrderInSession(id, user, session));
+  }
+
+  // Bank-transfer orders still waiting for money after paymentDueAt are cancelled so their stock
+  // goes back on sale. Only orders the shop has not confirmed yet; money arriving later is flagged
+  // for refund by the payment service, the same as for any cancelled order.
+  async expireUnpaidBankOrders(now = new Date()) {
+    const overdue = await orderRepository.findOverdueBankOrders(now);
+    const expired = [];
+    for (const order of overdue) {
+      try {
+        const cancelled = await withTransaction((session) => this.cancelOrderInSession(
+          order.id,
+          null,
+          session,
+          { statuses: ['pending'], reason: 'payment_timeout' },
+        ));
+        if (cancelled?.cancelReason === 'payment_timeout') expired.push(cancelled.orderNumber);
+      } catch (error) {
+        // Paid or confirmed meanwhile: the order is no longer overdue, so it is left as it is.
+        if (!(error instanceof AppError)) throw error;
+      }
+    }
+    return expired;
   }
 
   async cancel(id, user) {

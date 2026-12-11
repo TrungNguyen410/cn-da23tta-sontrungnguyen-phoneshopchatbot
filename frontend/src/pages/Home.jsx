@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   FiArrowRight,
   FiAward,
+  FiCreditCard,
   FiPause,
-  FiPercent,
   FiPlay,
   FiRefreshCcw,
   FiSend,
@@ -144,7 +144,7 @@ export default function Home() {
             <div className="hero-stage" aria-hidden="true">
               <Phone3D className="hero-phone hero-phone-back" tone="pink" ry={150} rx={10} rz={8} layers={8} />
               <Phone3D className="hero-phone hero-phone-front" tone="violet" ry={-20} rx={8} rz={-4} layers={10} />
-              <span className="hero-chip hero-chip-installment"><FiPercent /><span><b>Trả góp 0%</b><small>Kỳ hạn 6–12 tháng</small></span></span>
+              <span className="hero-chip hero-chip-payment"><FiCreditCard /><span><b>Chuyển khoản VietQR</b><small>Tự xác nhận khi nhận tiền</small></span></span>
               {spotlight && (
                 <span className="hero-chip hero-chip-product"><FiStar /><span><b>{spotlight.name}</b><small>từ {formatCurrency(spotlight.price)}</small></span></span>
               )}

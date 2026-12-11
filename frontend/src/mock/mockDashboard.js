@@ -6,7 +6,7 @@ const TOP_PRODUCTS = 5;
 const TOP_CUSTOMERS = 10;
 const LOW_STOCK_SHOWN = 20;
 const REVENUE_STATUSES = ['delivered', 'completed'];
-const STATUS_KEYS = ['pending', 'confirmed', 'shipping', 'completed', 'cancelled'];
+const STATUS_KEYS = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
 const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
 
 // Calendar parts in Vietnam time (UTC+7, no daylight saving), as the backend groups revenue.
@@ -37,7 +37,8 @@ export function buildRevenue(orders = [], { year, month, now = new Date() } = {}
   orders
     .filter((order) => REVENUE_STATUSES.includes(order.status))
     .forEach((order) => {
-      const parts = vietnamParts(order.createdAt);
+      // Counted on the delivery date, as the backend does; older orders fall back to the order date.
+      const parts = vietnamParts(order.deliveredAt || order.createdAt);
       const total = Number(order.total || 0);
       const yearEntry = yearly.find((entry) => entry.year === parts.year);
       if (yearEntry) yearEntry.total += total;
@@ -100,9 +101,7 @@ export function buildDashboard({ products = [], accessories = [], orders = [], u
     },
     orderStatus: STATUS_KEYS.map((status) => ({
       status,
-      count: orders.filter((order) => (
-        status === 'completed' ? REVENUE_STATUSES.includes(order.status) : order.status === status
-      )).length,
+      count: orders.filter((order) => order.status === status).length,
     })),
   };
 }

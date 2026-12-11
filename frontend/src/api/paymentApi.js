@@ -1,5 +1,5 @@
 import { USE_MOCK } from '../utils/constants';
-import { mockDb } from '../mock/mockDb';
+import { MOCK_BANK_TRANSFER_TIMEOUT_MINUTES, mockDb } from '../mock/mockDb';
 import axiosClient from './axiosClient';
 
 export const paymentApi = {
@@ -10,6 +10,7 @@ export const paymentApi = {
             cod: { enabled: true },
             bank: {
               enabled: true,
+              timeoutMinutes: MOCK_BANK_TRANSFER_TIMEOUT_MINUTES,
               display: {
                 bankName: 'PhoneShopAI Demo Bank',
                 bankBin: '970436',

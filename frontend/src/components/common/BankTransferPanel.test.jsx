@@ -64,6 +64,44 @@ describe('BankTransferPanel', () => {
     expect(onPaid).toHaveBeenCalledWith(expect.objectContaining({ paymentStatus: 'paid' }));
   });
 
+  it('shows the payment deadline with a countdown', async () => {
+    paymentApi.getConfig.mockResolvedValue({ providers: { bank: { enabled: true, autoConfirm: false, timeoutMinutes: 15, display } } });
+    const dueAt = new Date(Date.now() + 14 * 60 * 1000 + 30 * 1000).toISOString();
+
+    render(<BankTransferPanel order={{ ...order, paymentDueAt: dueAt }} />);
+
+    expect(await screen.findByText(/Vui lòng chuyển khoản trước/)).toBeInTheDocument();
+    expect(screen.getByText(/^14:(30|29)$/)).toBeInTheDocument();
+    expect(screen.getByText(/đơn sẽ tự hủy/)).toBeInTheDocument();
+  });
+
+  it('hides the QR code once the deadline has passed', async () => {
+    paymentApi.getConfig.mockResolvedValue({ providers: { bank: { enabled: true, autoConfirm: false, display } } });
+
+    render(<BankTransferPanel order={{ ...order, paymentDueAt: new Date(Date.now() - 1000).toISOString() }} />);
+
+    expect(await screen.findByText('Đã quá hạn thanh toán')).toBeInTheDocument();
+    expect(screen.queryByAltText('Mã QR chuyển khoản PhoneShopAI')).not.toBeInTheDocument();
+  });
+
+  it('switches to the cancelled notice when polling finds the order expired', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    paymentApi.getConfig.mockResolvedValue({ providers: { bank: { enabled: true, autoConfirm: true, timeoutMinutes: 15, display } } });
+    orderApi.getById.mockResolvedValue({ ...order, status: 'cancelled', cancelReason: 'payment_timeout' });
+    const onChange = vi.fn();
+
+    render(<BankTransferPanel order={order} onChange={onChange} />);
+    expect(await screen.findByText(/tự động xác nhận/)).toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+
+    expect(await screen.findByText('Đơn hàng đã hủy')).toBeInTheDocument();
+    expect(screen.getByText(/Quá 15 phút chưa nhận được thanh toán/)).toBeInTheDocument();
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ status: 'cancelled' }));
+  });
+
   it('renders nothing when bank transfer is disabled', async () => {
     paymentApi.getConfig.mockResolvedValue({ providers: { bank: { enabled: false } } });
 

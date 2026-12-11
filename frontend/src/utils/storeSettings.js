@@ -5,7 +5,7 @@ export const DEFAULT_STORE_SETTINGS = {
   storeName: 'PhoneShopAI',
   hotline: '1900 6868',
   email: 'support@phoneshopai.vn',
-  address: '123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh',
+  address: '123 Nguyễn Huệ, Phường Sài Gòn, TP. Hồ Chí Minh',
   logo: '',
   facebook: 'https://facebook.com/phoneshopai',
   instagram: 'https://instagram.com/phoneshopai',

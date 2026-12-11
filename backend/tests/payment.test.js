@@ -37,6 +37,7 @@ describe('Payment configuration', () => {
     expect(response.body.data.providers.bank).toEqual({
       enabled: true,
       autoConfirm: false,
+      timeoutMinutes: 15,
       display: {
         bankName: 'Test Bank',
         bankBin: '970436',

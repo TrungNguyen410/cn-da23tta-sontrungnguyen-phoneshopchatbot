@@ -69,7 +69,7 @@ class OrderRepository extends BaseRepository {
     return counter.value;
   }
 
-  async transitionToCancelled(id, statuses, session) {
+  async transitionToCancelled(id, statuses, session, extra = {}) {
     const order = await Order.findOneAndUpdate(
       {
         _id: id,
@@ -77,10 +77,22 @@ class OrderRepository extends BaseRepository {
         status: { $in: statuses },
         paymentStatus: { $nin: ['paid', 'refund_required', 'refunded'] },
       },
-      { status: 'cancelled' },
+      { ...extra, status: 'cancelled' },
       { returnDocument: 'before', runValidators: true, session },
     );
     return order?.toJSON() || null;
+  }
+
+  // Unpaid bank-transfer orders the shop has not confirmed, whose payment deadline has passed.
+  async findOverdueBankOrders(now) {
+    const orders = await Order.find({
+      isDeleted: false,
+      paymentMethod: 'bank',
+      status: 'pending',
+      paymentStatus: { $in: ['pending', 'failed'] },
+      paymentDueAt: { $ne: null, $lte: now },
+    }).sort({ paymentDueAt: 1 }).limit(100);
+    return orders.map((order) => order.toJSON());
   }
 
   async claimVoucherUsageRelease(id, session) {
@@ -154,18 +166,16 @@ class OrderRepository extends BaseRepository {
     return this.findPage(filter, { page, limit });
   }
 
+  // Revenue is counted on the day the order reached the customer. Orders delivered before
+  // deliveredAt was recorded fall back to their creation date.
   async revenueBetween(start, end, unit) {
     return Order.aggregate([
-      {
-        $match: {
-          isDeleted: false,
-          status: { $in: REVENUE_STATUSES },
-          createdAt: { $gte: start, $lt: end },
-        },
-      },
+      { $match: { isDeleted: false, status: { $in: REVENUE_STATUSES } } },
+      { $addFields: { revenueAt: { $ifNull: ['$deliveredAt', '$createdAt'] } } },
+      { $match: { revenueAt: { $gte: start, $lt: end } } },
       {
         $group: {
-          _id: { [`$${unit}`]: { date: '$createdAt', timezone: REPORT_TIMEZONE } },
+          _id: { [`$${unit}`]: { date: '$revenueAt', timezone: REPORT_TIMEZONE } },
           total: { $sum: '$total' },
         },
       },
@@ -205,18 +215,8 @@ class OrderRepository extends BaseRepository {
   async countByStatus() {
     return Order.aggregate([
       { $match: { isDeleted: false } },
-      {
-        $group: {
-          _id: {
-            $cond: [
-              { $in: ['$status', ['delivered', 'completed']] },
-              'completed',
-              '$status',
-            ],
-          },
-          count: { $sum: 1 },
-        },
-      },
+      // Delivered and completed are reported apart: delivered orders still await completion.
+      { $group: { _id: '$status', count: { $sum: 1 } } },
     ]);
   }
 

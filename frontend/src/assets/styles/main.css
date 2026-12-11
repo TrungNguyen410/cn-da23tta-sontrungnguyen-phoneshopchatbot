@@ -2372,6 +2372,29 @@ p {
   color: var(--success);
 }
 
+.bank-transfer-deadline {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  color: var(--color-warning);
+  border-radius: 12px;
+  background: var(--color-warning-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.bank-transfer-deadline svg {
+  vertical-align: -2px;
+}
+
+.bank-transfer-cancelled h2 {
+  color: var(--color-danger);
+}
+
+.bank-transfer-cancelled .bank-transfer-note {
+  color: var(--color-ink-muted);
+  background: var(--color-danger-soft);
+}
+
 .spin {
   animation: spin 1.2s linear infinite;
   vertical-align: -2px;
