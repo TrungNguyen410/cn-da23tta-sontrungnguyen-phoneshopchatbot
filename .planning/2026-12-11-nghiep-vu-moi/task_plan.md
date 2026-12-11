@@ -7,7 +7,7 @@ Làm 7 nghiệp vụ: thông báo (web + email), phiên bản sản phẩm, báo
 Phase 8
 
 ## Next Step
-Phase 8: chạy lại toàn bộ test backend/frontend + lint + build + đánh giá chatbot offline; cập nhật README (số test, tính năng); push main; theo dõi CI.
+Push main và theo dõi CI.
 
 ## Phases
 
@@ -61,7 +61,7 @@ Phase 8: chạy lại toàn bộ test backend/frontend + lint + build + đánh g
 - **Status:** complete
 
 ### Phase 8: Kiểm tra lại toàn bộ + push
-- [ ] backend npm test, frontend test + lint + build, bộ câu hỏi chatbot offline
+- [x] backend npm test, frontend test + lint + build, bộ câu hỏi chatbot offline
 - [ ] README số test + tính năng; push main; theo dõi CI
 - **Status:** pending
 

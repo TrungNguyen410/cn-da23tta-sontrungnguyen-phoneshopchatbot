@@ -13,6 +13,16 @@ Hai câu nhóm "Đơn của tôi" và "Phí ship" được hỏi bằng tài kho
 
 Lịch sử bộ câu hỏi: 26 câu ngày 20/10; thêm 12 câu về cách nói ngân sách, nhu cầu và hỏi tiếp ngày 04/11 (38 câu); thêm 4 câu cho hai công cụ mới `get_my_orders`, `quote_shipping` ngày 09/12 (42 câu). Cũng ngày 09/12, tiêu chí câu "Giao hàng ra Hà Nội" đổi từ 30.000đ / 2 ngày sang 40.000đ / 3–4 ngày theo chính sách phí giao hàng mới.
 
+## Kết quả ngày 11/12/2026 (offline, sau khi thêm 7 nghiệp vụ mới)
+
+Chạy trên backend tạm (MongoDB in-memory replica set, dữ liệu seed chuẩn, không dùng Gemini): **42/42**, trung bình 66 ms/câu – [`result-2026-12-11-offline.json`](result-2026-12-11-offline.json).
+
+Ba tiêu chí đổi theo dữ liệu và tính năng mới, không đổi để chiều theo câu trả lời:
+
+- Từ 11/12 giá điện thoại lấy theo từng phiên bản trên trang bán thật (CellphoneS, TGDĐ, Viettablet), nên cửa hàng không còn máy nào giá 15–21 triệu. Hai câu "Điện thoại từ 15 đến 20 triệu" và "Điện thoại tầm 20 triệu" giờ đạt khi chatbot nói rõ "chưa có điện thoại" trong khoảng đó. Script đọc giá các phiên bản đang bán trước khi chạy, nên khi có máy trong khoảng giá thì vẫn đòi gợi ý đúng khoảng như trước.
+- Câu "Shop có bán iPhone không" đòi giá 30.990.000đ (iPhone 16 Pro Max 256GB) thay cho 33.990.000đ cũ.
+- Câu "Có trả góp 0% không?" đòi thêm ý nhận đăng ký tư vấn trả góp (tính năng mới).
+
 ## Kết quả ngày 09/12/2026
 
 Chạy trên backend tạm: MongoDB in-memory, dữ liệu seed chuẩn, cổng riêng, không dùng cơ sở dữ liệu thật.

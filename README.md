@@ -32,6 +32,15 @@ Website bán điện thoại và phụ kiện, tích hợp **Chatbot AI** (Googl
   - Trang quản trị: thống kê (số phiên, tỉ lệ hài lòng, thời gian phản hồi, công cụ hay dùng), xem lại hội thoại.
 - **Thanh toán chuyển khoản tự động** qua webhook **SePay**: đơn hiển thị mã VietQR theo mã đơn; khi tiền về, hệ thống tự đối chiếu mã đơn + số tiền và chuyển đơn sang “Đã thanh toán” (chống xử lý trùng, phát hiện chuyển thiếu, đơn đã hủy → cần hoàn tiền).
 
+### Nghiệp vụ bổ sung sau khi so sánh với các chuỗi bán điện thoại lớn (11/12/2026)
+- **Thông báo cho khách**: chuông thông báo trên header và tab Thông báo ở Tài khoản; gửi thêm email (nodemailer) khi có cấu hình SMTP. Báo khi đơn đổi trạng thái, nhận được tiền, đơn tự hủy, đổi trả, xuất hóa đơn, có hàng trở lại.
+- **Phiên bản sản phẩm** (dung lượng × màu) với giá và tồn kho riêng; giá lấy theo trang bán thật (CellphoneS, TGDĐ, Viettablet), ghi nguồn trong `backend/src/seed/variantPrices.js`.
+- **Báo tôi khi có hàng**: khách đăng nhập hoặc khách vãng lai (email) đăng ký sản phẩm/phiên bản đang hết; hệ thống tự báo khi admin nhập hàng hoặc đơn hủy trả hàng về kho.
+- **Đổi trả**: đổi máy lỗi trong 30 ngày, trả hàng hoàn tiền trong 7 ngày (phí 10%), tính từ ngày giao; khách gửi yêu cầu ở Tài khoản, admin duyệt → nhận máy → hoàn tiền (trừ doanh thu) hoặc đổi máy (trừ kho đúng phiên bản).
+- **Nhận tại cửa hàng**: không mất phí vận chuyển, không cần địa chỉ; cửa hàng giữ hàng 3 ngày sau khi báo sẵn sàng, quá hạn chưa thanh toán thì đơn tự hủy.
+- **Hóa đơn công ty (VAT)**: khách nhập tên công ty, mã số thuế, địa chỉ, email khi đặt hàng; admin ghi số hóa đơn sau khi đơn đã thanh toán.
+- **Đăng ký tư vấn trả góp**: chọn mức trả trước và kỳ hạn, xem số tiền chia đều mỗi tháng (chưa gồm lãi, phí), để lại số điện thoại để nhân viên gọi lại; không thu CCCD.
+
 ## Công nghệ
 
 | Thành phần | Công nghệ |
@@ -170,6 +179,11 @@ curl -X POST http://localhost:5000/api/payments/sepay/webhook \
   -d '{"id":1001,"gateway":"Vietcombank","content":"<MA_DON> thanh toan","transferType":"in","transferAmount":<TONG_TIEN>}'
 ```
 
+### Email thông báo và dữ liệu phiên bản
+
+- Điền `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` trong `backend/.env` để gửi email thông báo (xem `backend/.env.example`). Để trống `SMTP_HOST` thì chỉ có thông báo trong web.
+- Cơ sở dữ liệu đã seed từ trước ngày 11/12/2026 (ví dụ MongoDB Atlas) chưa có phiên bản sản phẩm: chạy `cd backend && npm run migrate:variants` để xem trước, rồi `npm run migrate:variants -- --write` để ghi.
+
 ## Tài khoản demo (sau khi seed)
 
 | Vai trò | Số điện thoại | Mật khẩu |
@@ -182,8 +196,8 @@ curl -X POST http://localhost:5000/api/payments/sepay/webhook \
 ## Kiểm thử
 
 ```bash
-cd backend && npm test        # 435 test, gồm chat.test.js, sepay-webhook.test.js, gemini-provider.test.js
-cd frontend && npm run test:run && npm run lint   # 312 test
+cd backend && npm test        # 474 test, gồm chat.test.js, sepay-webhook.test.js, returns.test.js, store-pickup.test.js
+cd frontend && npm run test:run && npm run lint   # 347 test
 ```
 
 ## Tiến độ

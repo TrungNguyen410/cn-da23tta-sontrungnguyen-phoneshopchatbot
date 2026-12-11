@@ -12,9 +12,22 @@ const EVAL_PASSWORD = process.env.EVAL_PASSWORD || '123456';
 
 const M = 1000000;
 const usedTool = (name) => (r) => (r.toolCalls || []).some((tool) => tool.name === name);
-// Every suggested product lies in the budget (and the answer is not empty).
-const inRange = (min, max) => (r) => r.products.length > 0
-  && r.products.every((p) => (!min || p.price >= min) && (!max || p.price <= max));
+// Prices of every phone version on sale, read before the run. Since 11/12/2026 the catalogue uses
+// the real shop prices of each version, which can leave a budget with no phone at all.
+let cataloguePrices = [];
+const loadCataloguePrices = async () => {
+  const response = await fetch(`${API}/products?limit=100`);
+  const json = await response.json();
+  const items = Array.isArray(json.data) ? json.data : json.data?.items || [];
+  return items.flatMap((product) => (product.variants?.length ? product.variants.map((v) => v.price) : [product.price]));
+};
+// Every suggested product lies in the budget (and the answer is not empty). When no phone on sale
+// fits the budget, the right answer says so instead of passing off other phones as a match.
+const inRange = (min, max) => (r) => {
+  const fits = (price) => (!min || price >= min) && (!max || price <= max);
+  if (!cataloguePrices.some(fits)) return /chưa có điện thoại/i.test(r.content);
+  return r.products.length > 0 && r.products.every((p) => fits(p.price));
+};
 
 const cases = [
   // [group, question, check(reply) -> true when the answer is acceptable, { followUp: reuse previous session }]
@@ -33,7 +46,8 @@ const cases = [
   ['Tư vấn', 'Tư vấn giúp mình điện thoại dưới 25 triệu', (r) => r.products.length > 0 && r.products.every((p) => p.price <= 25000000)],
   ['Tư vấn', 'Mình thích chụp ảnh đẹp, ngân sách khoảng 24 triệu thì nên mua máy nào?', (r) => r.products.length > 0],
   ['Tư vấn', 'Có máy Samsung nào không?', (r) => r.products.some((p) => /galaxy/i.test(p.name))],
-  ['Tư vấn', 'Shop có bán iPhone không, giá bao nhiêu?', (r) => /33[.,]990[.,]000/.test(r.content)],
+  // iPhone 16 Pro Max from 30.990.000đ (256GB, CellphoneS price used since 11/12/2026; was 33.990.000đ).
+  ['Tư vấn', 'Shop có bán iPhone không, giá bao nhiêu?', (r) => /30[.,]990[.,]000/.test(r.content)],
   ['Tư vấn', 'Máy nào pin trâu nhất shop?', (r) => r.toolCalls.length > 0],
   ['Tư vấn', 'Có Nokia không?', (r) => !/nokia[^.]*\d{1,3}[.,]\d{3}[.,]\d{3}/i.test(r.content)],
   ['So sánh', 'So sánh iPhone 16 Pro Max và Galaxy S25 Ultra', (r) => r.toolCalls.some((t) => t.name === 'compare_products' || t.name === 'get_product_details' || t.name === 'search_products') && /iphone/i.test(r.content) && /galaxy|s25/i.test(r.content)],
@@ -92,6 +106,7 @@ const loginCustomer = async () => {
   if (!json.data?.accessToken) throw new Error(`Đăng nhập tài khoản đánh giá thất bại: ${json.message}`);
   return json.data.accessToken;
 };
+cataloguePrices = await loadCataloguePrices();
 for (const [group, question, check, options = {}] of cases) {
   const started = Date.now();
   let status = 0;
