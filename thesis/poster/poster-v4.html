@@ -229,15 +229,15 @@ iPhone 15         16.990.000 đ</pre>
     <div>
       <h2><span class="stat">26/26</span> câu đạt với Gemini, <span class="stat">42/42</span> câu ở chế độ dự phòng</h2>
       <svg id="chart" width="300mm" height="132mm" viewBox="0 0 300 132"></svg>
-      <p class="caption">Mỗi chấm là một câu hỏi. Hai hàng trên: bộ 26 câu ngày 25/10/2026; Gemini trả lời 11 câu đầu, gọi đúng công cụ cả 11 câu, rồi cả 3 model hết hạn mức ngày nên chế độ dự phòng trả lời. Hàng dưới: bộ 42 câu ngày 09/12/2026, thêm cách nói giá, hỏi tiếp, đơn của tôi, phí giao hàng; chưa chạy lại với Gemini.</p>
+      <p class="caption">Mỗi chấm là một câu hỏi. Hai hàng trên: bộ 26 câu ngày 25/10/2026; Gemini trả lời 11 câu đầu, gọi đúng công cụ cả 11 câu, rồi cả 3 model hết hạn mức ngày nên chế độ dự phòng trả lời. Hàng dưới: bộ 42 câu ngày 11/12/2026, thêm cách nói giá, hỏi tiếp, đơn của tôi, phí giao hàng. Cùng ngày, chạy bộ này với Gemini đạt 41/42 (Gemini trả lời 25 câu).</p>
     </div>
     <div class="facts">
-      <div class="f"><h3>Kiểm thử tự động</h3><p>426 test backend (Jest) và 306 test frontend (Vitest), tất cả đạt trên GitHub Actions ngày 10/12/2026; độ bao phủ câu lệnh của backend 92,27%.</p></div>
+      <div class="f"><h3>Kiểm thử tự động</h3><p>474 test backend (Jest) và 348 test frontend (Vitest), tất cả đạt trên GitHub Actions ngày 11/12/2026; độ bao phủ câu lệnh của backend 92,64%.</p></div>
       <div class="f"><h3>Còn hạn chế</h3>
         <ul><li>Gemini miễn phí chỉ khoảng 20 lượt gọi mỗi ngày cho mỗi model.</li>
             <li>Thời gian Gemini trả lời dao động mạnh theo tải của Google.</li>
             <li>Chưa triển khai lên máy chủ thật.</li></ul></div>
-      <div class="f"><h3>Phạm vi</h3><p>Phần bán hàng kế thừa từ dự án TechPhone-Store của sinh viên. Đóng góp mới: chatbot AI và thanh toán tự động.</p></div>
+      <div class="f"><h3>Phạm vi</h3><p>Phần bán hàng kế thừa từ dự án TechPhone-Store của sinh viên. Đóng góp mới: chatbot AI và thanh toán tự động; bổ sung thông báo, phiên bản máy, đổi trả, nhận tại cửa hàng, hóa đơn công ty, tư vấn trả góp.</p></div>
     </div>
     <div class="qr-col">
       <p class="qr-label">Quét để xem<br>mã nguồn trên GitHub</p>
@@ -255,9 +255,9 @@ iPhone 15         16.990.000 đ</pre>
 const EVAL = {
   gemini: [9336, 8047, 20319, 3975, 2051, 2595, 2394, 2536, 2740, 2416, 2058],
   fallback: [1884, 52, 32, 37, 37, 37, 55, 39, 31, 34, 29, 36, 28, 34, 44],
-  // Offline run of the 42-question set, 09/12/2026 (docs/chatbot-evaluation/result-2026-12-09-offline.json)
-  offline42: [144, 51, 65, 57, 41, 39, 41, 54, 52, 52, 34, 53, 44, 41, 39, 48, 54, 25, 40, 48, 39, 39, 168, 205, 41, 36,
-              344, 34, 39, 1733, 37, 34, 30, 34, 40, 37, 38, 34, 34, 35, 36, 44],
+  // Offline run of the 42-question set, 11/12/2026 (docs/chatbot-evaluation/result-2026-12-11-offline.json)
+  offline42: [50, 53, 68, 60, 61, 55, 62, 63, 58, 60, 60, 55, 60, 58, 52, 54, 62, 36, 54, 50, 49, 47, 57, 42, 53, 49,
+              332, 46, 38, 386, 47, 49, 44, 52, 50, 44, 43, 47, 39, 46, 49, 46],
 };
 const CHAT_W = 768;          // chat.png is 4x of a 768-px-wide capture
 const NS = 'http://www.w3.org/2000/svg';
