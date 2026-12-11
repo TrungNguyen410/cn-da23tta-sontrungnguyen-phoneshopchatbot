@@ -17,6 +17,7 @@ import NotificationList from '../components/common/NotificationList';
 import MyReturns from '../components/order/MyReturns';
 import ReturnRequestDialog from '../components/order/ReturnRequestDialog';
 import PickupNote from '../components/order/PickupNote';
+import InvoiceNote from '../components/order/InvoiceNote';
 import { useAuth } from '../hooks/useAuth';
 import { useNotifications } from '../hooks/useNotifications';
 import { useCart } from '../hooks/useCart';
@@ -284,6 +285,7 @@ export default function Account() {
              <h2>Chi tiết đơn {selectedOrder.orderNumber}</h2>
              {selectedOrder.items.map((item) => <div className="modal-order-item" key={`${item.id}:${item.variantId || ''}`}><img src={item.image} alt={item.name} /><span><strong>{item.name}</strong><small>{item.variantLabel ? `${item.variantLabel} · ` : ''}{formatCurrency(item.price)} × {item.quantity}</small></span><b>{formatCurrency(item.price * item.quantity)}</b></div>)}
              <PickupNote order={selectedOrder} />
+             <InvoiceNote order={selectedOrder} />
              {selectedOrder.trackingNumber && <div className="order-shipping-note"><strong>{selectedOrder.shippingProvider || 'Đơn vị giao hàng'}</strong><span>Mã vận đơn: <b>{selectedOrder.trackingNumber}</b></span>{selectedOrder.estimatedDelivery && <span>Dự kiến giao: {formatDate(selectedOrder.estimatedDelivery, true)}</span>}</div>}
              <div className="success-total"><span>Tổng thanh toán</span><strong>{formatCurrency(selectedOrder.total)}</strong></div>
         </AccessibleDialog>

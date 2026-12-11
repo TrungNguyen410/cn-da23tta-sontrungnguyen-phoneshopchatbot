@@ -392,4 +392,28 @@ describe('Checkout payment methods', () => {
     expect(payload.customer.address).toBeUndefined();
     expect(orderApi.getShippingQuote).not.toHaveBeenCalled();
   });
+
+  it('sends the company invoice and checks the tax code first', async () => {
+    render(<MemoryRouter><Checkout /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('radio', { name: /Nhận tại cửa hàng/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /Xuất hóa đơn công ty/i }));
+    fireEvent.change(screen.getByLabelText(/Tên công ty/), { target: { value: 'Công ty TNHH Minh Phát' } });
+    fireEvent.change(screen.getByLabelText(/Mã số thuế/), { target: { value: '12345' } });
+    fireEvent.change(screen.getByLabelText(/Email nhận hóa đơn/), { target: { value: 'KeToan@MinhPhat.vn' } });
+    fireEvent.change(screen.getByLabelText(/Địa chỉ công ty/), { target: { value: '10 Lý Tự Trọng' } });
+
+    await clickPlaceOrder();
+    expect(await screen.findByText(/Mã số thuế gồm 10 chữ số/)).toBeInTheDocument();
+    expect(orderApi.create).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/Mã số thuế/), { target: { value: '0312345678-001' } });
+    await clickPlaceOrder();
+    await waitFor(() => expect(orderApi.create).toHaveBeenCalled());
+    expect(orderApi.create.mock.calls[0][0].invoice).toEqual({
+      companyName: 'Công ty TNHH Minh Phát',
+      taxCode: '0312345678-001',
+      address: '10 Lý Tự Trọng',
+      email: 'ketoan@minhphat.vn',
+    });
+  });
 });

@@ -86,6 +86,7 @@ router.get(
 );
 router.put('/orders/:id/payment', idParam, orderValidators.reconcilePayment, validate, paymentController.reconcileManualPayment);
 router.put('/orders/:id/status', idParam, orderValidators.updateStatus, validate, orderController.updateStatus);
+router.put('/orders/:id/invoice', idParam, orderValidators.issueInvoice, validate, orderController.issueInvoice);
 router.put('/orders/:id', idParam, orderValidators.update, validate, orderController.update);
 router.delete('/orders/:id', idParam, validate, orderController.remove);
 

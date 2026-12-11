@@ -570,3 +570,18 @@
   font-size: 12px;
   font-weight: 600;
 }
+
+/* ---------- Company invoice ---------- */
+.invoice-fields {
+  margin-top: 12px;
+}
+
+.invoice-note strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-invoice-form .admin-order-customer {
+  margin-bottom: 12px;
+}

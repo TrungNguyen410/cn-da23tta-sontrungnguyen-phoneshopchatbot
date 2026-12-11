@@ -4,10 +4,10 @@
 Làm 7 nghiệp vụ: thông báo (web + email), phiên bản sản phẩm, báo khi có hàng, đổi trả, nhận tại cửa hàng, hoá đơn công ty, đăng ký tư vấn trả góp. Mỗi task xong phải test xanh rồi commit cục bộ; cuối cùng test lại toàn bộ rồi push một lần. Không làm thu cũ đổi mới.
 
 ## Current Phase
-Phase 6
+Phase 7
 
 ## Next Step
-Phase 6: hoá đơn công ty — order.invoice {companyName, taxCode 10/13 số, address, email}; admin đánh dấu đã xuất kèm số hoá đơn.
+Phase 7: đăng ký tư vấn trả góp (InstallmentRequest, không thu CCCD), form + bảng ước tính ở trang sản phẩm, danh sách cho admin; đổi KB/chính sách/Header từ 'chưa hỗ trợ' sang 'nhận đăng ký tư vấn trả góp'.
 
 ## Phases
 
@@ -50,9 +50,9 @@ Phase 6: hoá đơn công ty — order.invoice {companyName, taxCode 10/13 số,
 - **Status:** complete
 
 ### Phase 6: Hoá đơn công ty
-- [ ] order.invoice (tên công ty, MST 10/13 số, địa chỉ, email); admin đánh dấu đã xuất + số hoá đơn
-- [ ] Test → commit
-- **Status:** pending
+- [x] order.invoice (tên công ty, MST 10/13 số, địa chỉ, email); admin đánh dấu đã xuất + số hoá đơn
+- [x] Test → commit
+- **Status:** complete
 
 ### Phase 7: Đăng ký tư vấn trả góp
 - [ ] InstallmentRequest (không thu CCCD); form + bảng ước tính trên trang sản phẩm; admin danh sách

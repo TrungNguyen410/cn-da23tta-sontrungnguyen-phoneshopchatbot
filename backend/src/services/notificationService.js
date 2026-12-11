@@ -102,6 +102,19 @@ class NotificationService {
     return String(order?.customer?.email || '').trim();
   }
 
+  async invoiceIssued(order) {
+    if (!order?.userId || !order.invoice) return null;
+    return this.notify({
+      userId: order.userId,
+      email: this.orderEmail(order),
+      type: 'order',
+      title: `Đã xuất hóa đơn cho đơn ${order.orderNumber}`,
+      message: `Hóa đơn số ${order.invoice.number} cho ${order.invoice.companyName} (MST ${order.invoice.taxCode}) đã được gửi tới ${order.invoice.email}.`,
+      link: ORDERS_LINK,
+      orderId: order.id,
+    });
+  }
+
   async orderStatusChanged(order) {
     const build = orderStatusMessages[order?.status];
     if (!order?.userId || !build) return null;

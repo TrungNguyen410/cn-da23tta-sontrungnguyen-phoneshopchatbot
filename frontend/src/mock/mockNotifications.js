@@ -47,6 +47,15 @@ const orderStatusMessages = {
   },
 };
 
+export const invoiceNotice = (order) => (order?.userId && order.invoice ? {
+  userId: order.userId,
+  type: 'order',
+  link: ORDERS_LINK,
+  orderId: order.id,
+  title: `Đã xuất hóa đơn cho đơn ${order.orderNumber}`,
+  message: `Hóa đơn số ${order.invoice.number} cho ${order.invoice.companyName} (MST ${order.invoice.taxCode}) đã được gửi tới ${order.invoice.email}.`,
+} : null);
+
 export const orderStatusNotice = (order) => {
   const build = orderStatusMessages[order?.status];
   if (!order?.userId || !build) return null;

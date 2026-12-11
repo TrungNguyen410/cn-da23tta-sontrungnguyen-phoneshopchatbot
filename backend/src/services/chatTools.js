@@ -506,6 +506,11 @@ const handlers = {
         trackingNumber: order.trackingNumber || '',
         estimatedDelivery: order.estimatedDelivery,
         ...fulfillmentInfo(order),
+        ...(order.invoice?.requested ? {
+          companyInvoice: order.invoice.status === 'issued'
+            ? `Đã xuất hóa đơn số ${order.invoice.number}, gửi tới ${order.invoice.email}`
+            : 'Đã yêu cầu, cửa hàng xuất hóa đơn sau khi đơn được thanh toán',
+        } : {}),
         url: '/account?tab=orders',
         ...returnInfo(order, latestReturn.get(order.id)),
       })),

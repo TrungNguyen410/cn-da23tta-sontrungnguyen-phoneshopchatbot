@@ -9,6 +9,7 @@ import { formatCurrency, formatDate } from '../utils/formatCurrency';
 import { getOrderStatus } from '../utils/orderStatus';
 import { formatShippingAddress } from '../utils/shippingAddress';
 import PickupNote from '../components/order/PickupNote';
+import InvoiceNote from '../components/order/InvoiceNote';
 import { trackEvent } from '../utils/analytics';
 
 export default function OrderSuccess() {
@@ -81,6 +82,7 @@ export default function OrderSuccess() {
             <div><h3>Sản phẩm</h3>{order.items.map((item) => <p key={`${item.id}:${item.variantId || ''}`}>{item.name}{item.variantLabel ? ` (${item.variantLabel})` : ''} <strong>x{item.quantity}</strong></p>)}</div>
           </div>
           <PickupNote order={order} />
+          <InvoiceNote order={order} />
           {order.trackingNumber && <div className="order-shipping-note"><strong>{order.shippingProvider || 'Đơn vị giao hàng'}</strong><span>Mã vận đơn: <b>{order.trackingNumber}</b></span>{order.estimatedDelivery && <span>Dự kiến giao: {formatDate(order.estimatedDelivery, true)}</span>}</div>}
           <div className="success-total"><span>Tổng thanh toán</span><strong>{formatCurrency(order.total)}</strong></div>
           {order.paymentMethod === 'bank' && <BankTransferPanel order={order} onChange={setOrder} />}

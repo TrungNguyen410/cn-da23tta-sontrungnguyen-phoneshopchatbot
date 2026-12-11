@@ -65,6 +65,17 @@ class OrderService {
     return crypto.createHash('sha256').update(`${principal}:${key}`).digest('hex');
   }
 
+  // The company invoice requested at checkout, trimmed; null when none was asked for.
+  normalizeInvoice(invoice) {
+    if (!invoice) return null;
+    return {
+      companyName: String(invoice.companyName || '').trim(),
+      taxCode: String(invoice.taxCode || '').trim(),
+      address: String(invoice.address || '').trim(),
+      email: String(invoice.email || '').trim().toLowerCase(),
+    };
+  }
+
   buildRequestFingerprint(payload = {}) {
     const customer = this.canonicalCustomer(payload.customer);
     const items = (payload.items || [])
@@ -97,6 +108,7 @@ class OrderService {
       },
       paymentMethod: payload.paymentMethod || 'cod',
       fulfillmentMethod: payload.fulfillmentMethod === 'pickup' ? 'pickup' : 'delivery',
+      invoice: this.normalizeInvoice(payload.invoice),
       voucherCode: String(payload.voucherCode || '').trim().toUpperCase(),
       note: String(payload.note || '').trim(),
     };
@@ -369,6 +381,7 @@ class OrderService {
           trackingNumber: pickup ? '' : `TPX${orderNumber.slice(2)}`,
           estimatedDelivery: pickup ? null : new Date(Date.now() + shipping.days * 24 * 60 * 60 * 1000),
           note: payload.note || '',
+          ...(payload.invoice ? { invoice: { ...this.normalizeInvoice(payload.invoice), requested: true, status: 'requested' } } : {}),
           voucherCode: voucher?.code || null,
           status: 'pending',
         }, session);
@@ -533,6 +546,22 @@ class OrderService {
   }
 
   // options.statuses narrows which statuses may be cancelled; options.reason is stored as cancelReason.
+  // The shop issued the company invoice (on its e-invoice system) and records its number here.
+  async issueInvoice(id, number) {
+    const order = await orderRepository.findById(id);
+    if (!order) throw new AppError('Không tìm thấy đơn hàng', 404);
+    if (!order.invoice?.requested) throw new AppError('Khách không yêu cầu xuất hóa đơn công ty cho đơn này', 400);
+    if (order.status === 'cancelled') throw new AppError('Đơn hàng đã hủy nên không xuất hóa đơn', 400);
+    if (order.paymentStatus !== 'paid') throw new AppError('Chỉ xuất hóa đơn sau khi đơn hàng đã được thanh toán', 400);
+    const updated = await orderRepository.update(id, {
+      'invoice.status': 'issued',
+      'invoice.number': String(number).trim(),
+      'invoice.issuedAt': order.invoice.issuedAt || new Date(),
+    });
+    if (order.invoice.status !== 'issued') await notificationService.invoiceIssued(updated);
+    return updated;
+  }
+
   async cancelOrderInSession(id, user, session, options = {}) {
     const found = await orderRepository.findById(id, { session });
     if (!found) throw new AppError('Không tìm thấy đơn hàng', 404);

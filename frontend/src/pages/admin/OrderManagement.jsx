@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FiEye, FiSearch, FiTruck } from 'react-icons/fi';
+import { FiEye, FiFileText, FiSearch, FiTruck } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import { adminApi } from '../../api/adminApi';
 import { orderApi } from '../../api/orderApi';
@@ -32,6 +32,8 @@ export default function OrderManagement() {
   const [mutatingOrderId, setMutatingOrderId] = useState(null);
   const [paymentForm, setPaymentForm] = useState({ reference: '', note: '' });
   const [reconcilingPayment, setReconcilingPayment] = useState(false);
+  const [invoiceNumber, setInvoiceNumber] = useState('');
+  const [issuingInvoice, setIssuingInvoice] = useState(false);
   const requestId = useRef(0);
   const latestLoad = useRef(null);
   const ordersRef = useRef(orders);
@@ -115,6 +117,7 @@ export default function OrderManagement() {
   const openOrder = (order) => {
     setSelectedOrder(order);
     setPaymentForm({ reference: order.paymentReference || '', note: '' });
+    setInvoiceNumber(order.invoice?.number || '');
     setTrackingForm({
       shippingProvider: order.shippingProvider || 'PhoneShopAI Express',
       trackingNumber: order.trackingNumber || '',
@@ -143,6 +146,25 @@ export default function OrderManagement() {
       toast.error(error.friendlyMessage || error.message);
     } finally {
       setReconcilingPayment(false);
+    }
+  };
+  const issueInvoice = async (event) => {
+    event.preventDefault();
+    if (issuingInvoice) return;
+    if (!invoiceNumber.trim()) {
+      toast.error('Vui lòng nhập số hóa đơn');
+      return;
+    }
+    setIssuingInvoice(true);
+    try {
+      const updated = await orderApi.issueInvoice(selectedOrder.id, invoiceNumber.trim());
+      setSelectedOrder(updated);
+      setOrders((current) => current.map((order) => (order.id === updated.id ? updated : order)));
+      toast.success(`Đã ghi nhận hóa đơn số ${updated.invoice.number}`);
+    } catch (error) {
+      toast.error(error.friendlyMessage || error.message);
+    } finally {
+      setIssuingInvoice(false);
     }
   };
   const saveTracking = async (event) => {
@@ -273,6 +295,28 @@ export default function OrderManagement() {
                 </div>
               </section>
             )}
+          {selectedOrder.invoice?.requested && (
+            <form className="admin-tracking-form admin-invoice-form" onSubmit={issueInvoice}>
+              <h3><FiFileText /> Hóa đơn công ty</h3>
+              <div className="admin-order-customer">
+                <div><small>Công ty</small><strong>{selectedOrder.invoice.companyName}</strong><span>MST {selectedOrder.invoice.taxCode}</span></div>
+                <div><small>Địa chỉ</small><strong>{selectedOrder.invoice.address}</strong></div>
+                <div><small>Email nhận</small><strong>{selectedOrder.invoice.email}</strong></div>
+              </div>
+              {selectedOrder.invoice.status === 'issued' && (
+                <p className="admin-page-note">Đã xuất hóa đơn số <b>{selectedOrder.invoice.number}</b>{selectedOrder.invoice.issuedAt ? ` ngày ${formatDate(selectedOrder.invoice.issuedAt)}` : ''}.</p>
+              )}
+              <div className="form-grid">
+                <label className="form-field full">
+                  <span>Số hóa đơn</span>
+                  <input maxLength={50} value={invoiceNumber} placeholder={selectedOrder.invoice.number || 'Ví dụ: 0000123'} onChange={(event) => setInvoiceNumber(event.target.value)} />
+                </label>
+              </div>
+              <button className="btn btn-primary" disabled={issuingInvoice}>
+                {issuingInvoice ? 'Đang lưu…' : selectedOrder.invoice.status === 'issued' ? 'Sửa số hóa đơn' : 'Đánh dấu đã xuất hóa đơn'}
+              </button>
+            </form>
+          )}
           {selectedOrder.fulfillmentMethod !== 'pickup' && (
           <form className="admin-tracking-form" onSubmit={saveTracking}>
             <h3><FiTruck /> Thông tin vận chuyển</h3>

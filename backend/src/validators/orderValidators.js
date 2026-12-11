@@ -6,7 +6,12 @@ const MAX_ORDER_ITEMS = 50;
 const MAX_ITEM_ID_LENGTH = 100;
 const checkoutFields = [
   'items', 'customer', 'note', 'paymentMethod', 'fulfillmentMethod', 'voucherCode', 'saveAddress', 'setDefaultAddress',
+  'invoice',
 ];
+const invoiceFields = ['companyName', 'taxCode', 'address', 'email'];
+// Mã số thuế: 10 digits for a company, or 10 digits + '-' + 3 digits for a branch.
+const TAX_CODE_PATTERN = /^\d{10}(-\d{3})?$/;
+const wantsInvoice = (value, { req }) => req.body?.invoice !== undefined && req.body?.invoice !== null;
 // A store-pickup order needs no delivery address.
 const isDelivery = (value, { req }) => req.body?.fulfillmentMethod !== 'pickup';
 const customerFields = ['fullName', 'email', 'phone', 'address', 'province', 'district', 'ward'];
@@ -26,6 +31,9 @@ const checkoutDto = body().custom((payload) => {
   }
   if (!Array.isArray(payload.items) || payload.items.some((item) => !hasOnlyFields(item, itemFields))) {
     throw new Error('Sản phẩm trong đơn hàng chứa trường không được phép');
+  }
+  if (payload.invoice !== undefined && payload.invoice !== null && !hasOnlyFields(payload.invoice, invoiceFields)) {
+    throw new Error('Thông tin hóa đơn chứa trường không được phép');
   }
   return true;
 });
@@ -60,6 +68,14 @@ const commonCreate = [
   body('customer.province').if(isDelivery).trim().notEmpty().isLength({ max: 100 }),
   body('customer.district').optional({ checkFalsy: true }).trim().isLength({ max: 100 }),
   body('customer.ward').if(isDelivery).trim().notEmpty().isLength({ max: 100 }),
+  body('invoice.companyName').if(wantsInvoice).trim().notEmpty().withMessage('Vui lòng nhập tên công ty')
+    .isLength({ max: 200 }),
+  body('invoice.taxCode').if(wantsInvoice).trim().matches(TAX_CODE_PATTERN)
+    .withMessage('Mã số thuế gồm 10 chữ số, hoặc 10 chữ số kèm "-" và 3 chữ số với chi nhánh'),
+  body('invoice.address').if(wantsInvoice).trim().notEmpty().withMessage('Vui lòng nhập địa chỉ công ty')
+    .isLength({ max: 255 }),
+  body('invoice.email').if(wantsInvoice).trim().isEmail().withMessage('Email nhận hóa đơn không hợp lệ')
+    .isLength({ max: 120 }),
   body('voucherCode').optional({ checkFalsy: true }).trim().isLength({ max: 50 }),
   body('note').optional({ checkFalsy: true }).trim().isLength({ max: 1000 }),
   body('saveAddress').optional().isBoolean({ strict: true })
@@ -98,6 +114,14 @@ const update = [
 
 const updateStatus = [body('status').isIn(statuses).withMessage('Trạng thái đơn hàng không hợp lệ')];
 
+const issueInvoice = [
+  body().custom((payload) => {
+    if (!hasOnlyFields(payload, ['number'])) throw new Error('Dữ liệu hóa đơn chứa trường không được phép');
+    return true;
+  }),
+  body('number').trim().notEmpty().withMessage('Vui lòng nhập số hóa đơn').isLength({ max: 50 }),
+];
+
 const reconcilePayment = [
   body().custom((payload) => {
     const safeFields = ['status', 'reference', 'note'];
@@ -128,4 +152,6 @@ const shippingQuote = [
   query('subtotal').optional().isFloat({ min: 0 }).withMessage('Tạm tính phải là số không âm'),
 ];
 
-module.exports = { createDirect, update, updateStatus, reconcilePayment, lookup, shippingQuote };
+module.exports = {
+  createDirect, update, updateStatus, issueInvoice, reconcilePayment, lookup, shippingQuote,
+};

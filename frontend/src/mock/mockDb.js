@@ -14,7 +14,8 @@ import { mockUsers } from './mockUsers';
 import { mockVouchers } from './mockVouchers';
 import { mockBrands, mockCategories } from './mockTaxonomy';
 import { buildDashboard, buildRevenue } from './mockDashboard';
-import { orderStatusNotice, paymentNotice, returnNotice } from './mockNotifications';
+import { invoiceNotice, orderStatusNotice, paymentNotice, returnNotice } from './mockNotifications';
+import { normalizeInvoice, validateInvoice } from '../utils/companyInvoice';
 import {
   EXCHANGE_DAYS,
   EXCHANGE_REASONS,
@@ -522,6 +523,10 @@ export const mockDb = {
       };
     });
     if (!items.length) fail('Đơn hàng phải có ít nhất một sản phẩm', 422);
+    if (payload.invoice) {
+      const invoiceErrors = Object.values(validateInvoice(payload.invoice));
+      if (invoiceErrors.length) fail(invoiceErrors[0], 422);
+    }
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
     const pickup = payload.fulfillmentMethod === 'pickup';
@@ -557,7 +562,11 @@ export const mockDb = {
     const { saveAddress, setDefaultAddress, ...orderFields } = payload;
     const order = {
       ...orderFields,
+      paymentMethod: payload.paymentMethod || 'cod',
       fulfillmentMethod: pickup ? 'pickup' : 'delivery',
+      invoice: payload.invoice
+        ? { ...normalizeInvoice(payload.invoice), requested: true, status: 'requested', number: '', issuedAt: null }
+        : { requested: false, status: 'none' },
       ...(pickup ? {
         customer: { ...orderFields.customer, address: '', province: '', district: '', ward: '' },
         pickupStore: { name: storeSettings.storeName, address: storeSettings.address },
@@ -679,6 +688,27 @@ export const mockDb = {
       fail('Đơn hàng đã được cửa hàng xác nhận nên bạn không thể tự hủy. Vui lòng liên hệ cửa hàng để được hỗ trợ.', 400);
     }
     return this.updateOrderStatus(id, 'cancelled', { silent: true });
+  },
+
+  async issueInvoice(id, number) {
+    const orders = read('orders');
+    const order = orders.find((item) => item.id === id);
+    if (!order) fail('Không tìm thấy đơn hàng', 404);
+    if (!String(number || '').trim()) fail('Vui lòng nhập số hóa đơn', 422);
+    if (!order.invoice?.requested) fail('Khách không yêu cầu xuất hóa đơn công ty cho đơn này', 400);
+    if (order.status === 'cancelled') fail('Đơn hàng đã hủy nên không xuất hóa đơn', 400);
+    if (order.paymentStatus !== 'paid') fail('Chỉ xuất hóa đơn sau khi đơn hàng đã được thanh toán', 400);
+    const firstTime = order.invoice.status !== 'issued';
+    order.invoice = {
+      ...order.invoice,
+      status: 'issued',
+      number: String(number).trim().slice(0, 50),
+      issuedAt: order.invoice.issuedAt || new Date().toISOString(),
+    };
+    order.updatedAt = new Date().toISOString();
+    write('orders', orders);
+    if (firstTime) pushNotification(invoiceNotice(order));
+    return wait(clone(order));
   },
 
   async updateOrderShipping(id, payload) {

@@ -36,4 +36,8 @@ export const orderApi = {
     USE_MOCK
       ? mockDb.updateOrderShipping(id, payload)
       : axiosClient.put(`/admin/orders/${id}`, payload),
+  issueInvoice: (id, number) =>
+    USE_MOCK
+      ? mockDb.issueInvoice(id, number)
+      : axiosClient.put(`/admin/orders/${id}/invoice`, { number }),
 };

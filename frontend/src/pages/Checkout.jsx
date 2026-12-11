@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FiCheckCircle, FiCreditCard, FiHome, FiMapPin, FiPackage, FiPlus, FiTruck, FiUser } from 'react-icons/fi';
+import { FiCheckCircle, FiCreditCard, FiFileText, FiHome, FiMapPin, FiPackage, FiPlus, FiTruck, FiUser } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { orderApi } from '../api/orderApi';
@@ -14,6 +14,7 @@ import { ADMIN_CANNOT_ORDER_MESSAGE, PAYMENT_METHODS } from '../utils/constants'
 import { calculateVoucherDiscount } from '../utils/checkoutPricing';
 import { formatCurrency } from '../utils/formatCurrency';
 import { PICKUP_HOLD_DAYS } from '../utils/orderStatus';
+import { emptyInvoice, normalizeInvoice, validateInvoice } from '../utils/companyInvoice';
 import {
   addToAddressBook,
   addressBookFields,
@@ -46,6 +47,8 @@ export default function Checkout() {
   const cart = useCart();
   const store = useStoreSettings();
   const [fulfillment, setFulfillment] = useState('delivery');
+  const [wantInvoice, setWantInvoice] = useState(false);
+  const [invoice, setInvoice] = useState(emptyInvoice);
   const pickup = fulfillment === 'pickup';
   // The account's address book (Địa chỉ 1, 2, 3...). The default one is picked first; the dropdown
   // switches to another saved address or to "Giao đến địa chỉ khác", which opens the form.
@@ -157,6 +160,29 @@ export default function Checkout() {
     );
   }
 
+  const updateInvoice = (key, value) => {
+    setInvoice((current) => ({ ...current, [key]: value }));
+    const errorKey = `invoice${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+    setErrors((current) => ({ ...current, [errorKey]: '' }));
+  };
+  const invoiceField = (key, label, props = {}) => {
+    const errorKey = `invoice${key.charAt(0).toUpperCase()}${key.slice(1)}`;
+    return (
+      <label className={`form-field${props.full ? ' full' : ''}`}>
+        <span>{label} *</span>
+        <input
+          aria-invalid={Boolean(errors[errorKey])}
+          value={invoice[key]}
+          type={props.type || 'text'}
+          inputMode={props.inputMode}
+          placeholder={props.placeholder}
+          onChange={(event) => updateInvoice(key, event.target.value)}
+        />
+        {errors[errorKey] && <small>{errors[errorKey]}</small>}
+      </label>
+    );
+  };
+
   const update = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: '' }));
@@ -172,7 +198,10 @@ export default function Checkout() {
   };
 
   const validateCheckout = () => {
-    const nextErrors = pickup ? validatePickupContact(form) : validateShippingAddress(form, { wards, wardsReady });
+    const nextErrors = {
+      ...(pickup ? validatePickupContact(form) : validateShippingAddress(form, { wards, wardsReady })),
+      ...(wantInvoice ? validateInvoice(invoice) : {}),
+    };
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
       // A saved address that no longer validates (e.g. no email yet) is opened in the form so the customer
@@ -211,6 +240,7 @@ export default function Checkout() {
       ? { fulfillmentMethod: 'pickup', customer: { fullName: form.fullName.trim(), email: form.email.trim(), phone: form.phone.trim() } }
       : { fulfillmentMethod: 'delivery', customer: receiver() }),
     setDefaultAddress: !pickup && makeDefaultAddress,
+    ...(wantInvoice ? { invoice: normalizeInvoice(invoice) } : {}),
     note: form.note.trim(),
     paymentMethod: form.paymentMethod,
     voucherCode: freeShippingVoucherUnused ? null : cart.voucher?.code || null,
@@ -378,6 +408,25 @@ export default function Checkout() {
                   </label>
                 ))}
               </div>
+            </section>
+
+            <section className="panel checkout-section">
+              <h2><FiFileText /> Hóa đơn</h2>
+              <label className="save-address-option">
+                <input type="checkbox" checked={wantInvoice} onChange={(event) => { setWantInvoice(event.target.checked); setErrors({}); }} />
+                <span>Xuất hóa đơn công ty (VAT)</span>
+              </label>
+              {wantInvoice && (
+                <>
+                  <div className="form-grid invoice-fields">
+                    {invoiceField('companyName', 'Tên công ty', { full: true })}
+                    {invoiceField('taxCode', 'Mã số thuế', { inputMode: 'numeric', placeholder: 'Ví dụ: 0312345678' })}
+                    {invoiceField('email', 'Email nhận hóa đơn', { type: 'email' })}
+                    {invoiceField('address', 'Địa chỉ công ty', { full: true })}
+                  </div>
+                  <p className="checkout-address-note">Hóa đơn điện tử được xuất sau khi đơn hàng đã thanh toán và gửi về email trên.</p>
+                </>
+              )}
             </section>
           </div>
 

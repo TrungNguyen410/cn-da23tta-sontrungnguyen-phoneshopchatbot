@@ -87,6 +87,18 @@ const orderSchema = new mongoose.Schema(
     cancelReason: { type: String, enum: ['', 'payment_timeout', 'pickup_timeout'], default: '' },
     customer: { type: customerSchema, required: true },
     note: { type: String, default: '' },
+    // Company (VAT) invoice the customer asked for at checkout; the shop marks it issued with
+    // the invoice number once the order is paid.
+    invoice: {
+      requested: { type: Boolean, default: false },
+      companyName: { type: String, default: '' },
+      taxCode: { type: String, default: '' },
+      address: { type: String, default: '' },
+      email: { type: String, default: '' },
+      status: { type: String, enum: ['none', 'requested', 'issued'], default: 'none' },
+      number: { type: String, default: '' },
+      issuedAt: { type: Date, default: null },
+    },
     voucherCode: { type: String, default: null },
     voucherUsageReleased: { type: Boolean, default: false },
   },

@@ -44,6 +44,7 @@ const policies = {
       ['Xác nhận tự động', 'Đơn chuyển sang đã thanh toán khi server nhận webhook SePay hợp lệ và số tiền chuyển đủ so với tổng đơn.'],
       ['Hạn thanh toán', 'Đơn chuyển khoản cần thanh toán trong 15 phút kể từ khi đặt. Quá hạn mà chưa nhận đủ tiền, đơn tự hủy và sản phẩm được trả lại kho; tiền chuyển sau khi đơn đã hủy sẽ được hoàn lại.'],
       ['Đối soát thủ công', 'Nếu giao dịch không tự khớp (ghi sai nội dung, chuyển thiếu), nhân viên sẽ đối soát trong thời hạn thanh toán.'],
+      ['Hóa đơn công ty (VAT)', 'Tick "Xuất hóa đơn công ty" khi đặt hàng và nhập tên công ty, mã số thuế, địa chỉ, email nhận. Hóa đơn điện tử được xuất sau khi đơn đã thanh toán và gửi về email đó.'],
       ['Trả góp', 'PhoneShopAI hiện chưa hỗ trợ mua trả góp, kể cả qua thẻ tín dụng hay công ty tài chính.'],
     ],
   },

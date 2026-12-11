@@ -546,11 +546,13 @@ const run = async () => {
       _id: 'kb-payment',
       title: 'Phương thức thanh toán',
       category: 'payment',
-      keywords: ['thanh toán', 'thanh toan', 'chuyển khoản', 'chuyen khoan', 'cod', 'vietqr', 'sepay', 'qr', 'momo', 'vnpay'],
+      keywords: ['thanh toán', 'thanh toan', 'chuyển khoản', 'chuyen khoan', 'cod', 'vietqr', 'sepay', 'qr', 'momo', 'vnpay', 'hóa đơn', 'hoa don', 'vat', 'xuất hóa đơn'],
       content: 'Hỗ trợ thanh toán khi nhận hàng (COD), chuyển khoản ngân hàng qua mã VietQR (hệ thống tự động xác nhận khi nhận được tiền, '
         + 'ghi đúng nội dung là mã đơn hàng). Đơn chuyển khoản cần thanh toán trong 15 phút kể từ khi đặt; quá hạn chưa nhận đủ tiền '
         + 'thì đơn tự hủy và sản phẩm được trả lại kho, tiền chuyển sau khi đơn đã hủy sẽ được hoàn lại. '
-        + 'Cửa hàng không nhận thanh toán qua ví MoMo hay cổng VNPay.',
+        + 'Cửa hàng không nhận thanh toán qua ví MoMo hay cổng VNPay. '
+        + 'Khách cần hóa đơn công ty (VAT) thì tick "Xuất hóa đơn công ty" khi đặt hàng và nhập tên công ty, mã số thuế, địa chỉ, '
+        + 'email nhận hóa đơn; cửa hàng xuất hóa đơn điện tử sau khi đơn được thanh toán và gửi về email đó.',
     },
     {
       _id: 'kb-installment',
