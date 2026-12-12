@@ -1,28 +1,21 @@
-import { makeBannerImage } from './imageFactory';
-
+// Seasonal banners: artwork lives in public/banners, the live title and description are drawn on top.
 export const mockBanners = [
   {
-    id: 'banner-1',
-    title: 'Lên đời flagship',
-    description: 'Thu cũ đổi mới, trợ giá đến 4 triệu đồng',
-    image: makeBannerImage('Lên đời flagship', 'Thu cũ đổi mới, trợ giá đến 4 triệu', '#1d4ed8', '#06b6d4'),
+    id: 'banner-noel-2026',
+    title: 'Giáng sinh an lành',
+    description: 'Nhập mã NOEL2026 giảm 10% (tối đa 500.000đ) cho đơn từ 2.000.000đ, áp dụng từ 20/12 đến 26/12/2026.',
+    image: '/banners/giang-sinh-2026.svg',
     link: '/products',
+    position: 1,
     active: true,
   },
   {
-    id: 'banner-2',
-    title: 'Sale giữa năm',
-    description: 'Giảm đến 30% điện thoại và phụ kiện',
-    image: makeBannerImage('Sale giữa năm', 'Giảm đến 30% điện thoại và phụ kiện', '#7c3aed', '#ec4899'),
+    id: 'banner-tet-2027',
+    title: 'Chào năm mới 2027',
+    description: 'Nhập mã TET2027 giảm 2.027.000đ cho đơn từ 20.000.000đ, áp dụng từ 27/12/2026 đến 03/01/2027.',
+    image: '/banners/tet-duong-lich-2027.svg',
     link: '/products',
-    active: true,
-  },
-  {
-    id: 'banner-3',
-    title: 'Phụ kiện thông minh',
-    description: 'Sạc nhanh, tai nghe, đồng hồ chính hãng',
-    image: makeBannerImage('Phụ kiện thông minh', 'Combo tiện ích, giá cực tốt', '#0f766e', '#14b8a6'),
-    link: '/accessories',
+    position: 2,
     active: true,
   },
 ];

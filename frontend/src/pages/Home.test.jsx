@@ -77,4 +77,20 @@ describe('Home', () => {
     expect(await screen.findByText('Thu cũ đổi mới, trợ giá tốt')).toBeInTheDocument();
     expect(screen.getByText('Khám phá ngay')).toBeInTheDocument();
   });
+
+  it('shows banners in the order set by their position, not the order the API returns', async () => {
+    productApi.getAll.mockResolvedValue([]);
+    accessoryApi.getAll.mockResolvedValue([]);
+    bannerApi.getAll.mockResolvedValue([
+      { id: 'tet', title: 'Chào năm mới 2027', image: 'tet.svg', link: '/products', position: 2, active: true },
+      { id: 'noel', title: 'Giáng sinh an lành', image: 'noel.svg', link: '/products', position: 1, active: true },
+    ]);
+
+    const { container } = render(<MemoryRouter><Home /></MemoryRouter>);
+
+    // The inactive slide is visibility:hidden, so read the slide images straight from the DOM.
+    await screen.findByRole('img', { name: 'Giáng sinh an lành' });
+    const slides = [...container.querySelectorAll('.hero-slide img')];
+    expect(slides.map((image) => image.getAttribute('alt'))).toEqual(['Giáng sinh an lành', 'Chào năm mới 2027']);
+  });
 });

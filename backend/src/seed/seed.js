@@ -342,11 +342,12 @@ const run = async () => {
     { _id: 'voucher-4', code: 'EXPIRED50', type: 'percent', value: 50, minOrder: 1000000, maxDiscount: 500000, quantity: 20, used: 4, startDate: '2025-01-01', endDate: '2025-12-31', active: true },
     { _id: 'voucher-5', code: 'USEDUP', type: 'fixed', value: 500000, minOrder: 5000000, maxDiscount: 500000, quantity: 10, used: 10, startDate: '2026-01-01', endDate: '2026-12-31', active: true },
     { _id: 'voucher-6', code: 'OFFLINE', type: 'percent', value: 5, minOrder: 1000000, maxDiscount: 200000, quantity: 50, used: 0, startDate: '2026-01-01', endDate: '2026-12-31', active: false },
+    { _id: 'voucher-noel-2026', code: 'NOEL2026', type: 'percent', value: 10, minOrder: 2000000, maxDiscount: 500000, quantity: 100, used: 0, startDate: '2026-12-20T00:00:00+07:00', endDate: '2026-12-26T23:59:59+07:00', active: true },
+    { _id: 'voucher-tet-2027', code: 'TET2027', type: 'fixed', value: 2027000, minOrder: 20000000, maxDiscount: 2027000, quantity: 100, used: 0, startDate: '2026-12-27T00:00:00+07:00', endDate: '2027-01-03T23:59:59+07:00', active: true },
   ]);
   await Banner.insertMany([
-    { _id: 'banner-1', title: 'Flagship upgrade', description: 'Trade in and save up to 4 million VND', image: imageFor('Flagship upgrade', '1d4ed8'), link: '/products', position: 1, active: true },
-    { _id: 'banner-2', title: 'Mid-year sale', description: 'Save up to 30% on phones and accessories', image: imageFor('Mid-year sale', '7c3aed'), link: '/products', position: 2, active: true },
-    { _id: 'banner-3', title: 'Accessory bundle', description: 'Bundle earbuds and charger for extra savings', image: imageFor('Accessory bundle', '0f766e'), link: '/accessories', position: 3, active: true },
+    { _id: 'banner-noel-2026', title: 'Giáng sinh an lành', description: 'Nhập mã NOEL2026 giảm 10% (tối đa 500.000đ) cho đơn từ 2.000.000đ, áp dụng từ 20/12 đến 26/12/2026.', image: '/banners/giang-sinh-2026.svg', link: '/products', position: 1, active: true },
+    { _id: 'banner-tet-2027', title: 'Chào năm mới 2027', description: 'Nhập mã TET2027 giảm 2.027.000đ cho đơn từ 20.000.000đ, áp dụng từ 27/12/2026 đến 03/01/2027.', image: '/banners/tet-duong-lich-2027.svg', link: '/products', position: 2, active: true },
     { _id: 'banner-hidden', title: 'Hidden campaign', description: 'Inactive banner for admin tests', image: imageFor('Hidden campaign', '475569'), link: '/', position: 99, active: false },
   ]);
 

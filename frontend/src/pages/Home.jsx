@@ -63,7 +63,10 @@ export default function Home() {
       ]);
       setProducts(productData.filter((item) => item.status === 'active'));
       setAccessories(accessoryData.filter((item) => item.status === 'active'));
-      setBanners(bannerData.filter((item) => item.active));
+      // The admin orders banners with `position`; the API returns them newest first.
+      setBanners(bannerData
+        .filter((item) => item.active)
+        .sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0)));
     } catch (requestError) {
       setError(requestError.friendlyMessage || 'Không thể tải dữ liệu trang chủ. Vui lòng thử lại.');
     } finally {
