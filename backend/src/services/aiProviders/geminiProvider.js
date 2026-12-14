@@ -61,6 +61,10 @@ const modelAttempts = () => [env.gemini.model, env.gemini.model, ...fallbackMode
 const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 // POSTs to models/<model>:<method>, retrying overloaded models. Returns the ok Response.
+// payload.deadline (epoch ms, optional) caps the time of every attempt so a whole chat turn stays
+// within its budget; once it has passed, the caller answers offline.
+const remainingTime = (deadline) => (deadline ? deadline - Date.now() : env.gemini.timeoutMs);
+
 const post = async (method, payload) => {
   if (!isConfigured()) throw new AppError('Chatbot AI chưa được cấu hình GEMINI_API_KEY', 503);
 
@@ -71,8 +75,10 @@ const post = async (method, payload) => {
   let sentRequest = false;
   for (const model of attempts) {
     if (isCoolingDown(model) || unreachable.has(model)) continue;
+    if (remainingTime(payload.deadline) <= 0) break;
     // Back off only between real requests; skipped (cooling down) models cost no time.
-    if (sentRequest) await wait(env.nodeEnv === 'test' ? 0 : RETRY_DELAY_MS);
+    if (sentRequest) await wait(env.nodeEnv === 'test' ? 0 : Math.min(RETRY_DELAY_MS, Math.max(0, remainingTime(payload.deadline))));
+    if (remainingTime(payload.deadline) <= 0) break;
     sentRequest = true;
     let response;
     try {
@@ -83,7 +89,7 @@ const post = async (method, payload) => {
           'x-goog-api-key': env.gemini.apiKey,
         },
         body: JSON.stringify(buildBody(payload, model)),
-        signal: AbortSignal.timeout(env.gemini.timeoutMs),
+        signal: AbortSignal.timeout(Math.max(1, Math.min(env.gemini.timeoutMs, remainingTime(payload.deadline)))),
       });
     } catch (error) {
       lastError = new AppError(`Không kết nối được Gemini API: ${error.message}`, 502);
@@ -99,6 +105,9 @@ const post = async (method, payload) => {
     } else if (!OVERLOADED_STATUSES.has(response.status)) {
       throw lastError;
     }
+  }
+  if (remainingTime(payload.deadline) <= 0) {
+    throw new AppError('Gemini trả lời quá lâu, chuyển sang chế độ dự phòng', 504);
   }
   throw lastError;
 };

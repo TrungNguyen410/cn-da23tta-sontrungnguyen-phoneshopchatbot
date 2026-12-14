@@ -9,6 +9,7 @@ import { formatCurrency } from '../../utils/formatCurrency';
 import { storage } from '../../utils/storage';
 import { getComparedProducts, toggleComparedProduct } from '../../utils/commercePreferences';
 import { hasChoice } from '../../utils/productVariants';
+import { hasReviews } from '../../utils/reviewStats';
 
 export default function ProductCard({ product, type = 'product' }) {
   const { addToCart } = useCart();
@@ -71,7 +72,9 @@ export default function ProductCard({ product, type = 'product' }) {
           <div className="product-card-top">
             <span className="product-brand">{product.brand}</span>
             <span className="product-meta">
-              <span><FiStar /> {product.rating}</span>
+              {hasReviews(product)
+                ? <span title={`${product.reviewCount} đánh giá`}><FiStar /> {Number(product.rating).toFixed(1)}</span>
+                : <span>Chưa có đánh giá</span>}
               <span>· {product.sold} đã bán</span>
             </span>
           </div>

@@ -18,12 +18,19 @@ export const bestDeals = (items, limit = 8) =>
     })
     .slice(0, limit);
 
+// Featured = proven sellers (sold >= 20). Stars only count once real customers reviewed the item:
+// one with approved reviews averaging under 4 stars is left out.
+export const FEATURED_MIN_SOLD = 20;
+export const FEATURED_MIN_RATING = 4;
+
 export const featuredAccessories = (items, limit = 8) => {
   const eligible = items.filter((item) =>
-    activeAndAvailable(item) && item.rating >= 4.5 && item.sold >= 20);
+    activeAndAvailable(item)
+    && item.sold >= FEATURED_MIN_SOLD
+    && !(Number(item.reviewCount) > 0 && item.rating < FEATURED_MIN_RATING));
 
   return [...eligible]
-    .sort((a, b) => (b.rating * 100 + b.sold) - (a.rating * 100 + a.sold))
+    .sort((a, b) => b.sold - a.sold || (Number(b.rating) || 0) - (Number(a.rating) || 0))
     .slice(0, limit);
 };
 

@@ -60,7 +60,13 @@ const refreshSessionOnce = (refreshToken) => {
 };
 
 const rejectFriendly = (error) => {
-  const serverMessage = error.response?.data?.message;
+  // A validation error names the field that failed (e.g. "Nội dung đánh giá phải có ít nhất 10 ký tự");
+  // show that instead of the generic "Dữ liệu gửi lên không hợp lệ".
+  const fieldErrors = error.response?.data?.data?.errors;
+  const fieldMessage = Array.isArray(fieldErrors)
+    ? fieldErrors.find((item) => typeof item?.msg === 'string' && item.msg.trim())?.msg
+    : '';
+  const serverMessage = fieldMessage || error.response?.data?.message;
   const status = error.response?.status;
   let message = typeof serverMessage === 'string' && serverMessage.trim()
     ? serverMessage

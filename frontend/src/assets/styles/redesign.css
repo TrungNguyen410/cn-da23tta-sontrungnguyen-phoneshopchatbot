@@ -73,7 +73,7 @@ h4,
 }
 
 .btn,
-.header-search button,
+.header-search > button,
 .mobile-search button {
   min-height: 2.75rem;
   border: 1px solid var(--color-accent);
@@ -87,14 +87,14 @@ h4,
 }
 
 .btn:hover,
-.header-search button:hover,
+.header-search > button:hover,
 .mobile-search button:hover {
   background: var(--color-accent-strong);
   border-color: var(--color-accent-strong);
 }
 
 .btn:active,
-.header-search button:active,
+.header-search > button:active,
 .mobile-search button:active {
   transform: translateY(1px);
 }

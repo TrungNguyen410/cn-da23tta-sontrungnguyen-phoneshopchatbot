@@ -6,6 +6,7 @@ import { reviewApi } from '../api/reviewApi';
 import { uploadApi } from '../api/uploadApi';
 import { useAuth } from '../hooks/useAuth';
 import { formatDate } from '../utils/formatCurrency';
+import { textLength } from '../utils/textLength';
 
 export default function Reviews() {
   const navigate = useNavigate();
@@ -47,7 +48,7 @@ export default function Reviews() {
   const submit = async (event) => {
     event.preventDefault();
     if (!isAuthenticated) return navigate('/login', { state: { from: location } });
-    if (form.comment.trim().length < 10) return toast.error('Nội dung cần ít nhất 10 ký tự');
+    if (textLength(form.comment.trim()) < 10) return toast.error('Nội dung cần ít nhất 10 ký tự');
 
     try {
       const review = await reviewApi.create({
@@ -95,7 +96,7 @@ export default function Reviews() {
           <form className="panel global-review-form" onSubmit={submit}>
             <h2>Gửi đánh giá</h2><p>Chia sẻ cảm nhận về dịch vụ PhoneShopAI.</p>
             <label>Mức độ hài lòng</label>
-            <div className="star-picker">{[1, 2, 3, 4, 5].map((star) => <button type="button" key={star} className={star <= form.rating ? 'active' : ''} onClick={() => setForm({ ...form, rating: star })}><FiStar /></button>)}</div>
+            <div className="star-picker" role="radiogroup" aria-label="Mức độ hài lòng">{[1, 2, 3, 4, 5].map((star) => <button type="button" key={star} role="radio" aria-checked={star === form.rating} aria-label={`${star} sao`} className={star <= form.rating ? 'active' : ''} onClick={() => setForm({ ...form, rating: star })}><FiStar /></button>)}</div>
             <textarea rows="6" value={form.comment} onChange={(event) => setForm({ ...form, comment: event.target.value })} placeholder="Hãy kể cho chúng tôi về trải nghiệm của bạn..." />
             <label className="review-upload">
               <input type="file" accept="image/*" multiple onChange={uploadImages} disabled={uploading || images.length >= 5} />
@@ -107,7 +108,7 @@ export default function Reviews() {
                 {images.map((image) => (
                   <div key={image}>
                     <img src={image} alt="Ảnh đánh giá" />
-                    <button type="button" onClick={() => setImages((current) => current.filter((item) => item !== image))}><FiX /></button>
+                    <button type="button" aria-label="Xoá ảnh" onClick={() => setImages((current) => current.filter((item) => item !== image))}><FiX /></button>
                   </div>
                 ))}
               </div>

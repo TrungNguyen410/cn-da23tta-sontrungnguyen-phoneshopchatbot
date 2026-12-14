@@ -46,7 +46,7 @@ Phần hệ thống bán hàng kế thừa từ TechPhone-Store đã có sơ đ�
 | Bảo mật | Giới hạn 20 tin/phút/IP, tối đa 1000 ký tự/tin; system prompt chống đổi vai trò (prompt injection); không lộ dữ liệu khách; webhook xác thực API key, so sánh an toàn thời gian (timing-safe) |
 | Toàn vẹn | Webhook idempotent (mỗi giao dịch SePay xử lý một lần); cập nhật đơn trong transaction MongoDB |
 | Sẵn sàng | Gemini quá tải (429/500/503) → gọi lại, chuyển model dự phòng, cuối cùng trả lời offline |
-| Hiệu năng | Có chữ đầu tiên sau vài giây nhờ streaming; timeout mỗi lượt gọi Gemini 40 giây |
+| Hiệu năng | Có chữ đầu tiên sau vài giây nhờ streaming; mỗi lần gọi Gemini chờ tối đa 15 giây, cả lượt trả lời tối đa 25 giây; quá thời gian thì trả lời bằng chế độ dự phòng |
 | Khả dụng | Giao diện responsive, hỗ trợ bàn phím (Esc đóng chat), thông báo trạng thái cho trình đọc màn hình |
 
 ## 2. Sơ đồ Use case

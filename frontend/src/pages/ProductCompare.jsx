@@ -7,6 +7,7 @@ import Loading from '../components/common/Loading';
 import LoadError from '../components/common/LoadError';
 import { getComparedProducts, removeComparedProduct } from '../utils/commercePreferences';
 import { formatCurrency } from '../utils/formatCurrency';
+import { hasReviews } from '../utils/reviewStats';
 
 const rows = [
   ['Giá hiện tại', (item) => formatCurrency(item.price)],
@@ -15,7 +16,7 @@ const rows = [
   ['Bộ nhớ', (item) => item.storage],
   ['Màn hình', (item) => item.screen],
   ['Pin', (item) => item.battery],
-  ['Đánh giá', (item) => `${item.rating}/5`],
+  ['Đánh giá', (item) => (hasReviews(item) ? `${Number(item.rating).toFixed(1)}/5 (${item.reviewCount} đánh giá)` : 'Chưa có đánh giá')],
   ['Tồn kho', (item) => (item.stock > 0 ? `Còn ${item.stock}` : 'Hết hàng')],
 ];
 

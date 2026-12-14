@@ -1,3 +1,4 @@
+const env = require('../src/config/env');
 jest.mock('../src/services/aiProviders/geminiProvider', () => ({
   generate: jest.fn(),
   stream: jest.fn(),
@@ -763,6 +764,40 @@ describe('AI chatbot', () => {
       const guestResult = geminiProvider.generate.mock.calls[3][0].contents.at(-1).parts[0].functionResponse.response;
       expect(guestResult).toMatchObject({ loggedIn: false });
       expect(guestResult.orders).toBeUndefined();
+    });
+
+    it('answers a phoneless order lookup of a logged-in customer from their own orders', async () => {
+      const owner = await createUser({ email: 'gemini-lookup@test.com', phone: '0937777777' });
+      const token = await login('gemini-lookup@test.com');
+      await Order.create({
+        orderNumber: 'TP2612050006',
+        userId: owner.id,
+        status: 'confirmed',
+        subtotal: 100,
+        total: 100,
+        items: [{ name: 'Sony WH-CH520', price: 100, quantity: 1 }],
+        customer: { fullName: 'G', email: 'g@example.com', phone: '0937777777', address: 'HCM' },
+      });
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'lookup_order', args: { orderNumber: '', phone: '' } } }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Đơn của bạn đã được xác nhận.' }] } });
+
+      await send({ message: 'đơn hàng của tôi tới đâu rồi' }, token).expect(201);
+      const result = geminiProvider.generate.mock.calls[1][0].contents.at(-1).parts[0].functionResponse.response;
+      expect(result.orders.map((item) => item.orderNumber)).toEqual(['TP2612050006']);
+    });
+
+    it('gives every Gemini step of one turn the same deadline from the turn budget', async () => {
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'list_promotions', args: {} } }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Hiện chưa có mã.' }] } });
+      const before = Date.now();
+
+      await send({ message: 'có mã giảm giá không', visitorId: VISITOR }).expect(201);
+      const [first, second] = geminiProvider.generate.mock.calls.map(([request]) => request.deadline);
+      expect(first).toBe(second);
+      expect(first).toBeGreaterThanOrEqual(before + env.gemini.turnBudgetMs);
+      expect(first).toBeLessThanOrEqual(Date.now() + env.gemini.turnBudgetMs);
     });
 
     it('quotes shipping to the ward the model extracted, or asks for an address', async () => {

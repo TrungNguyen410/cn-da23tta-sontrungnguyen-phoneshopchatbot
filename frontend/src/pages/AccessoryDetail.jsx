@@ -13,6 +13,7 @@ import { usePageMeta } from '../hooks/usePageMeta';
 import { formatCurrency } from '../utils/formatCurrency';
 import { trackEvent } from '../utils/analytics';
 import StockAlertForm from '../components/product/StockAlertForm';
+import { ratingLabel } from '../utils/reviewStats';
 
 export default function AccessoryDetail() {
   const { id } = useParams();
@@ -103,7 +104,7 @@ export default function AccessoryDetail() {
           <div className="detail-info">
             <span className="detail-brand">{accessory.brand} · {accessory.category}</span>
             <h1>{accessory.name}</h1>
-            <div className="detail-rating"><span><FiStar /> {accessory.rating}</span><span>Đã bán {accessory.sold}</span></div>
+            <div className="detail-rating"><span><FiStar /> {ratingLabel(accessory)}</span><span>Đã bán {accessory.sold}</span></div>
             <div className="detail-price"><strong>{formatCurrency(accessory.price)}</strong><del>{formatCurrency(accessory.oldPrice)}</del><span>-{accessory.discountPercent}%</span></div>
             <p className="detail-description">{accessory.description}</p>
             <div className="promotion-box">
@@ -134,7 +135,7 @@ export default function AccessoryDetail() {
           <article className="panel description-panel"><h2>Thông tin phụ kiện</h2><p>{accessory.description}</p></article>
           <aside className="panel specs-panel"><h2>Thông số</h2>{Object.entries(accessory.specifications).map(([key, value]) => <div key={key}><span>{key}</span><strong>{value}</strong></div>)}</aside>
         </section>
-        <ProductReview accessoryId={accessory.id} onRequireLogin={requireLogin} />
+        <ProductReview key={accessory.id} accessoryId={accessory.id} onRequireLogin={requireLogin} />
         <section className="product-section related-section">
           <div className="section-heading"><div><span>Gợi ý thêm</span><h2>Phụ kiện khác</h2></div></div>
           <ProductGrid products={related} type="accessory" />

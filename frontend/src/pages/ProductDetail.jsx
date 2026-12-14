@@ -34,6 +34,7 @@ import { recommendAccessories, recommendProducts } from '../utils/merchandising'
 import { trackEvent } from '../utils/analytics';
 import { getComparedProducts, recordRecentlyViewedProduct, toggleComparedProduct } from '../utils/commercePreferences';
 import { defaultVariant, findVariant, hasVariants, variantLabel } from '../utils/productVariants';
+import { ratingLabel } from '../utils/reviewStats';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -184,7 +185,7 @@ export default function ProductDetail() {
               <span className="detail-tag is-green">Chính hãng</span>
             </div>
             <h1>{product.name}</h1>
-            <div className="detail-rating"><span><FiStar /> {product.rating}</span><span>{product.sold} sản phẩm đã bán</span></div>
+            <div className="detail-rating"><span><FiStar /> {ratingLabel(product)}</span><span>{product.sold} sản phẩm đã bán</span></div>
             <div className="detail-price">
               <small>Giá ưu đãi</small>
               <strong>{formatCurrency(price)}</strong>

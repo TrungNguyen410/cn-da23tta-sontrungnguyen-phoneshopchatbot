@@ -209,7 +209,9 @@ const productSummary = (product, brandNames = {}) => ({
   screen: product.screen,
   battery: product.battery,
   camera: product.camera,
-  rating: product.rating,
+  // Stars from approved reviews; null when nobody has reviewed it yet (do not quote a score).
+  rating: product.reviewCount > 0 ? product.rating : null,
+  reviewCount: product.reviewCount || 0,
   inStock: product.stock > 0,
   stock: product.stock,
   // With several versions `price` is the lowest one ("từ ..."); each version has its own price.
@@ -440,6 +442,11 @@ const handlers = {
   },
 
   async lookup_order(args = {}, context = {}) {
+    // A logged-in customer asking about an order without a phone number means their own order
+    // (14/12/2026 the model called lookup_order with an empty phone): answer from their account.
+    if (context.user?.id && !String(args.phone || '').trim()) {
+      return handlers.get_my_orders(args.orderNumber ? { orderNumber: args.orderNumber } : {}, context);
+    }
     const bucket = await consumeRateLimit({
       key: `order-lookup-chat:${context.clientKey || 'unknown'}`,
       windowMs: ORDER_LOOKUP_WINDOW_MS,

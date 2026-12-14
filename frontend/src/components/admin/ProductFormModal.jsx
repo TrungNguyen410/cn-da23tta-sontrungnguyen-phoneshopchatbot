@@ -97,7 +97,6 @@ export default function ProductFormModal({
       image,
       images: selectedImages.length ? selectedImages : [image],
       discountPercent: oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0,
-      rating: form.rating || 5,
       sold: form.sold || 0,
       specifications:
         kind === 'accessory'

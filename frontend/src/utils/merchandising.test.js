@@ -34,12 +34,14 @@ describe('homepage merchandising criteria', () => {
     expect(deals.map(({ id }) => id)).toEqual(['large', 'small']);
   });
 
-  it('uses rating and sales together for featured accessories', () => {
+  it('features accessories by sales and drops only those with poor real reviews', () => {
     const featured = featuredAccessories([
-      item('popular', { rating: 4.6, sold: 200 }),
-      item('rated', { rating: 4.9, sold: 30 }),
+      item('unreviewed-best-seller', { rating: 0, reviewCount: 0, sold: 200 }),
+      item('well-reviewed', { rating: 4.9, reviewCount: 3, sold: 30 }),
+      item('poorly-reviewed', { rating: 3.2, reviewCount: 5, sold: 500 }),
+      item('few-sales', { rating: 5, reviewCount: 2, sold: 19 }),
     ]);
-    expect(featured[0].id).toBe('popular');
+    expect(featured.map(({ id }) => id)).toEqual(['unreviewed-best-seller', 'well-reviewed']);
   });
 
   it('recommends available products by brand, price, RAM and storage', () => {

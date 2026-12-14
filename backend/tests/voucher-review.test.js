@@ -253,4 +253,55 @@ describe('Voucher and review APIs', () => {
     expect((await submit('inactive-phone')).status).toBe(404);
     expect((await submit('deleted-phone')).status).toBe(404);
   });
+
+  it('accepts one store review from /reviews without a phone or accessory', async () => {
+    await createUser({ email: 'store-review@test.com', phone: '0944444444' });
+    const token = await login('store-review@test.com');
+    const send = () => request(app)
+      .post('/api/reviews')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ productId: 'general', rating: 5, comment: 'Cửa hàng tư vấn nhiệt tình, giao hàng nhanh.' });
+
+    const first = await send();
+    const second = await send();
+
+    expect(first.status).toBe(201);
+    expect(first.body.data).toEqual(expect.objectContaining({ productId: 'general', accessoryId: null, status: 'pending' }));
+    expect(second.status).toBe(409);
+  });
+
+  it('keeps product and accessory stars in sync with approved reviews', async () => {
+    await createUser({ email: 'admin-stars@test.com', phone: '0900000001', role: 'admin' });
+    const adminToken = await login('admin-stars@test.com');
+    const reviewers = [];
+    for (const [index, phone] of ['0933333331', '0933333332', '0933333333'].entries()) {
+      reviewers.push(await createUser({ email: `stars-${index}@test.com`, phone }));
+    }
+    const make = (user, rating, target) => Review.create({
+      userId: user.id, userName: user.fullName, rating, comment: 'Một đánh giá đủ dài để hợp lệ.', status: 'pending', ...target,
+    });
+    const a = await make(reviewers[0], 5, { productId: 'phone-2' });
+    const b = await make(reviewers[1], 4, { productId: 'phone-2' });
+    const c = await make(reviewers[2], 2, { accessoryId: 'accessory-1' });
+    const admin = (method, path) => request(app)[method](path).set('Authorization', `Bearer ${adminToken}`);
+
+    await admin('put', `/api/admin/reviews/${a.id}/approve`);
+    await admin('put', `/api/admin/reviews/${b.id}/approve`);
+    await admin('put', `/api/admin/reviews/${c.id}/approve`);
+    let phone = await Product.findById('phone-2');
+    expect([phone.rating, phone.reviewCount]).toEqual([4.5, 2]);
+    let accessory = await Accessory.findById('accessory-1');
+    expect([accessory.rating, accessory.reviewCount]).toEqual([2, 1]);
+
+    await admin('put', `/api/admin/reviews/${b.id}/reject`);
+    phone = await Product.findById('phone-2');
+    expect([phone.rating, phone.reviewCount]).toEqual([5, 1]);
+
+    await admin('delete', `/api/admin/reviews/${a.id}`);
+    phone = await Product.findById('phone-2');
+    expect([phone.rating, phone.reviewCount]).toEqual([0, 0]);
+    await admin('delete', `/api/admin/reviews/${c.id}`);
+    accessory = await Accessory.findById('accessory-1');
+    expect([accessory.rating, accessory.reviewCount]).toEqual([0, 0]);
+  });
 });

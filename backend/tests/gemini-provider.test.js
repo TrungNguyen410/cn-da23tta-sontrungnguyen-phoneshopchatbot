@@ -40,6 +40,27 @@ describe('Gemini provider', () => {
     expect(geminiProvider.buildBody(request, 'gemini-3.5-flash').generationConfig).not.toHaveProperty('thinkingConfig');
   });
 
+  it('stops trying models once the chat turn deadline has passed', async () => {
+    Object.assign(env.gemini, { apiKey: 'test-key', model: 'primary-model', fallbackModel: 'backup-model' });
+    global.fetch = jest.fn();
+
+    await expect(geminiProvider.generate({ systemInstruction: '', contents: [], deadline: Date.now() - 1 }))
+      .rejects.toMatchObject({ statusCode: 504 });
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('lets each request wait no longer than the time left in the turn', async () => {
+    Object.assign(env.gemini, { apiKey: 'test-key', model: 'primary-model', fallbackModel: '', timeoutMs: 15000 });
+    const timeout = jest.spyOn(AbortSignal, 'timeout');
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }) });
+
+    await geminiProvider.generate({ systemInstruction: '', contents: [], deadline: Date.now() + 3000 });
+    expect(timeout.mock.calls[0][0]).toBeLessThanOrEqual(3000);
+    await geminiProvider.generate({ systemInstruction: '', contents: [] });
+    expect(timeout.mock.calls[1][0]).toBe(15000);
+    timeout.mockRestore();
+  });
+
   it('reports configuration from GEMINI_API_KEY', () => {
     env.gemini.apiKey = '';
     expect(geminiProvider.isConfigured()).toBe(false);

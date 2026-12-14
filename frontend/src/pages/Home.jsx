@@ -249,7 +249,7 @@ export default function Home() {
 
       <section className="container product-section" id="accessories">
         <div className="section-heading">
-          <div><span>Điểm từ 4.5 sao và có ít nhất 20 lượt bán</span><h2>Phụ kiện nổi bật</h2></div>
+          <div><span>Bán từ 20 sản phẩm trở lên, không có đánh giá kém</span><h2>Phụ kiện nổi bật</h2></div>
           <Link to="/accessories">Xem tất cả <FiArrowRight /></Link>
         </div>
         <ProductGrid products={highlightedAccessories} type="accessory" />

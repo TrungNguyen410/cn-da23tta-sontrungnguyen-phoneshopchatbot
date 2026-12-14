@@ -41,6 +41,8 @@ const productSchema = new mongoose.Schema(
     stock: { type: Number, default: 0, min: 0 },
     sold: { type: Number, default: 0, min: 0 },
     rating: { type: Number, default: 0, min: 0, max: 5 },
+    // Kept in sync with approved reviews by reviewService; never set by hand.
+    reviewCount: { type: Number, default: 0, min: 0 },
     status: { type: String, enum: ['active', 'inactive'], default: 'active', index: true },
   },
   baseSchemaOptions,

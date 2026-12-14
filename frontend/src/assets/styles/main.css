@@ -294,12 +294,17 @@ p {
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
+  border: 0;
   border-bottom: 1px solid var(--color-rule-soft);
+  background: transparent;
+  color: inherit;
   text-align: left;
 }
 
-.search-suggestions > button:hover {
-  background: var(--color-paper);
+/* Hover and the row picked with the arrow keys share one visible highlight. */
+.search-suggestions > button:hover,
+.search-suggestions > button[aria-selected='true'] {
+  background: var(--color-accent-soft);
 }
 
 .search-suggestions img {
@@ -1728,6 +1733,7 @@ p {
 }
 
 .review-form label,
+.review-form .review-field-label,
 .global-review-form > label {
   display: block;
   margin-bottom: 6px;

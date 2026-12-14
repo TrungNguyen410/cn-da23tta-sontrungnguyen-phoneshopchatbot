@@ -21,6 +21,8 @@ const VerificationCode = require('../models/VerificationCode');
 const { resolveSeedPassword } = require('../utils/seedCredentials');
 const { normalizeVariants, variantTotals } = require('../utils/productVariants');
 const { variantsFor } = require('./variantPrices');
+const { categoryLabels, categoryName, reviewerNames, sampleReviewComments } = require('./vietnameseLabels');
+const { recalculateRatings } = require('../scripts/migrateReviewRatings');
 
 // Gives a phone its sourced versions (see variantPrices.js); the demo "sold" count is spread
 // across them so best-seller ordering stays the same. Phones without sourced prices are unchanged.
@@ -96,7 +98,6 @@ const products = [
     },
     stock: 10 + index * 4,
     sold: 70 + index * 33,
-    rating: Number((4.4 + (index % 4) / 10).toFixed(1)),
     status: 'active',
   };
 });
@@ -119,10 +120,9 @@ const accessories = [
     image,
     images: [image],
     description: `${name} is an official accessory with PhoneShopAI warranty.`,
-    specifications: { Brand: brand, Type: category, Warranty: '12 months' },
+    specifications: { Brand: brand, Type: categoryName(categoryIdByName[category]), Warranty: '12 months' },
     stock: 20 + index * 8,
     sold: 50 + index * 20,
-    rating: 4.6,
     status: 'active',
   };
 });
@@ -239,13 +239,13 @@ const run = async () => {
   ]);
 
   await Category.insertMany([
-    { _id: 'category-1', name: 'Dien thoai', slug: 'dien-thoai', description: 'Smartphones and flagship devices', active: true },
-    { _id: 'category-2', name: 'Tai nghe', slug: 'tai-nghe', description: 'Wireless earbuds and audio gear', active: true },
-    { _id: 'category-3', name: 'Sac', slug: 'sac', description: 'Chargers and cables', active: true },
-    { _id: 'category-4', name: 'Dong ho', slug: 'dong-ho', description: 'Smart watches and wearables', active: true },
-    { _id: 'category-5', name: 'Phu kien', slug: 'phu-kien', description: 'General accessories', active: false },
-    { _id: 'category-6', name: 'Pin du phong', slug: 'pin-du-phong', description: 'Portable power banks', active: true },
-  ]);
+    { _id: 'category-1', slug: 'dien-thoai', active: true },
+    { _id: 'category-2', slug: 'tai-nghe', active: true },
+    { _id: 'category-3', slug: 'sac', active: true },
+    { _id: 'category-4', slug: 'dong-ho', active: true },
+    { _id: 'category-5', slug: 'phu-kien', active: false },
+    { _id: 'category-6', slug: 'pin-du-phong', active: true },
+  ].map((category) => ({ ...category, name: categoryLabels[category._id].name, description: categoryLabels[category._id].description })));
   await Brand.insertMany(brandNames.map((name, index) => ({
     _id: `brand-${index + 1}`,
     name,
@@ -277,7 +277,6 @@ const run = async () => {
       specifications: { Display: '6.1 inch OLED', RAM: '6GB', Storage: '128GB', Warranty: '12 months' },
       stock: 2,
       sold: 210,
-      rating: 4.5,
       status: 'active',
     },
     {
@@ -295,7 +294,6 @@ const run = async () => {
       description: 'Inactive product for admin status tests.',
       stock: 0,
       sold: 0,
-      rating: 0,
       status: 'inactive',
     },
   ].map(withVariants));
@@ -312,10 +310,9 @@ const run = async () => {
       image: imageFor('Apple Watch Series 10', 'db2777'),
       images: [imageFor('Apple Watch Series 10', 'db2777')],
       description: 'Smartwatch accessory for category and cart testing.',
-      specifications: { Brand: 'Apple', Type: 'Dong ho', Warranty: '12 months' },
+      specifications: { Brand: 'Apple', Type: categoryName('category-4'), Warranty: '12 months' },
       stock: 12,
       sold: 44,
-      rating: 4.7,
       status: 'active',
     },
     {
@@ -331,7 +328,6 @@ const run = async () => {
       description: 'Inactive accessory for admin status tests.',
       stock: 0,
       sold: 0,
-      rating: 0,
       status: 'inactive',
     },
   ]);
@@ -488,12 +484,18 @@ const run = async () => {
   ));
 
   await Review.insertMany([
-    { _id: 'review-1', userId: 'user-customer', userName: 'Nguyen Minh Anh', productId: 'phone-1', rating: 5, comment: 'Great product quality and fast delivery.', status: 'approved' },
-    { _id: 'review-2', userId: 'user-customer', userName: 'Nguyen Minh Anh', productId: 'general', rating: 5, comment: 'Helpful staff and transparent warranty policy.', status: 'approved' },
-    { _id: 'review-3', userId: 'user-customer-2', userName: 'Tran Hoang Nam', productId: 'phone-3', rating: 4, comment: 'Good camera, waiting for admin approval.', status: 'pending' },
-    { _id: 'review-4', userId: 'user-customer-2', userName: 'Tran Hoang Nam', productId: 'phone-5', rating: 2, comment: 'Rejected review sample for moderation tests.', status: 'rejected' },
-    { _id: 'review-5', userId: 'user-customer', userName: 'Nguyen Minh Anh', productId: 'general', accessoryId: 'accessory-1', rating: 5, comment: 'Noise cancellation works very well.', status: 'approved' },
-  ]);
+    { _id: 'review-1', userId: 'user-customer', userName: 'Nguyen Minh Anh', productId: 'phone-1', rating: 5, status: 'approved' },
+    { _id: 'review-2', userId: 'user-customer', userName: 'Nguyen Minh Anh', productId: 'general', rating: 5, status: 'approved' },
+    { _id: 'review-3', userId: 'user-customer-2', userName: 'Tran Hoang Nam', productId: 'phone-3', rating: 4, status: 'pending' },
+    { _id: 'review-4', userId: 'user-customer-2', userName: 'Tran Hoang Nam', productId: 'phone-5', rating: 2, status: 'rejected' },
+    { _id: 'review-5', userId: 'user-customer', userName: 'Nguyen Minh Anh', productId: 'general', accessoryId: 'accessory-1', rating: 5, status: 'approved' },
+  ].map((review) => ({
+    ...review,
+    userName: reviewerNames[review.userName],
+    comment: sampleReviewComments[review._id].comment,
+  })));
+  // Stars come only from the approved reviews above.
+  await recalculateRatings({ write: true, log: () => {}, Product, Accessory, Review });
   await Contact.insertMany([
     { _id: 'contact-1', fullName: 'Nguyen Minh Anh', email: 'user@gmail.com', phone: '0911111111', subject: 'Bao hanh san pham', message: 'Toi muon hoi ve chinh sach bao hanh iPhone.', status: 'new' },
     { _id: 'contact-2', fullName: 'Tran Hoang Nam', email: 'nam@gmail.com', phone: '0922222222', subject: 'Kiem tra don hang', message: 'Vui long cap nhat trang thai giao hang.', status: 'read', adminNote: 'Called customer, shipment is on the way.' },

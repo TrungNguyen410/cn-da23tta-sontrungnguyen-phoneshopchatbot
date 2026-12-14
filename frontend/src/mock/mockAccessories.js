@@ -1,5 +1,7 @@
 import { makeAccessoryImage } from './imageFactory';
 import { brandIdByName, categoryIdByName } from './mockTaxonomy';
+import { withReviewStats } from '../utils/reviewStats';
+import { mockReviews } from './mockReviews';
 
 const accessoryCatalog = [
   ['AirPods Pro 2 USB-C', 'Apple', 'Tai nghe', 5290000, 5990000, '#2563eb'],
@@ -16,7 +18,7 @@ const accessoryCatalog = [
   ['Giá đỡ điện thoại ô tô', 'Baseus', 'Giá đỡ', 450000, 650000, '#f59e0b'],
 ];
 
-export const mockAccessories = accessoryCatalog.map(
+const catalogAccessories = accessoryCatalog.map(
   ([name, brand, category, price, oldPrice, color], index) => {
     const image = makeAccessoryImage(name, color);
     return {
@@ -39,9 +41,11 @@ export const mockAccessories = accessoryCatalog.map(
       },
       stock: 12 + index * 5,
       sold: 40 + index * 31,
-      rating: Number((4.3 + (index % 6) / 10).toFixed(1)),
       status: 'active',
       createdAt: new Date(2026, 4, 12 - index).toISOString(),
     };
   },
 );
+
+// Stars come from the approved sample reviews, like the backend.
+export const mockAccessories = withReviewStats(catalogAccessories, mockReviews, 'accessory');

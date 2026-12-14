@@ -176,7 +176,10 @@ const env = {
     maxOutputTokens: Number(process.env.GEMINI_MAX_OUTPUT_TOKENS || 2048),
     // minimal | low | medium | high, or empty to keep each model's default (applies to Gemini 3+ only).
     thinkingLevel: String(process.env.GEMINI_THINKING_LEVEL ?? 'low').trim().toLowerCase(),
-    timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS || 40000),
+    // Per request. 40 s made a slow model hold a reply for over a minute before the fallback ran.
+    timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS || 15000),
+    // Whole chat turn (every model and tool step). Past it the shop answers in offline mode.
+    turnBudgetMs: Number(process.env.GEMINI_TURN_BUDGET_MS || 25000),
   },
   // Firebase Authentication (Google/Facebook): POST /api/auth/social accepts ID tokens issued for this project only.
   firebase: {

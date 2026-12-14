@@ -2,6 +2,8 @@ import { makeProductImage } from './imageFactory';
 import { brandIdByName, categoryIdByName } from './mockTaxonomy';
 import { mockVariantsFor } from './mockVariants';
 import { normalizeVariants, variantTotals } from '../utils/productVariants';
+import { withReviewStats } from '../utils/reviewStats';
+import { mockReviews } from './mockReviews';
 
 // Phones with sourced version prices get them; price/stock become the versions' summaries.
 const withVariants = (product) => {
@@ -56,7 +58,7 @@ const catalog = [
   ['ASUS ROG Phone 9', 'Asus', 24990000, 27990000, '16GB', '512GB', '#dc2626'],
 ];
 
-export const mockProducts = catalog.map(([name, brand, price, oldPrice, ram, storage, color], index) => {
+const catalogProducts = catalog.map(([name, brand, price, oldPrice, ram, storage, color], index) => {
   const id = `phone-${index + 1}`;
   const image = makeProductImage(name, color);
   return {
@@ -89,8 +91,10 @@ export const mockProducts = catalog.map(([name, brand, price, oldPrice, ram, sto
     },
     stock: 5 + ((index * 7) % 44),
     sold: 38 + ((index * 53) % 880),
-    rating: Number((4.2 + (index % 8) / 10).toFixed(1)),
     status: index % 11 === 0 ? 'inactive' : 'active',
     createdAt: new Date(2026, 4 - (index % 5), 28 - (index % 20)).toISOString(),
   };
 }).map(withVariants);
+
+// Stars come from the approved sample reviews, like the backend.
+export const mockProducts = withReviewStats(catalogProducts, mockReviews, 'product');

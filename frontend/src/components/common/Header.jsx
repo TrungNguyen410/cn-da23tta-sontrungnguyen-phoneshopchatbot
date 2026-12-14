@@ -101,16 +101,19 @@ export default function Header() {
       setActiveSuggestion(-1);
       return;
     }
-    if (!suggestions.length || !searchFocused) return;
+    if (!suggestions.length) return;
     if (event.key === 'ArrowDown') {
       event.preventDefault();
+      // Reopens the list after a pick or Escape while the box kept focus.
+      setSearchFocused(true);
       setActiveSuggestion((current) => (current + 1) % suggestions.length);
     } else if (event.key === 'ArrowUp') {
+      if (!searchFocused) return;
       event.preventDefault();
       setActiveSuggestion((current) => (
         current <= 0 ? suggestions.length - 1 : current - 1
       ));
-    } else if (event.key === 'Enter' && activeSuggestion >= 0) {
+    } else if (event.key === 'Enter' && searchFocused && activeSuggestion >= 0) {
       event.preventDefault();
       chooseSuggestion(suggestions[activeSuggestion]);
     }
@@ -164,7 +167,11 @@ export default function Header() {
             className="header-search"
             onSubmit={submitSearch}
             onFocus={() => setSearchFocused(true)}
-            onBlur={() => setTimeout(() => setSearchFocused(false), 120)}
+            onBlur={(event) => {
+              // Focus moving inside the search form (e.g. to the search button) keeps the list open.
+              if (event.currentTarget.contains(event.relatedTarget)) return;
+              setTimeout(() => setSearchFocused(false), 120);
+            }}
           >
             <button type="submit" className="header-search-submit" aria-label="Tìm kiếm"><FiSearch /></button>
             <input
@@ -175,7 +182,12 @@ export default function Header() {
               aria-expanded={searchFocused && debouncedSearch.length >= 2}
               aria-activedescendant={activeSuggestion >= 0 ? `header-suggestion-${activeSuggestion}` : undefined}
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                // Typing again always shows the list, and Enter searches the text until an arrow key picks a row.
+                setSearchFocused(true);
+                setActiveSuggestion(-1);
+              }}
               onKeyDown={handleSearchKeyDown}
               placeholder="Bạn cần tìm điện thoại nào?"
             />
@@ -188,8 +200,9 @@ export default function Header() {
                     id={`header-suggestion-${suggestions.indexOf(item)}`}
                     role="option"
                     aria-selected={suggestions.indexOf(item) === activeSuggestion}
+                    // Options are reached with the arrow keys (aria-activedescendant), not with Tab.
+                    tabIndex={-1}
                     onMouseDown={(event) => event.preventDefault()}
-                    onMouseEnter={() => setActiveSuggestion(suggestions.indexOf(item))}
                     onClick={() => chooseSuggestion(item)}
                   >
                     <img src={item.image} alt="" />
@@ -240,8 +253,8 @@ export default function Header() {
           <button ref={mobileCloseRef} onClick={() => setMobileOpen(false)} aria-label="Đóng menu"><FiX /></button>
         </div>
         <form className="mobile-search" onSubmit={submitSearch}>
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm sản phẩm..." />
-          <button><FiSearch /></button>
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm sản phẩm..." aria-label="Tìm kiếm sản phẩm" />
+          <button type="submit" aria-label="Tìm kiếm"><FiSearch /></button>
         </form>
         <nav aria-label="Điều hướng di động">
           <NavLink to="/" onClick={() => setMobileOpen(false)}>Trang chủ</NavLink>

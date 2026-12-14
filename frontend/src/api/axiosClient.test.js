@@ -400,4 +400,25 @@ describe('axiosClient session refresh', () => {
       friendlyMessage: 'Yêu cầu mất quá nhiều thời gian. Vui lòng thử lại.',
     });
   });
+
+  it('shows which field failed validation instead of the generic 422 message', async () => {
+    axiosClient.defaults.adapter = (config) => Promise.reject(Object.assign(new Error('Request failed'), {
+      config,
+      response: {
+        config,
+        data: {
+          success: false,
+          message: 'Dữ liệu gửi lên không hợp lệ',
+          data: { errors: [{ path: 'comment', msg: 'Nội dung đánh giá phải có ít nhất 10 ký tự' }] },
+        },
+        headers: {},
+        status: 422,
+        statusText: 'Unprocessable Entity',
+      },
+    }));
+
+    await expect(axiosClient.post('/reviews', {})).rejects.toMatchObject({
+      friendlyMessage: 'Nội dung đánh giá phải có ít nhất 10 ký tự',
+    });
+  });
 });

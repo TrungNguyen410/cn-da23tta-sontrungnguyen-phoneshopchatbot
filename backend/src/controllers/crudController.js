@@ -18,20 +18,20 @@ const mutationFields = {
   productCreate: [
     'name', 'brandId', 'categoryId', 'price', 'oldPrice', 'discountPercent', 'image', 'images',
     'ram', 'storage', 'screen', 'battery', 'camera', 'chip', 'description', 'specifications',
-    'stock', 'rating', 'status', 'variants',
+    'stock', 'status', 'variants',
   ],
   productUpdate: [
     'name', 'brandId', 'categoryId', 'price', 'oldPrice', 'discountPercent', 'image', 'images',
     'ram', 'storage', 'screen', 'battery', 'camera', 'chip', 'description', 'specifications',
-    'stock', 'rating', 'status', 'variants',
+    'stock', 'status', 'variants',
   ],
   accessoryCreate: [
     'name', 'brandId', 'categoryId', 'price', 'oldPrice', 'discountPercent', 'image', 'images',
-    'description', 'specifications', 'stock', 'rating', 'status',
+    'description', 'specifications', 'stock', 'status',
   ],
   accessoryUpdate: [
     'name', 'brandId', 'categoryId', 'price', 'oldPrice', 'discountPercent', 'image', 'images',
-    'description', 'specifications', 'stock', 'rating', 'status',
+    'description', 'specifications', 'stock', 'status',
   ],
   reviewCreate: ['productId', 'accessoryId', 'rating', 'comment', 'images'],
   reviewAdminUpdate: ['rating', 'comment', 'images', 'status'],

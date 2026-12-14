@@ -5,6 +5,7 @@ import { reviewApi } from '../../api/reviewApi';
 import { uploadApi } from '../../api/uploadApi';
 import { useAuth } from '../../hooks/useAuth';
 import { formatDate } from '../../utils/formatCurrency';
+import { textLength } from '../../utils/textLength';
 import EmptyState from '../common/EmptyState';
 
 export default function ProductReview({ productId, accessoryId, onRequireLogin, onSummaryChange }) {
@@ -65,13 +66,13 @@ export default function ProductReview({ productId, accessoryId, onRequireLogin, 
   const submit = async (event) => {
     event.preventDefault();
     if (!isAuthenticated) return onRequireLogin();
-    if (comment.trim().length < 10) return toast.error('Nội dung đánh giá cần ít nhất 10 ký tự');
+    if (textLength(comment.trim()) < 10) return toast.error('Nội dung đánh giá cần ít nhất 10 ký tự');
 
     setSubmitting(true);
     try {
       await reviewApi.create({
-        productId: isAccessoryReview ? 'general' : productId,
-        accessoryId: isAccessoryReview ? accessoryId : null,
+        // The API needs exactly one target: an accessory review must not also carry a productId.
+        ...(isAccessoryReview ? { accessoryId } : { productId }),
         userId: user.id,
         userName: user.fullName,
         rating,
@@ -131,10 +132,18 @@ export default function ProductReview({ productId, accessoryId, onRequireLogin, 
       <div className="review-layout">
         <form className="review-form panel" onSubmit={submit}>
           <h3>Chia sẻ trải nghiệm</h3>
-          <label>Chọn số sao</label>
-          <div className="star-picker">
+          <span id="product-review-stars-label" className="review-field-label">Chọn số sao</span>
+          <div className="star-picker" role="radiogroup" aria-labelledby="product-review-stars-label">
             {[1, 2, 3, 4, 5].map((star) => (
-              <button type="button" key={star} className={star <= rating ? 'active' : ''} onClick={() => setRating(star)}>
+              <button
+                type="button"
+                key={star}
+                role="radio"
+                aria-checked={star === rating}
+                aria-label={`${star} sao`}
+                className={star <= rating ? 'active' : ''}
+                onClick={() => setRating(star)}
+              >
                 <FiStar />
               </button>
             ))}
@@ -155,7 +164,7 @@ export default function ProductReview({ productId, accessoryId, onRequireLogin, 
               {images.map((image) => (
                 <div key={image}>
                   <img src={image} alt="Ảnh đánh giá" />
-                  <button type="button" onClick={() => setImages((current) => current.filter((item) => item !== image))}>
+                  <button type="button" aria-label="Xoá ảnh" onClick={() => setImages((current) => current.filter((item) => item !== image))}>
                     <FiX />
                   </button>
                 </div>

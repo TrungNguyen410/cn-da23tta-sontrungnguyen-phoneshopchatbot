@@ -1,4 +1,5 @@
 const AppError = require('../utils/AppError');
+const env = require('../config/env');
 const chatMessageRepository = require('../repositories/chatMessageRepository');
 const chatSessionRepository = require('../repositories/chatSessionRepository');
 const settingRepository = require('../repositories/settingRepository');
@@ -308,10 +309,13 @@ class ChatService {
       replyText += output;
       return output;
     };
+    // One budget for the whole turn: a slow Gemini falls back to the offline answer instead of
+    // keeping the customer waiting (14/12/2026: replies took 42-85 s with a 40 s timeout per model).
+    const deadline = Date.now() + env.gemini.turnBudgetMs;
     for (let step = 0; step < MAX_TOOL_STEPS; step += 1) {
       // On the last step the model must answer with what it already found instead of searching again.
       const isLastStep = step === MAX_TOOL_STEPS - 1;
-      const request = { systemInstruction, contents, tools: chatTools.declarations, ...(isLastStep ? { toolMode: 'NONE' } : {}) };
+      const request = { systemInstruction, contents, tools: chatTools.declarations, deadline, ...(isLastStep ? { toolMode: 'NONE' } : {}) };
       const { content } = onDelta
         ? await geminiProvider.stream(request, (delta) => {
           const output = addText(delta);
