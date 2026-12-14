@@ -1,0 +1,94 @@
+# Render Blueprint: creates the storefront (Static Site) and the API (Docker Web Service, free plan).
+# Render Dashboard -> New -> Blueprint -> pick this repository. Values marked `sync: false` are secrets:
+# Render asks for them once when the Blueprint is created; they are never stored in the repository.
+# If Render gives a service a different URL than the one below (name already taken), update
+# VITE_API_URL / VITE_SITE_URL and FRONTEND_URL / PUBLIC_SITE_URL / API_PUBLIC_URL to the real URLs.
+services:
+  - type: web
+    name: phoneshopai-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DEPLOYMENT_TARGET
+        value: render
+      # The free plan has no persistent disk: files uploaded through the API are lost on redeploy.
+      # Product, banner and review images go to Cloudinary from the browser, so they are kept.
+      - key: UPLOAD_DIR
+        value: /app/uploads
+      - key: FRONTEND_URL
+        value: https://phoneshopai.onrender.com
+      - key: PUBLIC_SITE_URL
+        value: https://phoneshopai.onrender.com
+      - key: API_PUBLIC_URL
+        value: https://phoneshopai-api.onrender.com
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_EXPIRES_IN
+        value: 15m
+      - key: JWT_REFRESH_EXPIRES_IN
+        value: 7d
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash
+      - key: GEMINI_FALLBACK_MODEL
+        value: gemini-3.5-flash-lite,gemini-flash-lite-latest
+      - key: GEMINI_THINKING_LEVEL
+        value: low
+      - key: SEPAY_WEBHOOK_API_KEY
+        sync: false
+      - key: BANK_NAME
+        sync: false
+      - key: BANK_BIN
+        sync: false
+      - key: BANK_ACCOUNT_NUMBER
+        sync: false
+      - key: BANK_ACCOUNT_NAME
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        value: phoneshopai
+
+  - type: web
+    name: phoneshopai
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    autoDeploy: true
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_USE_MOCK
+        value: "false"
+      - key: VITE_DEPLOYMENT_TARGET
+        value: render
+      - key: VITE_API_URL
+        value: https://phoneshopai-api.onrender.com/api
+      - key: VITE_SITE_URL
+        value: https://phoneshopai.onrender.com
+      # Public web config (it ends up in the JavaScript bundle anyway).
+      - key: VITE_FIREBASE_AUTH_DOMAIN
+        value: phoneshopai.firebaseapp.com
+      - key: VITE_FIREBASE_PROJECT_ID
+        value: phoneshopai
+      - key: VITE_FIREBASE_API_KEY
+        sync: false
+      - key: VITE_FIREBASE_APP_ID
+        sync: false
+      - key: VITE_CLOUDINARY_CLOUD_NAME
+        value: dxozklkr
+      - key: VITE_CLOUDINARY_UPLOAD_PRESET
+        value: vu8ey4qu

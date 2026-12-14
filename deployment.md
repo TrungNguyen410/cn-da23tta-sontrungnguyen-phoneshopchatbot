@@ -1,3 +1,37 @@
+# Triển khai PhoneShopAI lên Render (14/12/2026)
+
+Bản chạy thật dùng file [`render.yaml`](render.yaml) (Render Blueprint), gói miễn phí:
+
+| Dịch vụ | Loại trên Render | Địa chỉ |
+|---|---|---|
+| `phoneshopai` | Static Site (thư mục `frontend`) | https://phoneshopai.onrender.com |
+| `phoneshopai-api` | Web Service chạy Docker (`backend/Dockerfile`), gói Free, Singapore | https://phoneshopai-api.onrender.com/api |
+| Database | MongoDB Atlas, database `techphone_store` | chép từ Mongo Docker ngày 14/12/2026 |
+
+Các bước:
+
+1. MongoDB Atlas → Network Access: cho phép `0.0.0.0/0` (Render gói free không có IP cố định).
+2. Render → New → Blueprint → chọn repo này → Render đọc `render.yaml` và hỏi các biến `sync: false`:
+   `MONGO_URI`, `GEMINI_API_KEY`, `SEPAY_WEBHOOK_API_KEY`, `BANK_NAME`, `BANK_BIN`, `BANK_ACCOUNT_NUMBER`,
+   `BANK_ACCOUNT_NAME` (backend) và `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_APP_ID` (frontend).
+   `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` do Render tự sinh.
+3. Nếu Render đặt địa chỉ khác (tên đã có người dùng), sửa các biến URL trong dịch vụ cho đúng rồi deploy lại.
+4. Firebase Console → Authentication → Settings → Authorized domains: thêm `phoneshopai.onrender.com`.
+5. SePay → Webhook: đổi URL thành `https://phoneshopai-api.onrender.com/api/payments/sepay/webhook`.
+
+Giới hạn của gói miễn phí:
+
+- Backend ngủ sau 15 phút không có truy cập; lượt mở đầu tiên chờ khoảng 50 giây. Webhook SePay đến lúc backend
+  đang ngủ có thể bị trễ; SePay gửi lại theo cơ chế của họ.
+- Không có ổ đĩa lưu file: file tải lên qua API (`/api/uploads`) mất khi deploy lại. Ảnh sản phẩm, banner, đánh giá
+  tải thẳng lên Cloudinary nên không bị ảnh hưởng.
+- Job huỷ đơn chuyển khoản quá hạn chỉ chạy khi backend đang thức; lần thức sau sẽ xử lý bù.
+
+Sao lưu: `F:\CHUYENNGANH\backups\atlas-techphone_store-20261214-truoc-deploy.gz` (Atlas trước khi chép) và
+`docker-techphone_store-20261214.gz` (dữ liệu đã chép), khôi phục bằng `mongorestore --archive=<file> --gzip --drop`.
+
+---
+
 # TechPhone Store deployment guide
 
 Render is the canonical production target for this repository. The frontend is a
