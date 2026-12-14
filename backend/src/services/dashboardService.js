@@ -124,8 +124,9 @@ class DashboardService {
   }
 
   async statistics(period = {}) {
-    const [products, orders, customers, recentOrders, topProducts, topCustomers, lowStock, revenue, statusRows] = await Promise.all([
+    const [phones, accessories, orders, customers, recentOrders, topProducts, topCustomers, lowStock, revenue, statusRows] = await Promise.all([
       productRepository.count(),
+      accessoryRepository.count(),
       orderRepository.count(),
       userRepository.count({ role: 'customer' }),
       orderRepository.findRecent(5),
@@ -139,7 +140,8 @@ class DashboardService {
 
     return {
       stats: {
-        products,
+        // "Tổng sản phẩm" counts every catalog item: phones and accessories.
+        products: phones + accessories,
         orders,
         customers,
         revenue: revenue.monthly.reduce((sum, total) => sum + total, 0),

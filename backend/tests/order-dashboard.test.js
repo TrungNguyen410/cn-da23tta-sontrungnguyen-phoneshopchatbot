@@ -1299,6 +1299,24 @@ describe('Orders and dashboard APIs', () => {
     expect(response.body.data.revenue.monthly).toHaveLength(12);
   });
 
+  it('counts phones and accessories together in the dashboard product total', async () => {
+    const admin = await createUser({ email: 'admin-total@test.com', phone: '0900000000', role: 'admin' });
+    const token = jwt.sign({ sub: admin.id, role: 'admin' }, env.jwtAccessSecret, { expiresIn: '15m' });
+    const taxonomy = await seedTaxonomy();
+    await Product.create({ _id: 'total-phone-1', name: 'Total Phone 1', ...taxonomy, price: 1000000, stock: 2, status: 'active' });
+    await Product.create({ _id: 'total-phone-2', name: 'Total Phone 2', ...taxonomy, price: 2000000, stock: 2, status: 'active' });
+    await Accessory.create({ _id: 'total-accessory-1', name: 'Total Accessory 1', ...taxonomy, price: 300000, stock: 5, status: 'active' });
+    const deleted = await Accessory.create({ _id: 'total-accessory-2', name: 'Total Accessory 2', ...taxonomy, price: 300000, stock: 5, status: 'active' });
+    await deleted.softDelete();
+
+    const response = await request(app)
+      .get('/api/admin/dashboard')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.stats.products).toBe(3);
+  });
+
   it('does not merge the same month from different years', async () => {
     const admin = await createUser({
       email: 'year-admin@test.com',

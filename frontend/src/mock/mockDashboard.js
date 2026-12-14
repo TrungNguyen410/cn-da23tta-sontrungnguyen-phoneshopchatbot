@@ -84,7 +84,7 @@ export function buildDashboard({ products = [], accessories = [], orders = [], u
 
   return {
     stats: {
-      products: products.length,
+      products: products.length + accessories.length,
       orders: orders.length,
       customers: customers.length,
       revenue: revenue.monthly.reduce((sum, total) => sum + total, 0),
