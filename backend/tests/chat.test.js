@@ -19,7 +19,8 @@ const Order = require('../src/models/Order');
 const Product = require('../src/models/Product');
 const User = require('../src/models/User');
 const Voucher = require('../src/models/Voucher');
-const { parseBudget } = require('../src/services/chatService');
+const chatService = require('../src/services/chatService');
+const { parseBudget } = chatService;
 
 const VISITOR = 'visitor-test-0001';
 
@@ -659,6 +660,33 @@ describe('AI chatbot', () => {
   describe('Gemini mode', () => {
     beforeEach(() => {
       geminiProvider.isConfigured.mockReturnValue(true);
+    });
+
+    it('answers a suggested question from the store data at once, without Gemini', async () => {
+      const response = await send({ message: 'Chính sách bảo hành thế nào?', visitorId: VISITOR }).expect(201);
+
+      const { message } = response.body.data;
+      expect(message.source).toBe('offline');
+      expect(message.content).toContain('bảo hành chính hãng 12 tháng');
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+
+      const compare = await send({ message: 'so sánh iphone 16 pro max và galaxy s25 ultra', visitorId: VISITOR }).expect(201);
+      expect(compare.body.data.message.source).toBe('offline');
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+    });
+
+    it('still asks Gemini for questions that are not suggested, and for suggestions offline cannot answer', async () => {
+      await chatService.updateConfig({ quickQuestions: ['Kể chuyện cười đi'] });
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Mình chỉ hỗ trợ mua sắm thôi ạ.' }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Bảo hành 12 tháng ạ.' }] } });
+
+      const joke = await send({ message: 'Kể chuyện cười đi', visitorId: VISITOR }).expect(201);
+      expect(joke.body.data.message.source).toBe('gemini');
+
+      const warranty = await send({ message: 'Chính sách bảo hành thế nào?', visitorId: VISITOR }).expect(201);
+      expect(warranty.body.data.message.source).toBe('gemini');
+      expect(geminiProvider.generate).toHaveBeenCalledTimes(2);
     });
 
     it('shows only the cards of products the answer names', async () => {

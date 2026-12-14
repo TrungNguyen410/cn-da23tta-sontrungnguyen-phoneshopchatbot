@@ -241,9 +241,13 @@ class ChatService {
     const text = String(message || '').trim();
     if (!text) throw new AppError('Vui lòng nhập nội dung tin nhắn', 422);
     if (!user && !visitorId) throw new AppError('Thiếu mã khách truy cập', 422);
-    if (!(await this.getConfig()).enabled) {
+    const config = await this.getConfig();
+    if (!config.enabled) {
       throw new AppError('Chatbot đang tạm ngưng. Vui lòng liên hệ hotline để được hỗ trợ.', 503);
     }
+    // A suggested question is answered at once from the store data and knowledge base; Gemini only
+    // gets it when the offline answer cannot handle it.
+    const quickQuestion = config.quickQuestions.some((question) => normalize(question) === normalize(text));
 
     const { session, isNew } = await this.resolveSession({ sessionId, visitorId, user });
     hooks.onSession?.(session.id);
@@ -251,8 +255,10 @@ class ChatService {
     await chatMessageRepository.create({ sessionId: session.id, role: 'user', content: text, source: 'user' });
 
     const startedAt = Date.now();
-    let result;
-    if (geminiProvider.isConfigured()) {
+    let result = quickQuestion ? await this.answerOffline(text, { clientKey, session, user }) : null;
+    if (result && !(result.declined && geminiProvider.isConfigured())) {
+      this.emitWords(result.reply, hooks.onDelta);
+    } else if (geminiProvider.isConfigured()) {
       try {
         result = await this.answerWithGemini({ history, text, user, clientKey, onDelta: hooks.onDelta });
       } catch (error) {
@@ -383,7 +389,7 @@ class ChatService {
       return output;
     };
     const done = (reply, products = []) => ({ reply, products, toolCalls, source: 'offline' });
-    const decline = () => done(`Xin lỗi, mình chỉ hỗ trợ các câu hỏi về mua sắm tại cửa hàng: tư vấn chọn điện thoại, phụ kiện, so sánh máy, đơn hàng, khuyến mãi và chính sách. Bạn có thể hỏi như: ${EXAMPLE_QUESTIONS}.`);
+    const decline = () => ({ ...done(`Xin lỗi, mình chỉ hỗ trợ các câu hỏi về mua sắm tại cửa hàng: tư vấn chọn điện thoại, phụ kiện, so sánh máy, đơn hàng, khuyến mãi và chính sách. Bạn có thể hỏi như: ${EXAMPLE_QUESTIONS}.`), declined: true });
 
     if (!/[a-z0-9]/.test(normalized)) {
       return done(`Bạn cần mình hỗ trợ gì ạ? Bạn có thể hỏi như: ${EXAMPLE_QUESTIONS}.`);
