@@ -4,10 +4,10 @@
 Gỡ hẳn 2 nghiệp vụ nhận tại cửa hàng (fulfillmentMethod pickup, trạng thái ready_for_pickup, giữ hàng 3 ngày) và hóa đơn công ty (order.invoice, admin ghi số hóa đơn) khỏi backend, frontend, mock, test, README, sơ đồ ERD/use case, poster v4; dọn dữ liệu cũ trên Mongo Docker và Atlas. Người dùng thấy dư thừa, khó trả lời giảng viên.
 
 ## Current Phase
-Phase 6
+Xong
 
 ## Next Step
-Chạy toàn bộ test BE, chatbot offline; commit + push; chờ deploy rồi chạy Atlas.
+Hoàn tất. Còn ngoài phạm vi: báo cáo BAOCAOCHUYENNGANH_sua_1112.docx vẫn mô tả 2 tính năng (chờ người dùng quyết).
 
 ## Phases
 
@@ -18,11 +18,11 @@ Chạy toàn bộ test BE, chatbot offline; commit + push; chờ deploy rồi ch
 ### Phase 3: Frontend: Checkout, Account, OrderSuccess, OrderLookup, admin Đơn hàng, ProductDetail, PolicyPage, mock, utils, CSS; xoá component + test riêng
 **Status:** complete
 ### Phase 4: Script dọn dữ liệu (sao lưu trước), chạy trên Docker và Atlas
-**Status:** in_progress (Docker xong; Atlas chạy sau deploy)
+**Status:** complete
 ### Phase 5: Tài liệu: README, ERD + use case (.drawio + PNG), poster v4 (HTML + PDF)
 **Status:** complete
 ### Phase 6: Kiểm tra (BE test, FE test + lint + build, chatbot offline), commit
-**Status:** in_progress
+**Status:** complete
 
 ## Decisions Made
 | Decision | Rationale |
