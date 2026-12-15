@@ -20,12 +20,6 @@ const orderStatusMessages = {
       ? `Đơn hàng đang trên đường giao tới bạn, mã vận đơn ${order.trackingNumber}.`
       : 'Đơn hàng đang trên đường giao tới bạn.',
   }),
-  ready_for_pickup: (order) => ({
-    title: `Đơn ${order.orderNumber} đã sẵn sàng tại cửa hàng`,
-    message: `Hàng đã được chuẩn bị xong. Bạn mang theo mã đơn tới ${order.pickupStore?.address || 'cửa hàng'} để nhận${
-      order.pickupDeadline ? ` trước ${new Date(order.pickupDeadline).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}` : ' trong vòng 3 ngày'
-    }.`,
-  }),
   delivered: (order) => ({
     title: `Đơn ${order.orderNumber} đã giao thành công`,
     message: 'Cảm ơn bạn đã mua sắm. Nếu sản phẩm có vấn đề, bạn có thể gửi yêu cầu đổi trả trong mục Đơn hàng của tôi.',
@@ -34,24 +28,15 @@ const orderStatusMessages = {
     title: `Đơn ${order.orderNumber} đã hoàn thành`,
     message: 'Đơn hàng đã hoàn tất. Hãy để lại đánh giá để giúp những khách hàng khác nhé.',
   }),
-  cancelled: (order) => {
-    if (order.cancelReason === 'pickup_timeout') {
-      return {
-        title: `Đơn ${order.orderNumber} đã tự hủy do quá hạn nhận hàng`,
-        message: 'Đơn nhận tại cửa hàng đã quá 3 ngày giữ hàng nên được hủy và sản phẩm trả lại kho. Bạn có thể đặt lại bất cứ lúc nào.',
-      };
+  cancelled: (order) => (order.cancelReason === 'payment_timeout'
+    ? {
+      title: `Đơn ${order.orderNumber} đã tự hủy do quá hạn thanh toán`,
+      message: 'Cửa hàng chưa nhận đủ tiền chuyển khoản trong thời hạn nên đơn đã hủy và sản phẩm được trả lại kho. Nếu bạn đã chuyển tiền, PhoneShopAI sẽ hoàn lại.',
     }
-    if (order.cancelReason === 'payment_timeout') {
-      return {
-        title: `Đơn ${order.orderNumber} đã tự hủy do quá hạn thanh toán`,
-        message: 'Cửa hàng chưa nhận đủ tiền chuyển khoản trong thời hạn nên đơn đã hủy và sản phẩm được trả lại kho. Nếu bạn đã chuyển tiền, PhoneShopAI sẽ hoàn lại.',
-      };
-    }
-    return {
+    : {
       title: `Đơn ${order.orderNumber} đã bị hủy`,
       message: 'Cửa hàng đã hủy đơn hàng của bạn. Vui lòng liên hệ hotline nếu cần hỗ trợ.',
-    };
-  },
+    }),
 };
 
 // What the customer is told when the shop handles their return/exchange request.
@@ -100,19 +85,6 @@ class NotificationService {
 
   orderEmail(order) {
     return String(order?.customer?.email || '').trim();
-  }
-
-  async invoiceIssued(order) {
-    if (!order?.userId || !order.invoice) return null;
-    return this.notify({
-      userId: order.userId,
-      email: this.orderEmail(order),
-      type: 'order',
-      title: `Đã xuất hóa đơn cho đơn ${order.orderNumber}`,
-      message: `Hóa đơn số ${order.invoice.number} cho ${order.invoice.companyName} (MST ${order.invoice.taxCode}) đã được gửi tới ${order.invoice.email}.`,
-      link: ORDERS_LINK,
-      orderId: order.id,
-    });
   }
 
   async orderStatusChanged(order) {

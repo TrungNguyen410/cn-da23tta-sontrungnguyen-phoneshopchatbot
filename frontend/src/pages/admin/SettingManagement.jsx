@@ -75,7 +75,7 @@ export default function SettingManagement() {
   return (
     <form className="settings-layout" onSubmit={save}>
       <section className="admin-card settings-card">
-        <div className="settings-heading"><FiSettings /><div><h2>Thông tin cửa hàng</h2><p>Thông tin hiển thị trên website và hóa đơn.</p></div></div>
+        <div className="settings-heading"><FiSettings /><div><h2>Thông tin cửa hàng</h2><p>Thông tin hiển thị trên website.</p></div></div>
         <div className="form-grid">
           <label className="form-field full"><span>Tên cửa hàng</span><input value={form.storeName} onChange={(event) => update('storeName', event.target.value)} /></label>
           <label className="form-field"><span><FiPhone /> Hotline</span><input value={form.hotline} onChange={(event) => update('hotline', event.target.value)} /></label>

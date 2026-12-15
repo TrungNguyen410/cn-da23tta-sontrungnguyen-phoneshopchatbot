@@ -40,11 +40,6 @@ const updateStatus = asyncHandler(async (req, res) => {
   successResponse(res, order, 'Order status updated');
 });
 
-const issueInvoice = asyncHandler(async (req, res) => {
-  const order = await orderService.issueInvoice(req.params.id, req.body.number);
-  successResponse(res, order, 'Invoice issued');
-});
-
 const cancel = asyncHandler(async (req, res) => {
   const order = await orderService.cancel(req.params.id, req.user);
   successResponse(res, order, 'Order cancelled');
@@ -64,5 +59,5 @@ const remove = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
-  create, list, myOrders, getById, lookup, shippingQuote, update, updateStatus, issueInvoice, cancel, remove,
+  create, list, myOrders, getById, lookup, shippingQuote, update, updateStatus, cancel, remove,
 };

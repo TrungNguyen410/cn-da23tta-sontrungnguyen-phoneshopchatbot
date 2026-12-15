@@ -1,0 +1,9 @@
+# Progress
+
+## 15/12/2026
+- Commit kho câu trả lời chatbot: 2ab3076.
+- Backend xong: bỏ fulfillmentMethod/pickupStore/pickupDeadline/invoice, trạng thái ready_for_pickup, cancelReason pickup_timeout, route PUT /admin/orders/:id/invoice, job huỷ đơn nhận tại cửa hàng, thông báo, chatbot, KB seed. orderService giống hệt bản trước 75a7c9c. Customer.address giữ default '' (không required) để đơn cũ vẫn lưu được. Xoá store-pickup.test.js (5) và company-invoice.test.js (2). BE 486/486.
+- Frontend xong: 14 file chưa bị commit nào sửa sau ab3b9c3 nên khôi phục về bản 75a7c9c~1; xoá InvoiceNote, PickupNote, companyInvoice, mockInvoices.test, mockPickupOrders.test; mockDb/features.css/PolicyPage gỡ bằng patch ngược (giữ phần trả góp); bỏ dòng "Nhận tại cửa hàng" ở khung quyền lợi ProductDetail, ready_for_pickup ở mockNotifications, chữ "và hóa đơn" ở cài đặt admin. FE 351/351, lint sạch, build OK (biến VITE_* truyền tay, dist ra scratchpad).
+- Script migrate:remove-pickup-invoice + test (data-fix-migrations 4/4). Docker đã dọn. Atlas: dry run, chờ người dùng quyết đơn TP2612150001 và thời điểm deploy.
+- Tài liệu: README (bỏ 2 dòng tính năng, 'xuất hóa đơn' trong thông báo, số test 487/351); erd.drawio bỏ 3 dòng Order (thu bảng 404→338), usecase khách bỏ 'Nhận hàng tại cửa hàng', 'Yêu cầu hóa đơn công ty' + 2 «extend», usecase quản trị bỏ 'Ghi số hóa đơn công ty' + «extend»; xuất lại .drawio.png (-e -s 2 -b 10, cùng kích thước cũ, đã repair IEND). Lỗi: script Python mở file ghi trước khi đọc làm rỗng usecase-khach-hang.drawio → git checkout lại rồi làm lại. Poster v4: khối Phạm vi bỏ 2 mục, xuất lại PDF bằng Chrome headless (606×906 mm, 1 trang). Số test trên poster (474/348 ngày 11/12) giữ nguyên vì là số liệu CI có ngày.
+- Kiểm tra cuối: BE 487/487 (486 + 1 test migrate), FE 351/351, lint sạch, build OK. Không chạy bộ 42 câu chatbot (cần server chạy); chat.test.js đạt.

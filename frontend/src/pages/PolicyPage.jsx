@@ -32,7 +32,6 @@ const policies = {
       ['Phí giao hàng', 'Đơn từ 10.000.000đ được miễn phí. Các mức phí còn lại hiển thị tại checkout trước khi khách xác nhận đơn.'],
       ['Theo dõi đơn', 'Mã vận đơn, đơn vị vận chuyển và ngày giao dự kiến xuất hiện trong trang tra cứu ngay khi nhân viên cập nhật.'],
       ['Khi nhận hàng', 'Kiểm tra tình trạng kiện hàng và thông tin người nhận trước khi ký nhận; liên hệ PhoneShopAI ngay nếu bao bì có dấu hiệu bất thường.'],
-      ['Nhận tại cửa hàng', 'Chọn "Nhận tại cửa hàng" khi đặt hàng để không mất phí vận chuyển. Khi hàng sẵn sàng, PhoneShopAI báo cho bạn và giữ hàng 3 ngày; quá hạn chưa nhận (và chưa thanh toán) thì đơn tự hủy. Bạn thanh toán tại quầy hoặc chuyển khoản trước.'],
     ],
   },
   payment: {
@@ -44,7 +43,6 @@ const policies = {
       ['Xác nhận tự động', 'Đơn chuyển sang đã thanh toán khi server nhận webhook SePay hợp lệ và số tiền chuyển đủ so với tổng đơn.'],
       ['Hạn thanh toán', 'Đơn chuyển khoản cần thanh toán trong 15 phút kể từ khi đặt. Quá hạn mà chưa nhận đủ tiền, đơn tự hủy và sản phẩm được trả lại kho; tiền chuyển sau khi đơn đã hủy sẽ được hoàn lại.'],
       ['Đối soát thủ công', 'Nếu giao dịch không tự khớp (ghi sai nội dung, chuyển thiếu), nhân viên sẽ đối soát trong thời hạn thanh toán.'],
-      ['Hóa đơn công ty (VAT)', 'Tick "Xuất hóa đơn công ty" khi đặt hàng và nhập tên công ty, mã số thuế, địa chỉ, email nhận. Hóa đơn điện tử được xuất sau khi đơn đã thanh toán và gửi về email đó.'],
       ['Tư vấn trả góp', 'PhoneShopAI chưa bán trả góp trực tiếp trên website nhưng nhận đăng ký tư vấn: bấm "Đăng ký tư vấn trả góp" ở trang điện thoại, chọn mức trả trước và kỳ hạn, nhân viên sẽ gọi lại báo gói của công ty tài chính. Số tiền mỗi tháng trên web chỉ là ước tính chia đều, chưa gồm lãi và phí. Website không thu CCCD hay giấy tờ cá nhân.'],
     ],
   },

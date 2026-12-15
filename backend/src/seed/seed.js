@@ -537,25 +537,20 @@ const run = async () => {
       _id: 'kb-shipping',
       title: 'Giao hàng và phí vận chuyển',
       category: 'shipping',
-      keywords: ['giao hàng', 'giao hang', 'ship', 'vận chuyển', 'van chuyen', 'phí ship', 'bao lâu', 'nhận tại cửa hàng', 'nhan tai cua hang', 'lấy hàng'],
+      keywords: ['giao hàng', 'giao hang', 'ship', 'vận chuyển', 'van chuyen', 'phí ship', 'bao lâu'],
       content: 'Miễn phí giao hàng cho địa chỉ trong bán kính 5 km quanh cửa hàng, nhận trong 1 ngày. '
         + 'Ngoài bán kính đó phí giao hàng đồng giá 40.000đ, 3-4 ngày. Đơn từ 10.000.000đ được miễn phí giao hàng. '
-        + 'Mã FREESHIP miễn toàn bộ phí giao hàng. Khách được kiểm tra hàng trước khi nhận. '
-        + 'Khách cũng có thể chọn "Nhận tại cửa hàng" khi đặt hàng: không mất phí vận chuyển, không cần địa chỉ; '
-        + 'khi hàng sẵn sàng cửa hàng báo cho khách và giữ hàng 3 ngày, quá hạn chưa nhận thì đơn tự hủy. '
-        + 'Khách thanh toán tại quầy khi nhận hoặc chuyển khoản trước.',
+        + 'Mã FREESHIP miễn toàn bộ phí giao hàng. Khách được kiểm tra hàng trước khi nhận.',
     },
     {
       _id: 'kb-payment',
       title: 'Phương thức thanh toán',
       category: 'payment',
-      keywords: ['thanh toán', 'thanh toan', 'chuyển khoản', 'chuyen khoan', 'cod', 'vietqr', 'sepay', 'qr', 'momo', 'vnpay', 'hóa đơn', 'hoa don', 'vat', 'xuất hóa đơn'],
+      keywords: ['thanh toán', 'thanh toan', 'chuyển khoản', 'chuyen khoan', 'cod', 'vietqr', 'sepay', 'qr', 'momo', 'vnpay'],
       content: 'Hỗ trợ thanh toán khi nhận hàng (COD), chuyển khoản ngân hàng qua mã VietQR (hệ thống tự động xác nhận khi nhận được tiền, '
         + 'ghi đúng nội dung là mã đơn hàng). Đơn chuyển khoản cần thanh toán trong 15 phút kể từ khi đặt; quá hạn chưa nhận đủ tiền '
         + 'thì đơn tự hủy và sản phẩm được trả lại kho, tiền chuyển sau khi đơn đã hủy sẽ được hoàn lại. '
-        + 'Cửa hàng không nhận thanh toán qua ví MoMo hay cổng VNPay. '
-        + 'Khách cần hóa đơn công ty (VAT) thì tick "Xuất hóa đơn công ty" khi đặt hàng và nhập tên công ty, mã số thuế, địa chỉ, '
-        + 'email nhận hóa đơn; cửa hàng xuất hóa đơn điện tử sau khi đơn được thanh toán và gửi về email đó.',
+        + 'Cửa hàng không nhận thanh toán qua ví MoMo hay cổng VNPay.',
     },
     {
       _id: 'kb-installment',

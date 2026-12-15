@@ -3,7 +3,7 @@ import { calculateVoucherDiscount } from '../utils/checkoutPricing';
 import { getShippingQuote } from '../utils/shipping';
 import { getStoreSettings } from '../utils/storeSettings';
 import { storage } from '../utils/storage';
-import { PICKUP_HOLD_DAYS, getNextOrderStatuses, getOrderStatus } from '../utils/orderStatus';
+import { getNextOrderStatuses, getOrderStatus } from '../utils/orderStatus';
 import { mockAccessories } from './mockAccessories';
 import { mockBanners } from './mockBanners';
 import { mockOrders } from './mockOrders';
@@ -14,8 +14,7 @@ import { mockUsers } from './mockUsers';
 import { mockVouchers } from './mockVouchers';
 import { mockBrands, mockCategories } from './mockTaxonomy';
 import { buildDashboard, buildRevenue } from './mockDashboard';
-import { invoiceNotice, orderStatusNotice, paymentNotice, returnNotice } from './mockNotifications';
-import { normalizeInvoice, validateInvoice } from '../utils/companyInvoice';
+import { orderStatusNotice, paymentNotice, returnNotice } from './mockNotifications';
 import { DOWN_PAYMENT_PERCENTS, INSTALLMENT_MONTHS, INSTALLMENT_STATUS, installmentEstimate } from '../utils/installment';
 import {
   EXCHANGE_DAYS,
@@ -178,32 +177,8 @@ const expireOverdueBankOrders = (now = Date.now()) => {
   overdue.forEach((order) => pushNotification(orderStatusNotice(order)));
 };
 
-// Same as the backend sweep: unpaid store-pickup orders nobody collected before pickupDeadline.
-const expireUncollectedPickupOrders = (now = Date.now()) => {
-  const orders = readCollection('orders');
-  const overdue = orders.filter((order) => (
-    order.fulfillmentMethod === 'pickup'
-    && order.status === 'ready_for_pickup'
-    && ['pending', 'failed', undefined].includes(order.paymentStatus)
-    && order.pickupDeadline
-    && new Date(order.pickupDeadline).getTime() <= now
-  ));
-  if (!overdue.length) return;
-  overdue.forEach((order) => {
-    releaseOrderStock(order);
-    order.status = 'cancelled';
-    order.cancelReason = 'pickup_timeout';
-    order.updatedAt = new Date(now).toISOString();
-  });
-  write('orders', orders);
-  overdue.forEach((order) => pushNotification(orderStatusNotice(order)));
-};
-
 const read = (name) => {
-  if (name === 'orders') {
-    expireOverdueBankOrders();
-    expireUncollectedPickupOrders();
-  }
+  if (name === 'orders') expireOverdueBankOrders();
   return readCollection(name);
 };
 
@@ -272,9 +247,6 @@ const publicLookupOrder = (order) => {
       id, name, image, price, quantity, type,
     })),
     total: order.total,
-    fulfillmentMethod: order.fulfillmentMethod || 'delivery',
-    pickupStore: order.pickupStore,
-    pickupDeadline: order.pickupDeadline || null,
     shippingProvider: order.shippingProvider,
     trackingNumber: order.trackingNumber,
     estimatedDelivery: order.estimatedDelivery,
@@ -525,17 +497,9 @@ export const mockDb = {
       };
     });
     if (!items.length) fail('Đơn hàng phải có ít nhất một sản phẩm', 422);
-    if (payload.invoice) {
-      const invoiceErrors = Object.values(validateInvoice(payload.invoice));
-      if (invoiceErrors.length) fail(invoiceErrors[0], 422);
-    }
 
     const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-    const pickup = payload.fulfillmentMethod === 'pickup';
-    const storeSettings = getStoreSettings();
-    const shipping = pickup
-      ? { fee: 0 }
-      : getShippingQuote({ province: payload.customer?.province, subtotal, settings: storeSettings });
+    const shipping = getShippingQuote({ province: payload.customer?.province, subtotal, settings: getStoreSettings() });
     const voucher = payload.voucherCode
       ? read('vouchers').find(
           (item) => item.code.toLowerCase() === String(payload.voucherCode).trim().toLowerCase(),
@@ -551,9 +515,6 @@ export const mockDb = {
         && now <= new Date(`${voucher.endDate}T23:59:59`)
         && (!Number(voucher.quantity) || Number(voucher.used || 0) < Number(voucher.quantity));
       if (!usable) fail('Mã giảm giá không hợp lệ');
-      if (voucher.type === 'shipping' && pickup) {
-        fail('Đơn nhận tại cửa hàng không mất phí vận chuyển nên không cần dùng mã miễn phí vận chuyển', 422);
-      }
       if (voucher.type === 'shipping' && shipping.fee === 0) {
         fail('Đơn hàng đã được miễn phí vận chuyển nên không cần dùng mã miễn phí vận chuyển', 422);
       }
@@ -564,18 +525,6 @@ export const mockDb = {
     const { saveAddress, setDefaultAddress, ...orderFields } = payload;
     const order = {
       ...orderFields,
-      paymentMethod: payload.paymentMethod || 'cod',
-      fulfillmentMethod: pickup ? 'pickup' : 'delivery',
-      invoice: payload.invoice
-        ? { ...normalizeInvoice(payload.invoice), requested: true, status: 'requested', number: '', issuedAt: null }
-        : { requested: false, status: 'none' },
-      ...(pickup ? {
-        customer: { ...orderFields.customer, address: '', province: '', district: '', ward: '' },
-        pickupStore: { name: storeSettings.storeName, address: storeSettings.address },
-        pickupDeadline: null,
-        shippingProvider: '',
-        trackingNumber: '',
-      } : {}),
       userId: user.id,
       items,
       subtotal,
@@ -603,7 +552,7 @@ export const mockDb = {
       ));
     }
     write('orders', [order, ...orders]);
-    if (!pickup) rememberShippingAddress(user.id, order.customer, setDefaultAddress === true || saveAddress === true);
+    rememberShippingAddress(user.id, order.customer, setDefaultAddress === true || saveAddress === true);
     return wait(clone(order));
   },
 
@@ -633,16 +582,6 @@ export const mockDb = {
         400,
       );
     }
-    const isPickup = order.fulfillmentMethod === 'pickup';
-    if (status !== order.status && isPickup && status === 'shipping') {
-      fail('Đơn nhận tại cửa hàng không giao hàng. Hãy chuyển sang "Chờ nhận tại cửa hàng".', 400);
-    }
-    if (status !== order.status && !isPickup && status === 'ready_for_pickup') {
-      fail('Chỉ đơn nhận tại cửa hàng mới chuyển sang "Chờ nhận tại cửa hàng"', 400);
-    }
-    if (status === 'ready_for_pickup' && order.paymentMethod === 'bank' && order.paymentStatus !== 'paid') {
-      fail('Đơn chuyển khoản chưa được thanh toán nên chưa thể giao hàng', 400);
-    }
     if (status === 'cancelled' && order.status !== 'cancelled') {
       if (['paid', 'refund_required', 'refunded'].includes(order.paymentStatus)) {
         fail('Không thể tự động hủy đơn hàng đã thanh toán', 400);
@@ -653,19 +592,12 @@ export const mockDb = {
       releaseOrderStock(order);
     }
     const now = new Date().toISOString();
-    if (status === 'ready_for_pickup' && order.status !== status) {
-      order.pickupDeadline = new Date(Date.now() + PICKUP_HOLD_DAYS * 24 * 60 * 60 * 1000).toISOString();
-    }
     if (['delivered', 'completed'].includes(status)) {
       if (!order.deliveredAt) order.deliveredAt = now;
-      // The shipper (or the counter, for pickup) collects COD money on delivery, as in the backend.
+      // The shipper collects COD money on delivery, as in the backend.
       if (order.paymentMethod === 'cod' && ['pending', undefined].includes(order.paymentStatus)) {
         order.paymentStatus = 'paid';
-        order.paymentAudit = {
-          confirmedBy: null,
-          confirmedAt: now,
-          note: isPickup ? 'Đã thu tiền tại cửa hàng khi khách nhận hàng.' : 'Đã thu tiền mặt khi giao hàng (COD).',
-        };
+        order.paymentAudit = { confirmedBy: null, confirmedAt: now, note: 'Đã thu tiền mặt khi giao hàng (COD).' };
       }
     }
     const changed = order.status !== status;
@@ -758,27 +690,6 @@ export const mockDb = {
     request.updatedAt = new Date().toISOString();
     write('installmentRequests', all);
     return wait(clone(request));
-  },
-
-  async issueInvoice(id, number) {
-    const orders = read('orders');
-    const order = orders.find((item) => item.id === id);
-    if (!order) fail('Không tìm thấy đơn hàng', 404);
-    if (!String(number || '').trim()) fail('Vui lòng nhập số hóa đơn', 422);
-    if (!order.invoice?.requested) fail('Khách không yêu cầu xuất hóa đơn công ty cho đơn này', 400);
-    if (order.status === 'cancelled') fail('Đơn hàng đã hủy nên không xuất hóa đơn', 400);
-    if (order.paymentStatus !== 'paid') fail('Chỉ xuất hóa đơn sau khi đơn hàng đã được thanh toán', 400);
-    const firstTime = order.invoice.status !== 'issued';
-    order.invoice = {
-      ...order.invoice,
-      status: 'issued',
-      number: String(number).trim().slice(0, 50),
-      issuedAt: order.invoice.issuedAt || new Date().toISOString(),
-    };
-    order.updatedAt = new Date().toISOString();
-    write('orders', orders);
-    if (firstTime) pushNotification(invoiceNotice(order));
-    return wait(clone(order));
   },
 
   async updateOrderShipping(id, payload) {

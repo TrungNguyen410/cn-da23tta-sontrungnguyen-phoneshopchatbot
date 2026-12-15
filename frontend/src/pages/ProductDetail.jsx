@@ -200,10 +200,9 @@ export default function ProductDetail() {
               <div><small>Pin</small><strong>{product.battery}</strong></div>
             </div>
             <div className="promotion-box">
-              {/* Only what the shop really does (shipping settings, store pickup, return policy, instalment advice). */}
+              {/* Only what the shop really does (shipping settings, return policy, instalment advice). */}
               <h3><FiZap /> Quyền lợi khi mua tại PhoneShopAI</h3>
               <p><FiCheck /> Miễn phí giao hàng trong {store.freeShippingRadiusKm} km quanh cửa hàng hoặc đơn từ {formatCurrency(store.freeShippingThreshold)}</p>
-              <p><FiCheck /> Nhận tại cửa hàng miễn phí, giữ hàng 3 ngày</p>
               <p><FiCheck /> Đổi máy mới trong 30 ngày nếu lỗi do nhà sản xuất</p>
               <p><FiCheck /> Đăng ký tư vấn trả góp, nhân viên gọi lại báo gói cụ thể</p>
             </div>
