@@ -436,6 +436,13 @@ const swaggerDocument = {
     '/admin/chat/sessions/{id}': {
       get: { tags: ['Chatbot'], security: [{ bearerAuth: [] }], summary: 'Get a chat session transcript' },
     },
+    '/admin/chat/answers': {
+      get: { tags: ['Chatbot'], security: [{ bearerAuth: [] }], summary: 'List stored chatbot answers (page, limit, search)' },
+      delete: { tags: ['Chatbot'], security: [{ bearerAuth: [] }], summary: 'Delete every stored chatbot answer' },
+    },
+    '/admin/chat/answers/{id}': {
+      delete: { tags: ['Chatbot'], security: [{ bearerAuth: [] }], summary: 'Delete one stored chatbot answer' },
+    },
     '/admin/knowledge': {
       get: { tags: ['Chatbot'], security: [{ bearerAuth: [] }], summary: 'List chatbot knowledge articles' },
       post: { tags: ['Chatbot'], security: [{ bearerAuth: [] }], summary: 'Create a knowledge article' },

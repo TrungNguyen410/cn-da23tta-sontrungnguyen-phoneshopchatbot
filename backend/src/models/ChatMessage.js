@@ -33,7 +33,7 @@ const chatMessageSchema = new mongoose.Schema(
     content: { type: String, required: true },
     products: { type: [productCardSchema], default: [] },
     toolCalls: { type: [toolCallSchema], default: [] },
-    source: { type: String, enum: ['user', 'gemini', 'offline', 'fallback'], default: 'user' },
+    source: { type: String, enum: ['user', 'gemini', 'offline', 'fallback', 'cache'], default: 'user' },
     feedback: { type: String, enum: ['up', 'down', null], default: null },
     latencyMs: { type: Number, default: 0, min: 0 },
   },

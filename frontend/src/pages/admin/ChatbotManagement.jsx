@@ -3,6 +3,7 @@ import { FiActivity, FiClock, FiCpu, FiEye, FiMessageCircle, FiThumbsDown, FiThu
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { chatApi } from '../../api/chatApi';
+import ChatAnswerStore from '../../components/admin/ChatAnswerStore';
 import ChatbotConfigCard from '../../components/admin/ChatbotConfigCard';
 import DataTable from '../../components/admin/DataTable';
 import StatCard from '../../components/admin/StatCard';
@@ -24,7 +25,7 @@ const TOOL_LABELS = {
   list_promotions: 'Khuyến mãi',
   search_store_policies: 'Chính sách cửa hàng',
 };
-const SOURCE_LABELS = { gemini: 'Gemini', offline: 'Offline', fallback: 'Dự phòng' };
+const SOURCE_LABELS = { gemini: 'Gemini', offline: 'Offline', fallback: 'Dự phòng', cache: 'Kho câu trả lời' };
 
 const percent = (value, total) => (total ? `${Math.round((value / total) * 100)}%` : '0%');
 
@@ -105,7 +106,7 @@ export default function ChatbotManagement() {
 
       <section className="stat-grid">
         <StatCard label="Cuộc trò chuyện" value={stats.sessions} change={`${stats.sessionsToday} hôm nay`} icon={FiMessageCircle} color="blue" />
-        <StatCard label="Câu trả lời" value={stats.answers} change={`${percent(stats.fallback, stats.answers)} offline/dự phòng`} icon={FiActivity} color="violet" />
+        <StatCard label="Câu trả lời" value={stats.answers} change={`${percent(stats.cached || 0, stats.answers)} từ kho lưu · ${percent(stats.fallback, stats.answers)} offline/dự phòng`} icon={FiActivity} color="violet" />
         <StatCard label="Hài lòng" value={`${stats.liked} / ${stats.liked + stats.disliked}`} change={`${stats.disliked} đánh giá chưa tốt`} icon={stats.disliked > stats.liked ? FiThumbsDown : FiThumbsUp} color="green" />
         <StatCard label="Thời gian phản hồi" value={`${(stats.avgLatencyMs / 1000).toFixed(1)}s`} change="Trung bình mỗi câu trả lời" icon={FiClock} color="orange" />
       </section>
@@ -126,6 +127,8 @@ export default function ChatbotManagement() {
           )) : <p>Chưa có câu hỏi nào.</p>}
         </div>
       </section>
+
+      <ChatAnswerStore />
 
       <div className="admin-table-card">
         <div className="admin-table-title"><div><h2>Lịch sử hội thoại</h2><span>{sessions.total} cuộc trò chuyện · không tính tài khoản quản trị</span></div></div>

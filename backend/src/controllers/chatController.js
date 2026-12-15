@@ -97,6 +97,18 @@ const statsAdmin = asyncHandler(async (_req, res) => {
   successResponse(res, await chatService.statsAdmin(), 'Chat statistics retrieved');
 });
 
+const listStoredAnswers = asyncHandler(async (req, res) => {
+  successResponse(res, await chatService.listStoredAnswers(req.query), 'Stored chatbot answers retrieved');
+});
+
+const removeStoredAnswer = asyncHandler(async (req, res) => {
+  successResponse(res, await chatService.removeStoredAnswer(req.params.id), 'Stored chatbot answer deleted');
+});
+
+const clearStoredAnswers = asyncHandler(async (_req, res) => {
+  successResponse(res, await chatService.clearStoredAnswers(), 'Stored chatbot answers cleared');
+});
+
 const listKnowledge = asyncHandler(async (_req, res) => {
   successResponse(res, await knowledgeService.list(), 'Knowledge articles retrieved');
 });
@@ -123,6 +135,9 @@ module.exports = {
   listSessionsAdmin,
   getSessionAdmin,
   statsAdmin,
+  listStoredAnswers,
+  removeStoredAnswer,
+  clearStoredAnswers,
   listKnowledge,
   createKnowledge,
   updateKnowledge,

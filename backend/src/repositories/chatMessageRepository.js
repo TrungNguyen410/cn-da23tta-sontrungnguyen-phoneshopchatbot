@@ -40,6 +40,7 @@ class ChatMessageRepository extends BaseRepository {
           liked: { $sum: { $cond: [{ $eq: ['$feedback', 'up'] }, 1, 0] } },
           disliked: { $sum: { $cond: [{ $eq: ['$feedback', 'down'] }, 1, 0] } },
           fallback: { $sum: { $cond: [{ $in: ['$source', ['offline', 'fallback']] }, 1, 0] } },
+          cached: { $sum: { $cond: [{ $eq: ['$source', 'cache'] }, 1, 0] } },
           avgLatencyMs: { $avg: '$latencyMs' },
         },
       },
@@ -55,6 +56,7 @@ class ChatMessageRepository extends BaseRepository {
       liked: summary?.liked || 0,
       disliked: summary?.disliked || 0,
       fallback: summary?.fallback || 0,
+      cached: summary?.cached || 0,
       avgLatencyMs: Math.round(summary?.avgLatencyMs || 0),
       tools: tools.map((tool) => ({ name: tool._id, count: tool.count })),
     };

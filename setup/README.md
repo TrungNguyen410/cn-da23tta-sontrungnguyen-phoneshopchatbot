@@ -177,7 +177,7 @@ Các đơn mẫu khác (`TP26062001` … `TP26062006`) xem trong trang **Admin �
 | Máy pin trâu trên 20 triệu | Máy pin lớn nhất đứng đầu, ghi dung lượng mAh |
 | Hỏi "điện thoại trên 25 triệu" rồi hỏi tiếp "có Samsung không?" | Câu sau nhớ ngân sách: chỉ Samsung từ 25 triệu |
 | Samsung nào dưới 32 triệu? | Lọc theo hãng + ngân sách (Galaxy S25 Ultra) |
-| So sánh iPhone 16 Pro Max và Galaxy S25 Ultra | So sánh 2 máy |
+| So sánh iPhone 17 Pro Max và Galaxy S26 Ultra | So sánh 2 máy |
 | Có tai nghe nào không? | Tìm phụ kiện (AirPods Pro 2, Galaxy Buds3 Pro) |
 | Kiểm tra đơn TP260601 sđt 0911111111 | Tra cứu đơn (phải đúng cả mã đơn và SĐT) |
 | Đang có mã giảm giá nào? | Liệt kê khuyến mãi |

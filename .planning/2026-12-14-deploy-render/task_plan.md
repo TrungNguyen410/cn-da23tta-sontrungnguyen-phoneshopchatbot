@@ -4,7 +4,7 @@
 Frontend (Static Site) + backend (Web Service Docker, gói free) trên Render, tên miền *.onrender.com, database MongoDB Atlas chứa dữ liệu chép từ Mongo Docker. Người dùng tự tạo tài khoản Render, dán khoá bí mật, chỉnh Atlas Network Access / SePay / Firebase.
 
 ## Current Phase
-Phase 3
+Xong
 
 ### Phase 1: Dữ liệu — sao lưu Atlas, chép Docker → Atlas
 - [x] mongodump Atlas → F:\CHUYENNGANH\backups\
@@ -15,10 +15,10 @@ Phase 3
 **Status:** complete
 
 ### Phase 3: Người dùng tạo Blueprint trên Render, dán khoá; theo dõi build
-**Status:** in_progress
+**Status:** complete
 
 ### Phase 4: Kiểm tra web deploy (health, đăng nhập, sản phẩm, chat, ảnh), cập nhật README/báo cáo URL
-**Status:** pending
+**Status:** complete
 
 ## Next Step
 Chờ người dùng tạo Blueprint trên Render và dán khoá; sau đó kiểm tra web.

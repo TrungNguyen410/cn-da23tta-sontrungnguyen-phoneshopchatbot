@@ -12,6 +12,7 @@ const geocodingService = require('../src/services/geocodingService');
 const Accessory = require('../src/models/Accessory');
 const Brand = require('../src/models/Brand');
 const Category = require('../src/models/Category');
+const ChatAnswer = require('../src/models/ChatAnswer');
 const ChatMessage = require('../src/models/ChatMessage');
 const ChatSession = require('../src/models/ChatSession');
 const KnowledgeArticle = require('../src/models/KnowledgeArticle');
@@ -662,6 +663,18 @@ describe('AI chatbot', () => {
       geminiProvider.isConfigured.mockReturnValue(true);
     });
 
+    it('shows several brands when the customer names no brand', async () => {
+      await Product.insertMany([
+        product('p-redmi-2', 'Redmi 15', 'brand-xiaomi', 4990000, { sold: 110 }),
+        product('p-redmi-3', 'Redmi 15C', 'brand-xiaomi', 3990000, { sold: 100 }),
+      ]);
+
+      const response = await send({ message: 'Tư vấn điện thoại dưới 20 triệu', visitorId: VISITOR }).expect(201);
+
+      const names = response.body.data.message.products.map((item) => item.name);
+      expect(names).toEqual(['Redmi Note 14', 'Galaxy A56', 'Redmi 15']);
+    });
+
     it('answers a suggested question from the store data at once, without Gemini', async () => {
       const response = await send({ message: 'Chính sách bảo hành thế nào?', visitorId: VISITOR }).expect(201);
 
@@ -670,7 +683,7 @@ describe('AI chatbot', () => {
       expect(message.content).toContain('bảo hành chính hãng 12 tháng');
       expect(geminiProvider.generate).not.toHaveBeenCalled();
 
-      const compare = await send({ message: 'so sánh iphone 16 pro max và galaxy s25 ultra', visitorId: VISITOR }).expect(201);
+      const compare = await send({ message: 'so sánh iphone 17 pro max và galaxy s26 ultra', visitorId: VISITOR }).expect(201);
       expect(compare.body.data.message.source).toBe('offline');
       expect(geminiProvider.generate).not.toHaveBeenCalled();
     });
@@ -880,6 +893,131 @@ describe('AI chatbot', () => {
 
       expect(response.body.data.message.source).toBe('fallback');
       expect(response.body.data.message.products.length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('stored answers', () => {
+    const VOUCHER_DATES = { startDate: new Date(Date.now() - 86400000), endDate: new Date(Date.now() + 86400000 * 10) };
+    const VOUCHER_QUESTION = 'Shop đang có voucher gì vậy?';
+    // Gemini looks up the promotions, then answers with the given text.
+    const geminiPromotions = (text) => geminiProvider.generate
+      .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'list_promotions', args: {} } }] } })
+      .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text }] } });
+    const ask = (message, visitorId, extra = {}) => send({ message, visitorId, ...extra }).expect(201)
+      .then((response) => response.body.data);
+
+    beforeEach(async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      await Voucher.create({ code: 'TECH10', type: 'percent', value: 10, minOrder: 5000000, ...VOUCHER_DATES });
+    });
+
+    it('answers the same question from the store, without Gemini, while the data is unchanged', async () => {
+      geminiPromotions('Shop có mã **TECH10** giảm 10% cho đơn từ 5 triệu.');
+      const first = await ask(VOUCHER_QUESTION, 'visitor-store-0001');
+      expect(first.message.source).toBe('gemini');
+      expect(await ChatAnswer.countDocuments()).toBe(1);
+
+      // Accents, case and punctuation do not matter.
+      const second = await ask('shop dang co VOUCHER gi vay', 'visitor-store-0002');
+      expect(second.message.source).toBe('cache');
+      expect(second.message.content).toBe('Shop có mã **TECH10** giảm 10% cho đơn từ 5 triệu.');
+      expect(second.message.toolCalls).toEqual([expect.objectContaining({ name: 'list_promotions' })]);
+      expect(geminiProvider.generate).toHaveBeenCalledTimes(2);
+      expect((await ChatAnswer.findOne()).hits).toBe(1);
+    });
+
+    it('names a new voucher at once and lets Gemini rewrite the stored answer in the background', async () => {
+      geminiPromotions('Shop có mã **TECH10**.');
+      await ask(VOUCHER_QUESTION, 'visitor-store-0001');
+      await Voucher.create({ code: 'NOEL2026', type: 'percent', value: 10, minOrder: 2000000, ...VOUCHER_DATES });
+      geminiPromotions('Shop có mã **TECH10** và **NOEL2026**.');
+
+      const changed = await ask(VOUCHER_QUESTION, 'visitor-store-0002');
+      expect(changed.message.source).toBe('offline');
+      expect(changed.message.content).toContain('NOEL2026');
+      await Promise.all(chatService.refreshing.values());
+
+      const later = await ask(VOUCHER_QUESTION, 'visitor-store-0003');
+      expect(later.message.source).toBe('cache');
+      expect(later.message.content).toBe('Shop có mã **TECH10** và **NOEL2026**.');
+      expect(geminiProvider.generate).toHaveBeenCalledTimes(4);
+    });
+
+    it('keeps product cards current when the stored answer is reused', async () => {
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'search_products', args: { brand: 'Xiaomi' } } }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Bạn xem **Redmi Note 14** nhé.' }] } });
+      await ask('Máy Xiaomi nào đáng mua?', 'visitor-store-0001');
+
+      const reused = await ask('Máy Xiaomi nào đáng mua?', 'visitor-store-0002');
+      expect(reused.message.source).toBe('cache');
+      expect(reused.message.products.map((card) => card.id)).toEqual(['p-redmi']);
+    });
+
+    it('never stores personal answers, follow-ups or answers that name the customer', async () => {
+      // A follow-up in a conversation depends on what was said before.
+      geminiPromotions('Shop có mã **TECH10**.');
+      const opening = await ask('Xin chào shop', 'visitor-store-0001');
+      await ChatAnswer.deleteMany({});
+      geminiPromotions('Còn mã **TECH10** nữa nhé.');
+      await ask('Còn mã nào khác không?', 'visitor-store-0001', { sessionId: opening.sessionId });
+      expect(await ChatAnswer.countDocuments()).toBe(0);
+
+      // An answer that greets the logged-in customer by name stays private.
+      await createUser({ email: 'binh-chat@test.com', phone: '0966666666', fullName: 'Lê Văn Bình' });
+      const token = await login('binh-chat@test.com');
+      geminiPromotions('Chào anh Bình, shop có mã **TECH10**.');
+      await send({ message: VOUCHER_QUESTION }, token).expect(201);
+      expect(await ChatAnswer.countDocuments()).toBe(0);
+
+      // Order lookups are personal.
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'get_my_orders', args: {} } }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Bạn chưa có đơn hàng nào.' }] } });
+      await send({ message: 'Đơn của tôi đâu?' }, token).expect(201);
+      expect(await ChatAnswer.countDocuments()).toBe(0);
+    });
+
+    it('reuses a product answer only for an opening question, a voucher answer anywhere', async () => {
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'search_products', args: { maxPrice: 10000000 } } }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Dưới 10 triệu có **Redmi Note 14**.' }] } });
+      await ask('Dưới 10 triệu thì sao?', 'visitor-store-0001');
+      geminiPromotions('Shop có mã **TECH10**.');
+      await ask(VOUCHER_QUESTION, 'visitor-store-0002');
+
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Bạn muốn tầm giá bao nhiêu?' }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Samsung dưới 10 triệu có **Galaxy A56**.' }] } });
+      const opening = await ask('Mình thích Samsung', 'visitor-store-0003');
+      const followUp = await ask('Dưới 10 triệu thì sao?', 'visitor-store-0003', { sessionId: opening.sessionId });
+      expect(followUp.message.source).toBe('gemini');
+      expect(followUp.message.content).toContain('Galaxy A56');
+
+      const voucher = await ask(VOUCHER_QUESTION, 'visitor-store-0003', { sessionId: opening.sessionId });
+      expect(voucher.message.source).toBe('cache');
+    });
+
+    it('lets admins list, delete and clear stored answers', async () => {
+      geminiPromotions('Shop có mã **TECH10**.');
+      await ask(VOUCHER_QUESTION, 'visitor-store-0001');
+      await createUser({ email: 'admin-store@test.com', phone: '0977777777', role: 'admin' });
+      const adminToken = await login('admin-store@test.com');
+      await request(app).get('/api/admin/chat/answers').expect(401);
+
+      const list = await request(app).get('/api/admin/chat/answers?search=voucher').set('Authorization', `Bearer ${adminToken}`).expect(200);
+      expect(list.body.data.total).toBe(1);
+      expect(list.body.data.items[0]).toMatchObject({ question: VOUCHER_QUESTION, hits: 0 });
+
+      await request(app).delete(`/api/admin/chat/answers/${list.body.data.items[0].id}`).set('Authorization', `Bearer ${adminToken}`).expect(200);
+      geminiPromotions('Shop có mã **TECH10** đang áp dụng.');
+      const asked = await ask(VOUCHER_QUESTION, 'visitor-store-0002');
+      expect(asked.message.source).toBe('gemini');
+
+      const cleared = await request(app).delete('/api/admin/chat/answers').set('Authorization', `Bearer ${adminToken}`).expect(200);
+      expect(cleared.body.data.deleted).toBe(1);
+      const empty = await request(app).get('/api/admin/chat/answers').set('Authorization', `Bearer ${adminToken}`).expect(200);
+      expect(empty.body.data.total).toBe(0);
     });
   });
 

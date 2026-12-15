@@ -13,7 +13,7 @@ export const DEFAULT_CHAT_CONFIG = {
   greeting: 'Xin chào! Mình là **trợ lý AI** của cửa hàng. Mình có thể:\n- Tư vấn chọn điện thoại theo ngân sách, nhu cầu\n- So sánh các mẫu máy\n- Tra cứu đơn hàng, khuyến mãi, chính sách\nBạn cần hỗ trợ gì ạ?',
   quickQuestions: [
     'Tư vấn điện thoại dưới 20 triệu',
-    'So sánh iPhone 16 Pro Max và Galaxy S25 Ultra',
+    'So sánh iPhone 17 Pro Max và Galaxy S26 Ultra',
     'Chính sách bảo hành thế nào?',
     'Có mã giảm giá nào không?',
   ],
@@ -156,7 +156,7 @@ export const chatApi = {
   getStats: () =>
     USE_MOCK
       ? Promise.resolve({
-          sessions: 0, sessionsToday: 0, answers: 0, liked: 0, disliked: 0, fallback: 0,
+          sessions: 0, sessionsToday: 0, answers: 0, liked: 0, disliked: 0, fallback: 0, cached: 0,
           avgLatencyMs: 0, tools: [], recentQuestions: [], aiEnabled: false,
         })
       : axiosClient.get('/admin/chat/stats'),
@@ -165,6 +165,14 @@ export const chatApi = {
       ? Promise.resolve({ items: [], total: 0, page: 1, limit: 20 })
       : axiosClient.get('/admin/chat/sessions', { params }),
   getSessionAdmin: (id) => axiosClient.get(`/admin/chat/sessions/${id}`),
+  // Mock mode has no Gemini, so nothing is ever stored there.
+  getStoredAnswers: (params) =>
+    USE_MOCK
+      ? Promise.resolve({ items: [], total: 0, page: 1, limit: 10 })
+      : axiosClient.get('/admin/chat/answers', { params }),
+  removeStoredAnswer: (id) =>
+    USE_MOCK ? Promise.resolve({ id, deleted: true }) : axiosClient.delete(`/admin/chat/answers/${id}`),
+  clearStoredAnswers: () => (USE_MOCK ? Promise.resolve({ deleted: 0 }) : axiosClient.delete('/admin/chat/answers')),
 };
 
 export const knowledgeApi = {

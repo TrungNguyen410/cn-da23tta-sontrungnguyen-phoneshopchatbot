@@ -11,6 +11,7 @@ vi.mock('../../api/chatApi', () => ({
     getStats: vi.fn(),
     getSessions: vi.fn(),
     getSessionAdmin: vi.fn(),
+    getStoredAnswers: vi.fn(),
     getConfig: vi.fn(),
     updateConfig: vi.fn(),
   },
@@ -32,6 +33,7 @@ describe('ChatbotManagement', () => {
       items: [{ id: 's1', title: 'Có trả góp không?', customerName: 'Khách vãng lai', messageCount: 2, lastMessageAt: '2026-10-20T08:00:00.000Z' }],
       total: 1,
     });
+    chatApi.getStoredAnswers.mockResolvedValue({ items: [], total: 0 });
     chatApi.getConfig.mockResolvedValue({ enabled: true, greeting: 'Chào bạn', quickQuestions: ['Câu 1', 'Câu 2'] });
     chatApi.updateConfig.mockImplementation(async (payload) => payload);
     chatApi.getSessionAdmin.mockResolvedValue({

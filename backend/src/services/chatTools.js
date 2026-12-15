@@ -311,6 +311,19 @@ const findProductsByName = async (name, limit = 1) => {
   return withoutBrand && withoutBrand !== String(name).trim() ? search(withoutBrand) : [];
 };
 
+// "Điện thoại dưới 20 triệu" without a brand: one phone per brand first, in the given order, then the
+// rest, so three Xiaomi best sellers do not hide every other brand.
+const spreadBrands = (products, size) => {
+  const seen = new Set();
+  const first = [];
+  const rest = [];
+  for (const product of products) {
+    (seen.has(product.brandId) ? rest : first).push(product);
+    seen.add(product.brandId);
+  }
+  return [...first, ...rest].slice(0, size);
+};
+
 const handlers = {
   async search_products(args = {}) {
     const budget = normalizePriceArgs(args);
@@ -329,8 +342,9 @@ const handlers = {
       ...(brandIds ? { brandId: { $in: brandIds } } : {}),
     };
     const sort = SORTS[args.sortBy] || { sold: -1 };
-    // With a need every matching phone is ranked by its specs, otherwise the best sellers come first.
-    const limit = need ? 0 : MAX_RESULTS;
+    // With a need every matching phone is ranked by its specs; without a brand every match is read so
+    // the list can show several brands. Otherwise the best sellers come first.
+    const limit = need || !brandIds ? 0 : MAX_RESULTS;
     let products = (await productRepository.findAll(
       { ...base, ...keywordFilter(args.keyword, ['name', 'chip', 'description', 'camera', 'battery', 'ram', 'storage']) },
       { sort, limit },
@@ -368,6 +382,10 @@ const handlers = {
       }
     }
     if (need && !outOfBudget) products = rankByNeed(products, need).slice(0, MAX_RESULTS);
+    // Price or rating order stays exact; only a best-seller list is spread across brands.
+    else if (!brandIds && !outOfBudget && !['price_asc', 'price_desc', 'rating'].includes(args.sortBy)) {
+      products = spreadBrands(products, MAX_RESULTS);
+    } else products = products.slice(0, MAX_RESULTS);
     const names = await brandNameMap();
     return {
       products: products.map((product) => productSummary(product, names)),

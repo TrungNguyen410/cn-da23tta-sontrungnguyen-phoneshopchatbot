@@ -115,6 +115,9 @@ router.get('/chat/config', chatController.getConfig);
 router.put('/chat/config', chatValidators.updateConfig, validate, chatController.updateConfig);
 router.get('/chat/sessions', chatValidators.adminList, validate, chatController.listSessionsAdmin);
 router.get('/chat/sessions/:id', idParam, validate, chatController.getSessionAdmin);
+router.get('/chat/answers', chatValidators.adminList, validate, chatController.listStoredAnswers);
+router.delete('/chat/answers', chatController.clearStoredAnswers);
+router.delete('/chat/answers/:id', idParam, validate, chatController.removeStoredAnswer);
 
 router.get('/knowledge', chatController.listKnowledge);
 router.post('/knowledge', chatValidators.createKnowledge, validate, chatController.createKnowledge);

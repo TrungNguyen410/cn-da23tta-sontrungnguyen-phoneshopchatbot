@@ -1,5 +1,7 @@
+const crypto = require('crypto');
 const AppError = require('../utils/AppError');
 const env = require('../config/env');
+const chatAnswerRepository = require('../repositories/chatAnswerRepository');
 const chatMessageRepository = require('../repositories/chatMessageRepository');
 const chatSessionRepository = require('../repositories/chatSessionRepository');
 const settingRepository = require('../repositories/settingRepository');
@@ -12,6 +14,18 @@ const { parseAmount, parseBudget, stripBudget } = require('../utils/budget');
 const { NEED_LABELS, NEED_WORDS, needDetail, parseNeed } = require('../utils/needs');
 
 const HISTORY_LIMIT = 12;
+// Tools whose results are the same for every customer: answers built only from them may be stored
+// and reused for other customers (orders and shipping quotes are personal, so never stored).
+const STORABLE_TOOLS = new Set([
+  'search_products', 'get_product_details', 'compare_products', 'search_accessories', 'list_promotions', 'search_store_policies',
+]);
+// Answers from these tools do not depend on earlier messages, so they are reused mid-conversation too;
+// a product answer is reused only for an opening question ("dưới 10 triệu thì sao?" depends on the chat).
+const CONTEXT_FREE_TOOLS = new Set(['list_promotions', 'search_store_policies']);
+// "Có mã giảm giá nào không?" and "co ma giam gia nao khong" are the same stored question.
+const answerKey = (text) => normalizeVi(text).replace(/[^a-z0-9]+/g, ' ').trim();
+// Changes whenever the data a stored answer was written from changes (a new voucher, price, stock).
+const fingerprintOf = (results) => crypto.createHash('sha1').update(JSON.stringify(results)).digest('hex');
 const MAX_TOOL_STEPS = 4;
 const MAX_CARDS = 6;
 const PHONE_PATTERN = /(?<!\d)(?:\+?84|0)\d{9}(?!\d)/;
@@ -20,7 +34,7 @@ const DEFAULT_CONFIG = {
   greeting: 'Xin chào! Mình là **trợ lý AI** của cửa hàng. Mình có thể:\n- Tư vấn chọn điện thoại theo ngân sách, nhu cầu\n- So sánh các mẫu máy\n- Tra cứu đơn hàng, khuyến mãi, chính sách\nBạn cần hỗ trợ gì ạ?',
   quickQuestions: [
     'Tư vấn điện thoại dưới 20 triệu',
-    'So sánh iPhone 16 Pro Max và Galaxy S25 Ultra',
+    'So sánh iPhone 17 Pro Max và Galaxy S26 Ultra',
     'Chính sách bảo hành thế nào?',
     'Có mã giảm giá nào không?',
   ],
@@ -166,6 +180,11 @@ const extractKeyword = (normalizedText) => stripBudget(normalizedText)
   .join(' ');
 
 class ChatService {
+  constructor() {
+    // Background rewrites of stored answers in progress, by question key.
+    this.refreshing = new Map();
+  }
+
   async getStoreInfo() {
     const settings = await settingRepository.findAll({ group: 'general' });
     return Object.fromEntries(settings.map((setting) => [setting.key, setting.value]));
@@ -255,12 +274,25 @@ class ChatService {
     await chatMessageRepository.create({ sessionId: session.id, role: 'user', content: text, source: 'user' });
 
     const startedAt = Date.now();
-    let result = quickQuestion ? await this.answerOffline(text, { clientKey, session, user }) : null;
-    if (result && !(result.declined && geminiProvider.isConfigured())) {
+    const context = { clientKey, session, user };
+    let result = null;
+    if (quickQuestion) {
+      const offline = await this.answerOffline(text, context);
+      if (!(offline.declined && geminiProvider.isConfigured())) result = offline;
+    }
+    // A question Gemini already answered for someone else is answered from the store at once.
+    if (!result) result = await this.answerFromStore(text, { ...context, followUp: history.length > 0 });
+    if (result) {
       this.emitWords(result.reply, hooks.onDelta);
     } else if (geminiProvider.isConfigured()) {
       try {
         result = await this.answerWithGemini({ history, text, user, clientKey, onDelta: hooks.onDelta });
+        // Only an opening question stands on its own: a follow-up ("con máy rẻ hơn?") depends on the chat.
+        if (!history.length) {
+          await this.rememberAnswer(text, result, user).catch((error) => {
+            if (process.env.NODE_ENV !== 'test') console.error('[chatbot] Store answer failed:', error.message);
+          });
+        }
       } catch (error) {
         if (process.env.NODE_ENV !== 'test') console.error('[chatbot] Gemini error:', error.message);
         hooks.onReset?.();
@@ -288,6 +320,83 @@ class ChatService {
     return { sessionId: session.id, message: reply };
   }
 
+  // Reuses a stored Gemini answer. Its tools are run again first: with the same results the stored
+  // text is still right; with new data (a voucher added, a price changed) the rule-based answer built
+  // from the new data is sent at once and Gemini rewrites the stored answer in the background.
+  async answerFromStore(text, context) {
+    const key = answerKey(text);
+    const entry = key ? await chatAnswerRepository.findByKey(key) : null;
+    if (!entry) return null;
+    if (context.followUp && !entry.toolCalls.every((call) => CONTEXT_FREE_TOOLS.has(call.name))) return null;
+    const outputs = await Promise.all(entry.toolCalls.map((call) => (
+      chatTools.execute(call.name, call.args, { clientKey: context.clientKey, user: context.user })
+    )));
+    if (outputs.some((output) => !output.ok)) return null;
+    const toolCalls = entry.toolCalls.map((call) => ({ name: call.name, args: call.args, ok: true }));
+
+    if (fingerprintOf(outputs.map((output) => output.result)) === entry.fingerprint) {
+      await chatAnswerRepository.recordHit(entry.id);
+      const cards = outputs.flatMap((output) => output.cards);
+      return {
+        reply: entry.reply,
+        products: entry.products.map((card) => cards.find((item) => item.id === card.id) || card),
+        toolCalls,
+        source: 'cache',
+      };
+    }
+    const offline = await this.answerOffline(text, context);
+    if (offline.declined) return null;
+    this.refreshStoredAnswer(text);
+    return offline;
+  }
+
+  // Stores a Gemini answer built only from data every customer may see, and never one that names the
+  // logged-in customer it was written for.
+  async rememberAnswer(text, result, user) {
+    const key = answerKey(text);
+    const { toolCalls = [], toolResults = [] } = result;
+    if (!key || !toolCalls.length || toolResults.length !== toolCalls.length) return null;
+    if (!toolCalls.every((call) => STORABLE_TOOLS.has(call.name) && call.ok)) return null;
+    const nameWords = user?.fullName ? tokenize(user.fullName) : [];
+    const replyWords = new Set(tokenize(result.reply));
+    if (nameWords.some((word) => replyWords.has(word))) return null;
+    return chatAnswerRepository.saveAnswer(key, {
+      question: text.slice(0, 300),
+      reply: result.reply,
+      products: result.products.slice(0, MAX_CARDS),
+      toolCalls: toolCalls.map(({ name, args }) => ({ name, args })),
+      fingerprint: fingerprintOf(toolResults),
+    });
+  }
+
+  // One background rewrite per question at a time; failures only leave the old entry in place.
+  refreshStoredAnswer(text) {
+    const key = answerKey(text);
+    if (!geminiProvider.isConfigured() || this.refreshing.has(key)) return this.refreshing.get(key);
+    const job = this.answerWithGemini({ history: [], text, user: null, clientKey: `refresh:${key}` })
+      .then((result) => this.rememberAnswer(text, result, null))
+      .catch((error) => {
+        if (process.env.NODE_ENV !== 'test') console.error('[chatbot] Refresh stored answer failed:', error.message);
+      })
+      .finally(() => this.refreshing.delete(key));
+    this.refreshing.set(key, job);
+    return job;
+  }
+
+  async listStoredAnswers(query = {}) {
+    const page = Math.max(Number(query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(query.limit) || 20, 1), 100);
+    return chatAnswerRepository.list({ page, limit, search: String(query.search || '').trim() });
+  }
+
+  async removeStoredAnswer(id) {
+    return chatAnswerRepository.softDelete(id);
+  }
+
+  async clearStoredAnswers() {
+    return { deleted: await chatAnswerRepository.softDeleteAll() };
+  }
+
   emitWords(reply, onDelta) {
     if (!onDelta) return;
     for (const piece of String(reply).match(/\S+\s*|\s+/g) || []) onDelta(piece);
@@ -303,6 +412,7 @@ class ChatService {
     contents.push({ role: 'user', parts: [{ text }] });
 
     const toolCalls = [];
+    const toolResults = [];
     const products = [];
     // Text from every step is kept, in both streaming and JSON mode, so the two endpoints store the
     // same answer; text written before a tool call ("Để mình tìm giúp bạn.") gets a blank line after it.
@@ -344,6 +454,7 @@ class ChatService {
           reply: reply || 'Xin lỗi, mình chưa có câu trả lời phù hợp. Bạn có thể hỏi lại chi tiết hơn không?',
           products: named.length ? named : products,
           toolCalls,
+          toolResults,
           source: 'gemini',
         };
       }
@@ -359,6 +470,7 @@ class ChatService {
       for (const [index, { functionCall }] of calls.entries()) {
         const output = outputs[index];
         toolCalls.push({ name: functionCall.name, args: functionCall.args || {}, ok: output.ok });
+        toolResults.push(output.result);
         for (const card of output.cards) {
           if (!products.some((item) => item.id === card.id)) products.push(card);
         }
