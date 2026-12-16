@@ -36,6 +36,8 @@ export const adminApi = {
   getRevenue: (params = {}) => (
     USE_MOCK ? mockDb.revenue(params) : axiosClient.get('/admin/dashboard/revenue', { params })
   ),
+  // Slow stock and items added this week, every item (the product pages filter by them).
+  getInventory: () => (USE_MOCK ? mockDb.inventory() : axiosClient.get('/admin/inventory')),
   giftVoucher: (customerId, payload) => (
     USE_MOCK
       ? mockDb.giftVoucher(customerId, payload)

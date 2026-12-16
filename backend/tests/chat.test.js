@@ -21,6 +21,7 @@ const Product = require('../src/models/Product');
 const User = require('../src/models/User');
 const Voucher = require('../src/models/Voucher');
 const chatService = require('../src/services/chatService');
+const chatTools = require('../src/services/chatTools');
 const { parseBudget } = chatService;
 
 const VISITOR = 'visitor-test-0001';
@@ -628,12 +629,103 @@ describe('AI chatbot', () => {
       expect(ids(implicit)).toEqual(['p-iphone', 'p-s25']);
       const missing = await ask('So sánh iPhone 16 Pro Max với Nokia 3310');
       expect(missing.content).toContain('không bán **Nokia 3310**');
-      expect(ids(missing)).toEqual(['p-iphone']);
+      // The phone the shop does not sell gets a "Gửi yêu cầu đặt hàng" button after the cards found.
+      expect(ids(missing)).toEqual(['p-iphone', 'special-order-nokia-3310']);
+    });
+
+    // 15/12/2026: whenever the answer says the shop does not have it, the customer can order it in.
+    it('offers to order in whatever the shop does not have, but not for policy questions', async () => {
+      const model = await ask('điện thoại nokia 3310 còn không');
+      expect(model.content).toContain('bấm **Gửi yêu cầu đặt hàng** bên dưới');
+      expect(model.products.at(-1)).toMatchObject({
+        type: 'special_order',
+        name: 'Nokia 3310',
+        url: '/dat-hang-theo-yeu-cau?product=Nokia%203310',
+      });
+
+      const ram = await ask('tôi muốn mua điện thoại ram 32gb');
+      expect(ram.products.at(-1)).toMatchObject({ type: 'special_order', name: 'Điện thoại RAM 32GB' });
+
+      // A feature or kind of phone nobody sells here: the name keeps the customer's accents.
+      const folding = await ask('Có điện thoại gập không?');
+      expect(folding.products.at(-1)).toMatchObject({ type: 'special_order', name: 'Điện thoại gập' });
+      expect(folding.content).toContain('Gửi yêu cầu đặt hàng');
+      const waterproof = await ask('tôi cần mua điện thoại chống nước');
+      expect(waterproof.content).toContain('chưa ghi thông tin **chống nước**');
+      expect(waterproof.products.at(-1)).toMatchObject({ type: 'special_order', name: 'Điện thoại chống nước' });
+
+      for (const question of ['điện thoại samsung dưới 10 triệu', 'Máy chống nước có được bảo hành không?']) {
+        const message = await ask(question);
+        expect(message.products.some((item) => item.type === 'special_order')).toBe(false);
+        expect(message.content).not.toContain('Gửi yêu cầu đặt hàng');
+      }
+    });
+
+    it('answers how ordering in works from the knowledge base', async () => {
+      await KnowledgeArticle.create({
+        title: 'Đặt hàng theo yêu cầu',
+        category: 'faq',
+        keywords: ['đặt hàng theo yêu cầu', 'đặt cọc', 'hoàn cọc'],
+        content: 'Cửa hàng báo giá, khách cọc 30% giá máy.',
+      });
+      const message = await ask('Đặt cọc bao nhiêu phần trăm?');
+      expect(message.content).toContain('**Đặt hàng theo yêu cầu**');
     });
 
     it('says when no phone matches the words asked for', async () => {
       expect((await ask('Có điện thoại gập không?')).content).toContain('chưa có mẫu đúng như bạn hỏi');
       expect((await ask('Có thu cũ đổi mới không?')).content).toContain('chưa có thông tin về chương trình thu cũ đổi mới');
+    });
+
+    // Questions from 15/12/2026 that all got "chưa có mẫu đúng như bạn hỏi" and the cheapest best sellers.
+    it('reads making videos as a camera need and says the data has nothing on sound', async () => {
+      await Product.updateOne({ _id: 'p-redmi' }, { camera: '200MP' });
+      const message = await ask('tôi là một youtuber cần điện thoại ghi hình đẹp âm thanh tốt');
+      expect(message.toolCalls[0].args).toMatchObject({ need: 'camera' });
+      expect(message.toolCalls[0].args).not.toHaveProperty('keyword');
+      expect(message.content).toContain('chưa ghi thông tin **âm thanh**');
+      expect(message.content).toContain('ưu tiên chụp ảnh đẹp');
+      expect(message.content).not.toContain('chưa có mẫu đúng');
+      expect(ids(message)[0]).toBe('p-redmi');
+    });
+
+    it('does not present phones as waterproof when the data has no such information', async () => {
+      const message = await ask('điện thoai nào chống nước không');
+      expect(message.content).toContain('chưa ghi thông tin **chống nước**');
+      expect(message.content).toContain('ngân sách');
+      // No search words are left, so the tool is called without arguments (stored without args).
+      expect(message.toolCalls[0].args || {}).not.toHaveProperty('keyword');
+    });
+
+    it('names the most RAM the store has when nobody sells the RAM asked for', async () => {
+      await Product.updateOne({ _id: 'p-s25' }, { ram: '12GB' });
+      const message = await ask('tôi muốn mua điện thoại ram 32gb');
+      expect(message.toolCalls[0].args).toMatchObject({ minRam: 32 });
+      expect(message.content).toContain('chưa có điện thoại RAM 32GB');
+      expect(message.content).toContain('RAM cao nhất đang bán là 12GB');
+      expect(ids(message)[0]).toBe('p-s25');
+
+      const available = await ask('điện thoại ram 12gb');
+      expect(available.content).toContain('RAM từ 12GB');
+      expect(ids(available)).toEqual(['p-s25']);
+    });
+
+    it('tells the model which words no phone data has, apart from a RAM shortfall', async () => {
+      const none = await chatTools.execute('search_products', { keyword: 'chống nước' });
+      expect(none.result).toMatchObject({ keywordMatched: false });
+      expect(none.result.note).toContain('không được nói các máy dưới đây có tính năng đó');
+
+      // "Galaxy" matches; only the RAM is missing, so the Galaxy phones with the most RAM are offered.
+      const galaxy = await chatTools.execute('search_products', { keyword: 'Galaxy', minRam: 32 });
+      expect(galaxy.result).not.toHaveProperty('keywordMatched');
+      expect(galaxy.result).toMatchObject({ ramUnavailable: true, criteria: { minRam: 32, maxRamAvailable: 8 } });
+      expect(galaxy.result.products.map((item) => item.id).sort()).toEqual(['p-a56', 'p-s25']);
+
+      // RAM written in the keyword by the model is read as a RAM requirement.
+      const inKeyword = await chatTools.execute('search_products', { keyword: 'RAM 8GB' });
+      expect(inKeyword.result.criteria).toMatchObject({ minRam: 8 });
+      expect(inKeyword.result).not.toHaveProperty('keywordMatched');
+      expect(inKeyword.result).not.toHaveProperty('ramUnavailable');
     });
 
     it('answers "cửa hàng ở đâu" and shipping questions with the right article', async () => {
@@ -661,6 +753,46 @@ describe('AI chatbot', () => {
   describe('Gemini mode', () => {
     beforeEach(() => {
       geminiProvider.isConfigured.mockReturnValue(true);
+    });
+
+    it('adds the order-in button when a tool finds the phone is not sold, keeping Gemini\'s own words', async () => {
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'get_product_details', args: { name: 'Pixel 11 Pro' } } }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Cửa hàng chưa bán Pixel 11 Pro, bạn bấm nút bên dưới nhé.' }] } });
+
+      const { message } = (await send({ message: 'Có Pixel 11 Pro không?', visitorId: VISITOR }).expect(201)).body.data;
+      // Gemini's words stay as they are; the invitation line follows them.
+      expect(message.content).toBe('Cửa hàng chưa bán Pixel 11 Pro, bạn bấm nút bên dưới nhé.\nCửa hàng có thể nhập máy về cho bạn: bấm **Gửi yêu cầu đặt hàng** bên dưới để nhận báo giá.');
+      expect(message.products).toEqual([expect.objectContaining({ type: 'special_order', name: 'Pixel 11 Pro' })]);
+      // The model is told about the button in the tool result.
+      const [, second] = geminiProvider.generate.mock.calls;
+      const toolResponse = second[0].contents.at(-1).parts[0].functionResponse.response;
+      expect(toolResponse).toMatchObject({ found: false, orderRequest: { productName: 'Pixel 11 Pro' } });
+      expect(toolResponse.orderRequest.hint).toContain('cọc 30%');
+    });
+
+    // 15/12/2026 on Docker: "tôi cần mua điện thoại chống nước" → Gemini searched only the policies, no button.
+    it('offers to order in a phone with a feature the shop has no data on, even when Gemini searched the policies', async () => {
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'search_store_policies', args: { query: 'chống nước' } } }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Cửa hàng chưa có thông tin về tính năng chống nước.' }] } });
+
+      const { message } = (await send({ message: 'tôi cần mua điện thoại chống nước', visitorId: VISITOR }).expect(201)).body.data;
+      expect(message.products).toEqual([expect.objectContaining({ type: 'special_order', name: 'Điện thoại chống nước' })]);
+      expect(message.content).toContain('bấm **Gửi yêu cầu đặt hàng** bên dưới');
+      const [first] = geminiProvider.generate.mock.calls;
+      expect(first[0].systemInstruction || JSON.stringify(first[0])).toContain('Không dùng search_store_policies cho câu hỏi tìm máy');
+    });
+
+    it('puts back the accents of a word Gemini searched without them', async () => {
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'search_products', args: { keyword: 'gap' } } }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Cửa hàng chưa có điện thoại gập. Bạn bấm **Gửi yêu cầu đặt hàng** nhé.' }] } });
+
+      const { message } = (await send({ message: 'Có điện thoại gập không?', visitorId: VISITOR }).expect(201)).body.data;
+      expect(message.products.at(-1)).toMatchObject({ type: 'special_order', name: 'Điện thoại gập' });
+      // Gemini already invited the customer, so no second line.
+      expect(message.content).toBe('Cửa hàng chưa có điện thoại gập. Bạn bấm **Gửi yêu cầu đặt hàng** nhé.');
     });
 
     it('shows several brands when the customer names no brand', async () => {

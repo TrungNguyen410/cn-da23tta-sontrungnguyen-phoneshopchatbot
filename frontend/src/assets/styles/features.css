@@ -610,3 +610,287 @@
   color: var(--color-ink-muted);
   font-size: 13px;
 }
+
+/* ---------- Đặt hàng theo yêu cầu (special orders) ---------- */
+/* Icon and name on the first row, the button across the card below them. */
+.chat-widget .chat-special-order {
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  border-style: dashed;
+  border-color: var(--color-accent);
+}
+
+.chat-special-order > svg {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.chat-special-order b {
+  overflow: hidden;
+  color: var(--color-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-special-order small {
+  color: var(--color-ink-muted);
+}
+
+.chat-widget .chat-special-order .chat-product-choose {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  color: var(--color-accent);
+  font-weight: 600;
+  text-align: center;
+}
+
+.special-order-steps ol {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.special-order-refund {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-paper-sunken);
+  font-size: 13px;
+}
+
+.special-order-refund p {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  color: var(--color-ink-muted);
+}
+
+.special-order-refund svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.special-order-address-pick {
+  margin-bottom: 14px;
+}
+
+.special-order-admin-note {
+  padding: 18px;
+}
+
+.special-order-money {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px 14px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--color-paper-sunken);
+  font-size: 13px;
+}
+
+.special-order-money dt {
+  color: var(--color-ink-muted);
+  font-weight: 500;
+}
+
+.special-order-money dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+/* Plain inline text: flex with a gap would space out every bold part of the sentence. */
+.special-order-hint {
+  margin: 0;
+  font-size: 13px;
+}
+
+.special-order-hint svg {
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
+.special-order-deposit {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 14px;
+}
+
+.special-order-deposit img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.special-order-deposit .bank-transfer-info h3 {
+  font-size: 18px;
+}
+
+.special-order-deposit .bank-transfer-info div {
+  padding: 6px 0;
+}
+
+.special-order-deposit .special-order-hint {
+  grid-column: 1 / -1;
+}
+
+.special-order-refund-form {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-warning);
+  border-radius: 12px;
+}
+
+.special-order-refund-form p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.special-order-refund-form .return-bank {
+  display: grid;
+  gap: 8px;
+}
+
+.special-order-history summary {
+  color: var(--color-ink-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.special-order-new {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+dialog.accessible-dialog.special-order-admin-modal {
+  width: min(760px, calc(100% - 40px));
+}
+
+.special-order-admin-modal > h2 {
+  padding-right: 36px;
+}
+
+.special-order-admin-block {
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-rule);
+}
+
+.special-order-admin-block h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.special-order-admin-block > .btn {
+  justify-self: start;
+}
+
+.special-order-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.special-order-inline input {
+  flex: 1 1 220px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-rule);
+  border-radius: 10px;
+  background: var(--color-paper-raised);
+  color: var(--color-ink);
+}
+
+.special-order-outcome {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.special-order-outcome legend {
+  float: none;
+  width: auto;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 575px) {
+  .special-order-deposit {
+    grid-template-columns: 1fr;
+  }
+
+  .special-order-deposit img {
+    max-width: 200px;
+    justify-self: center;
+  }
+}
+
+/* ---------- Dashboard: slow stock and new items ---------- */
+.dashboard-inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.inventory-price {
+  color: var(--color-ink);
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.inventory-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: var(--space-sm);
+}
+
+.inventory-more small {
+  flex-basis: 100%;
+  color: var(--color-ink-muted);
+  font-size: 8px;
+}
+
+.inventory-more a {
+  color: var(--color-accent);
+  font-size: 9px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.inventory-more a:hover,
+.inventory-more a:focus-visible {
+  text-decoration: underline;
+}
+
+@media (max-width: 1199px) {
+  .dashboard-inventory-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -21,16 +21,23 @@ Website bán điện thoại và phụ kiện, tích hợp **Chatbot AI** (Googl
 - Khách hàng: trang chủ, tìm kiếm/lọc/sắp xếp sản phẩm, chi tiết, so sánh, giỏ hàng, voucher, đặt hàng, tra cứu đơn, đánh giá, tài khoản (đăng ký số điện thoại + mật khẩu, đăng nhập JWT hoặc Google/Facebook qua Firebase, quên mật khẩu bằng OTP).
 - Thanh toán: COD và chuyển khoản VietQR, xác nhận tự động qua webhook SePay.
 - Quản trị: dashboard doanh thu, sản phẩm, phụ kiện, đơn hàng, khách hàng, đánh giá, banner, voucher, danh mục, thương hiệu, cài đặt.
+- Theo dõi kho trên trang Tổng quan: sắp hết hàng (còn từ 10 trở xuống), **tồn kho bán chậm** (đang bán, còn hàng, 30 ngày chưa có đơn; đơn đã hủy không tính), **điện thoại vừa thêm** và **phụ kiện vừa thêm** (7 ngày qua). Trang Sản phẩm và Phụ kiện có bộ lọc tương ứng.
 
 ### Mới trong đồ án
 - **Chatbot AI tư vấn** (khung chat nổi trên mọi trang):
   - Gemini API + function calling với 9 công cụ: tìm điện thoại, chi tiết sản phẩm, so sánh máy, tìm phụ kiện, tra cứu đơn hàng, đơn hàng của tôi (khi đã đăng nhập), tính phí giao hàng, khuyến mãi, chính sách cửa hàng.
   - Thẻ sản phẩm trong khung chat, thêm vào giỏ ngay; lưu lịch sử hội thoại; đánh giá 👍/👎 từng câu trả lời.
   - **Kho kiến thức** (bảo hành, đổi trả, giao hàng, trả góp…) do admin tự cập nhật – cách “dạy” chatbot mà không cần huấn luyện lại mô hình.
-  - Chế độ **offline** (trả lời theo luật trên dữ liệu thật) khi chưa có API key hoặc Gemini lỗi.
+  - Khách hỏi máy cửa hàng chưa bán (hãng, mẫu hoặc tính năng không có) thì khung chat hiện nút **Gửi yêu cầu đặt hàng** (xem *Đặt hàng theo yêu cầu* bên dưới).
+  - Chế độ **offline** (trả lời theo luật trên dữ liệu thật) khi chưa có API key hoặc Gemini lỗi. Model nào quá 8 giây chưa trả lời thì chuyển sang model dự phòng.
   - Bảo vệ: giới hạn 20 tin/phút/IP, tối đa 1000 ký tự, system prompt chống prompt injection, khách vãng lai chỉ tra được đơn khi khớp mã đơn + số điện thoại, khách đã đăng nhập xem được đơn của chính mình; hội thoại của tài khoản quản trị không tính vào thống kê.
   - Trang quản trị: thống kê (số phiên, tỉ lệ hài lòng, thời gian phản hồi, công cụ hay dùng), xem lại hội thoại.
 - **Thanh toán chuyển khoản tự động** qua webhook **SePay**: đơn hiển thị mã VietQR theo mã đơn; khi tiền về, hệ thống tự đối chiếu mã đơn + số tiền và chuyển đơn sang “Đã thanh toán” (chống xử lý trùng, phát hiện chuyển thiếu, đơn đã hủy → cần hoàn tiền).
+- **Đặt hàng theo yêu cầu, có đặt cọc** (máy cửa hàng chưa bán; chỉ mở từ nút trong chatbot, cần đăng nhập):
+  - Khách gửi tên máy, phiên bản/màu và địa chỉ nhận → admin báo giá, phí giao tính như đơn thường, tiền cọc mặc định 30% giá máy (đổi ở **Cài đặt**). Báo giá có hiệu lực 3 ngày, quá hạn chưa cọc thì tự hủy.
+  - Khách chuyển khoản cọc bằng VietQR với nội dung là mã yêu cầu `YC...`, webhook SePay tự ghi nhận như đơn thường. Cửa hàng đặt máy với nhà cung cấp, giao tận nơi, khách trả phần còn lại khi nhận.
+  - Hoàn 100% tiền cọc nếu cửa hàng không nhập được máy hoặc khách hủy trước khi cửa hàng đặt máy (khách nhập tài khoản nhận tiền trên web). Hủy sau khi cửa hàng đã đặt máy hoặc không nhận máy thì mất cọc.
+  - Khách theo dõi ở **Tài khoản → Đặt hàng theo yêu cầu**, admin xử lý ở trang **Đặt hàng theo yêu cầu**. Tài khoản quản trị không gửi được yêu cầu.
 
 ### Nghiệp vụ bổ sung sau khi so sánh với các chuỗi bán điện thoại lớn (11/12/2026)
 - **Thông báo cho khách**: chuông thông báo trên header và tab Thông báo ở Tài khoản; gửi thêm email (nodemailer) khi có cấu hình SMTP. Báo khi đơn đổi trạng thái, nhận được tiền, đơn tự hủy, đổi trả, có hàng trở lại.
@@ -46,7 +53,7 @@ Website bán điện thoại và phụ kiện, tích hợp **Chatbot AI** (Googl
 | Frontend | React 19, Vite 8, React Router, Bootstrap 5, Axios, Chart.js |
 | Backend | Node.js 22, Express 5, Mongoose 9 (Clean Architecture: routes → controllers → services → repositories → models) |
 | Cơ sở dữ liệu | MongoDB 7 (replica set) / MongoDB Atlas |
-| AI | Google Gemini API (`gemini-3.5-flash`, dự phòng `gemini-3.5-flash-lite` → `gemini-flash-lite-latest`, function calling) |
+| AI | Google Gemini API (`gemini-3.5-flash-lite`, dự phòng `gemini-3-flash-preview` → `gemini-flash-lite-latest`, function calling) |
 | Thanh toán | VietQR, SePay webhook |
 | Kiểm thử | Jest + Supertest + mongodb-memory-server (backend), Vitest + Testing Library (frontend) |
 | Triển khai | Docker Compose, Nginx |
@@ -161,7 +168,7 @@ Không có key, chatbot vẫn chạy ở chế độ offline.
 
 1. Điền thông tin tài khoản nhận tiền: `BANK_NAME`, `BANK_BIN`, `BANK_ACCOUNT_NUMBER`, `BANK_ACCOUNT_NAME`.
 2. Trên SePay, tạo webhook trỏ tới `<API_PUBLIC_URL>/api/payments/sepay/webhook`, kiểu xác thực **API Key**, rồi đặt cùng giá trị vào `SEPAY_WEBHOOK_API_KEY`.
-3. Khách chọn “Chuyển khoản ngân hàng” → đặt hàng → quét VietQR với nội dung là mã đơn → trang đơn hàng tự cập nhật “Đã nhận thanh toán”.
+3. Khách chọn “Chuyển khoản ngân hàng” → đặt hàng → quét VietQR với nội dung là mã đơn → trang đơn hàng tự cập nhật “Đã nhận thanh toán”. Tiền cọc đặt hàng theo yêu cầu dùng cùng webhook, nội dung là mã `YC...`.
 
 Chạy trên máy cá nhân (SePay không gọi được `localhost`): dùng tên miền cố định miễn phí của ngrok để URL webhook không đổi.
 
@@ -181,6 +188,7 @@ curl -X POST http://localhost:5000/api/payments/sepay/webhook \
 
 - Điền `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` trong `backend/.env` để gửi email thông báo (xem `backend/.env.example`). Để trống `SMTP_HOST` thì chỉ có thông báo trong web.
 - Cơ sở dữ liệu đã seed từ trước ngày 11/12/2026 (ví dụ MongoDB Atlas) chưa có phiên bản sản phẩm: chạy `cd backend && npm run migrate:variants` để xem trước, rồi `npm run migrate:variants -- --write` để ghi.
+- Seed mới có sẵn bài kho kiến thức “Đặt hàng theo yêu cầu” và cài đặt `specialOrderDepositPercent` = 30. Cơ sở dữ liệu seed trước ngày 16/12/2026 thì thêm bài đó ở **Admin → Kho kiến thức AI**; thiếu cài đặt thì hệ thống vẫn tính cọc 30%.
 
 ## Tài khoản demo (sau khi seed)
 
@@ -194,8 +202,8 @@ curl -X POST http://localhost:5000/api/payments/sepay/webhook \
 ## Kiểm thử
 
 ```bash
-cd backend && npm test        # 487 test, gồm chat.test.js, sepay-webhook.test.js, returns.test.js
-cd frontend && npm run test:run && npm run lint   # 351 test
+cd backend && npm test        # 520 test, gồm chat.test.js, sepay-webhook.test.js, returns.test.js, special-orders.test.js
+cd frontend && npm run test:run && npm run lint   # 364 test
 ```
 
 ## Tiến độ

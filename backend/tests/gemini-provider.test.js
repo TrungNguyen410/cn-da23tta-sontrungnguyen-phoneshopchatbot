@@ -219,6 +219,42 @@ describe('Gemini provider', () => {
     expect(result.content.parts[0].text).toBe('ok');
   });
 
+  // Never answers until the request is aborted, like gemini-3.5-flash on 15/12/2026 (16-25 s per request).
+  const hangUntilAborted = (url, init) => new Promise((resolve, reject) => {
+    init.signal.addEventListener('abort', () => reject(Object.assign(new Error('This operation was aborted'), { name: 'AbortError' })));
+  });
+  const okResponse = { ok: true, json: async () => ({ candidates: [{ content: { role: 'model', parts: [{ text: 'ok' }] } }] }) };
+  const modelsCalled = () => global.fetch.mock.calls.map(([url]) => url.match(/models\/([^:]+)/)[1]);
+
+  it('moves on when a model does not start answering in time and skips it for the next customers', async () => {
+    Object.assign(env.gemini, { apiKey: 'test-key', model: 'slow-model', fallbackModel: 'fast-model', attemptTimeoutMs: 30, timeoutMs: 15000 });
+    global.fetch = jest.fn((url, init) => (url.includes('slow-model') ? hangUntilAborted(url, init) : Promise.resolve(okResponse)));
+
+    const startedAt = Date.now();
+    const result = await geminiProvider.generate({ systemInstruction: '', contents: [], deadline: Date.now() + 10000 });
+    expect(result.content.parts[0].text).toBe('ok');
+    expect(Date.now() - startedAt).toBeLessThan(2000);
+    expect(modelsCalled()).toEqual(['slow-model', 'fast-model']);
+    expect(geminiProvider.status().slow).toEqual(['slow-model']);
+
+    global.fetch.mockClear();
+    await geminiProvider.generate({ systemInstruction: '', contents: [] });
+    expect(modelsCalled()).toEqual(['fast-model']);
+  });
+
+  it('still tries slow models when every model is slow', async () => {
+    Object.assign(env.gemini, { apiKey: 'test-key', model: 'model-a', fallbackModel: 'model-b', attemptTimeoutMs: 20 });
+    global.fetch = jest.fn(hangUntilAborted);
+    await expect(geminiProvider.generate({ systemInstruction: '', contents: [] }))
+      .rejects.toMatchObject({ statusCode: 502, message: expect.stringContaining('chưa trả lời sau') });
+    expect(geminiProvider.status().slow).toEqual(['model-a', 'model-b']);
+
+    global.fetch = jest.fn().mockResolvedValue(okResponse);
+    const result = await geminiProvider.generate({ systemInstruction: '', contents: [] });
+    expect(result.content.parts[0].text).toBe('ok');
+    expect(modelsCalled()).toEqual(['model-a']);
+  });
+
   it('reports a connection error when every model is unreachable', async () => {
     Object.assign(env.gemini, { apiKey: 'test-key', model: 'primary-model', fallbackModel: 'lite-a' });
     global.fetch = jest.fn().mockRejectedValue(new Error('getaddrinfo ENOTFOUND'));

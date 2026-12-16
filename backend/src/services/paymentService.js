@@ -6,6 +6,8 @@ const paymentTransactionRepository = require('../repositories/paymentTransaction
 const withTransaction = require('../utils/withTransaction');
 const notificationService = require('./notificationService');
 const { extractOrderNumber } = require('../utils/orderNumber');
+const { extractSpecialOrderCode } = require('../utils/specialOrder');
+const specialOrderService = require('./specialOrderService');
 
 const SETTLED_PAYMENT_STATUSES = ['paid', 'refund_required', 'refunded'];
 
@@ -171,9 +173,14 @@ class PaymentService {
     }
 
     const orderNumber = this.extractOrderNumber(payload.code, payload.content, payload.description);
+    const reference = `SEPAY-${providerTransactionId}`;
+    // A deposit for "Đặt hàng theo yêu cầu" carries the request code (YC...) instead of an order number.
+    const specialOrderCode = orderNumber ? '' : extractSpecialOrderCode(payload.code, payload.content, payload.description);
+    if (specialOrderCode) {
+      return specialOrderService.applyTransfer({ code: specialOrderCode, amount, reference, providerTransactionId, payload });
+    }
     if (!orderNumber) return { matched: false, reason: 'order_number_missing' };
 
-    const reference = `SEPAY-${providerTransactionId}`;
     await paymentTransactionRepository.ensureIndexes();
     // Set when this transfer completes the payment; the customer is told after the transaction commits.
     let paidOrder = null;

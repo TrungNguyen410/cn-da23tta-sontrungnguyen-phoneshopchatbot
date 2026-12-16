@@ -152,6 +152,32 @@ describe('ChatWidget', () => {
     expect(screen.getByRole('button', { name: 'Câu trả lời hữu ích' })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('offers to order in a phone the shop does not sell', async () => {
+    const notSold = {
+      sessionId: 'session-1',
+      message: {
+        id: 'msg-2',
+        role: 'assistant',
+        source: 'offline',
+        content: 'Cửa hàng chưa bán **Nokia 3310**.',
+        feedback: null,
+        products: [{ id: 'special-order-nokia-3310', type: 'special_order', name: 'Nokia 3310', price: 0, url: '/dat-hang-theo-yeu-cau?product=Nokia%203310' }],
+      },
+    };
+    chatApi.streamMessage.mockImplementation(async (_payload, onEvent) => {
+      onEvent({ type: 'done', ...notSold });
+      return notSold;
+    });
+    renderWidget();
+    await openWidget();
+    fireEvent.click(screen.getByRole('button', { name: 'Máy nào pin trâu?' }));
+
+    const link = await screen.findByRole('link', { name: 'Gửi yêu cầu đặt hàng' });
+    expect(link).toHaveAttribute('href', '/dat-hang-theo-yeu-cau?product=Nokia%203310');
+    expect(screen.getByText('Cửa hàng chưa bán, có thể đặt nhập về')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /vào giỏ/ })).not.toBeInTheDocument();
+  });
+
   it('restores the previous session history when reopened', async () => {
     localStorage.setItem(CHAT_STORAGE_KEYS.sessionId, JSON.stringify('session-9'));
     localStorage.setItem(CHAT_STORAGE_KEYS.visitorId, JSON.stringify('v-existing-visitor'));

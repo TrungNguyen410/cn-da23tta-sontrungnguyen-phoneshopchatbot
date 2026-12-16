@@ -511,6 +511,7 @@ const run = async () => {
     { _id: 'setting-10', key: 'storeWard', value: 'Phường Sài Gòn', group: 'checkout', label: 'Store ward' },
     { _id: 'setting-7', key: 'freeShippingRadiusKm', value: 5, group: 'checkout', label: 'Free shipping radius (km)' },
     { _id: 'setting-8', key: 'provinceShippingFee', value: 40000, group: 'checkout', label: 'Shipping fee outside the radius' },
+    { _id: 'setting-11', key: 'specialOrderDepositPercent', value: 30, group: 'checkout', label: 'Special order deposit (% of the quoted price)' },
     { _id: 'setting-6', key: 'maintenanceMode', value: false, group: 'system', label: 'Maintenance mode' },
   ]);
 
@@ -562,6 +563,19 @@ const run = async () => {
         + 'để lại họ tên và số điện thoại; nhân viên sẽ gọi lại báo gói trả góp thực tế của công ty tài chính. '
         + 'Số tiền mỗi tháng hiển thị trên web chỉ là giá chia đều theo kỳ hạn, chưa gồm lãi và phí; '
         + 'lãi suất, phí và hồ sơ (CCCD...) do công ty tài chính báo khi tư vấn. Cửa hàng không có chương trình trả góp 0%.',
+    },
+    {
+      _id: 'kb-special-order',
+      title: 'Đặt hàng theo yêu cầu',
+      category: 'faq',
+      keywords: ['đặt hàng theo yêu cầu', 'đặt trước', 'đặt cọc', 'tiền cọc', 'hoàn cọc', 'nhập máy', 'order máy', 'máy không có'],
+      content: 'Máy cửa hàng chưa bán có thể đặt theo yêu cầu: khi trợ lý AI báo cửa hàng chưa có máy bạn hỏi, bấm nút "Gửi yêu cầu đặt hàng" '
+        + '(cần đăng nhập), nhập tên máy, phiên bản/màu và địa chỉ nhận. Cửa hàng báo giá kèm phí giao hàng (tính như đơn thường) '
+        + 'và tiền cọc 30% giá máy; báo giá có hiệu lực 3 ngày, quá hạn chưa cọc thì yêu cầu tự hủy. Bạn chuyển khoản cọc theo mã QR '
+        + '(nội dung là mã yêu cầu bắt đầu bằng YC), hệ thống tự xác nhận. Cửa hàng đặt máy với nhà cung cấp, máy về thì giao tận nơi '
+        + 'và bạn trả phần còn lại khi nhận hàng. Cửa hàng không nhập được máy hoặc bạn hủy trước khi cửa hàng đặt máy thì được hoàn 100% '
+        + 'tiền cọc (nhập tài khoản nhận tiền trên web); hủy sau khi cửa hàng đã đặt máy hoặc không nhận máy thì không được hoàn cọc. '
+        + 'Theo dõi tại Tài khoản > Đặt hàng theo yêu cầu.',
     },
     {
       _id: 'kb-store',

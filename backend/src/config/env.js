@@ -171,13 +171,17 @@ const env = {
   },
   gemini: {
     apiKey: String(process.env.GEMINI_API_KEY || '').trim(),
-    model: String(process.env.GEMINI_MODEL || 'gemini-3.5-flash').trim(),
-    fallbackModel: String(process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite,gemini-flash-lite-latest').trim(),
+    // 15/12/2026: gemini-3.5-flash took 16-25 s to start any answer on the shop's key, flash-lite under 1 s.
+    model: String(process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim(),
+    fallbackModel: String(process.env.GEMINI_FALLBACK_MODEL ?? 'gemini-3-flash-preview,gemini-flash-lite-latest').trim(),
     maxOutputTokens: Number(process.env.GEMINI_MAX_OUTPUT_TOKENS || 2048),
     // minimal | low | medium | high, or empty to keep each model's default (applies to Gemini 3+ only).
     thinkingLevel: String(process.env.GEMINI_THINKING_LEVEL ?? 'low').trim().toLowerCase(),
     // Per request. 40 s made a slow model hold a reply for over a minute before the fallback ran.
     timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS || 15000),
+    // How long one model may take to start answering before the next model is tried. Without it one
+    // slow model used up the whole turn budget and the fallback models never ran.
+    attemptTimeoutMs: Number(process.env.GEMINI_ATTEMPT_TIMEOUT_MS || 8000),
     // Whole chat turn (every model and tool step). Past it the shop answers in offline mode.
     turnBudgetMs: Number(process.env.GEMINI_TURN_BUDGET_MS || 25000),
   },

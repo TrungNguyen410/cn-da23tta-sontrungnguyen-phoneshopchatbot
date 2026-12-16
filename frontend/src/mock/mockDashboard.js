@@ -1,3 +1,4 @@
+import { buildInventory } from '../utils/inventory';
 import { LOW_STOCK_THRESHOLD } from '../utils/stock';
 
 // Mock-mode counterpart of backend dashboardService: same response shape, computed from local data.
@@ -5,6 +6,7 @@ const YEARS_SHOWN = 5;
 const TOP_PRODUCTS = 5;
 const TOP_CUSTOMERS = 10;
 const LOW_STOCK_SHOWN = 20;
+const INVENTORY_SHOWN = 8;
 const REVENUE_STATUSES = ['delivered', 'completed'];
 const STATUS_KEYS = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
 const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -99,6 +101,7 @@ export function buildDashboard({ products = [], accessories = [], orders = [], u
       outOfStock: lowStockItems.filter((item) => item.stock === 0).length,
       items: lowStockItems.slice(0, LOW_STOCK_SHOWN),
     },
+    inventory: buildInventory({ products, accessories, orders, now: now ? new Date(now).getTime() : Date.now(), limit: INVENTORY_SHOWN }),
     orderStatus: STATUS_KEYS.map((status) => ({
       status,
       count: orders.filter((order) => order.status === status).length,

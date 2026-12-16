@@ -2,7 +2,8 @@
 
 const NEED_WORDS = {
   battery: ['pin trau', 'pin khoe', 'pin lau', 'pin tot', 'pin ben', 'dung lau'],
-  camera: ['chup anh', 'chup hinh', 'camera', 'quay phim', 'selfie'],
+  // Making videos ("youtuber", "quay vlog") is a camera need too.
+  camera: ['chup anh', 'chup hinh', 'camera', 'quay phim', 'selfie', 'quay video', 'ghi hinh', 'vlog', 'youtuber', 'youtube', 'tiktok', 'livestream', 'lam video'],
   gaming: ['choi game', 'game', 'hieu nang', 'cau hinh manh', 'manh'],
   big_screen: ['man hinh lon', 'man hinh to', 'man lon', 'man to', 'xem phim'],
   compact: ['nho gon', 'gon nhe', 'cam vua tay', 'mot tay'],

@@ -73,6 +73,53 @@ const returnStatusMessages = {
   }),
 };
 
+// "Đặt hàng theo yêu cầu" (backend notificationService.specialOrderChanged).
+const formatDay = (value) => new Date(value).toLocaleDateString('vi-VN');
+const specialOrderMessages = {
+  quoted: (request) => ({
+    title: `Đã có báo giá cho yêu cầu ${request.code}`,
+    message: `${request.productName}: giá ${formatMoney(request.quote.price)}, phí giao ${formatMoney(request.quote.shippingFee)}. `
+      + `Bạn chuyển khoản cọc ${formatMoney(request.depositDue)} trước ngày ${formatDay(request.quote.expiresAt)} để cửa hàng nhập máy về.`,
+  }),
+  deposited: (request) => ({
+    title: `Đã nhận cọc yêu cầu ${request.code}`,
+    message: `PhoneShopAI đã nhận ${formatMoney(request.paidAmount)} và sẽ đặt ${request.productName} với nhà cung cấp`
+      + `${request.quote?.estimatedDays ? ` (dự kiến ${request.quote.estimatedDays} ngày)` : ''}.`,
+  }),
+  ordered: (request) => ({
+    title: `Cửa hàng đã đặt máy cho yêu cầu ${request.code}`,
+    message: `${request.productName} đã được đặt với nhà cung cấp. Cửa hàng sẽ báo khi máy về.`,
+  }),
+  shipping: (request) => ({
+    title: `${request.productName} đã về và đang được giao`,
+    message: `Máy của yêu cầu ${request.code} đang trên đường giao tới bạn. Bạn thanh toán ${formatMoney(request.remainingAmount)} khi nhận hàng.`,
+  }),
+  completed: (request) => ({
+    title: `Yêu cầu ${request.code} đã hoàn tất`,
+    message: 'Cảm ơn bạn đã tin tưởng PhoneShopAI.',
+  }),
+  cancelled: (request) => ({
+    title: `Yêu cầu ${request.code} đã hủy`,
+    message: [
+      request.cancelReason,
+      request.depositStatus === 'refund_required'
+        ? `Cửa hàng sẽ hoàn ${formatMoney(request.refundAmount)} cho bạn; vui lòng nhập tài khoản nhận tiền ở mục Đặt hàng theo yêu cầu trong trang Tài khoản.`
+        : '',
+      request.depositStatus === 'forfeited' ? 'Theo chính sách, khoản cọc không được hoàn vì cửa hàng đã đặt máy với nhà cung cấp.' : '',
+    ].filter(Boolean).join(' '),
+  }),
+  refunded: (request) => ({
+    title: `Đã hoàn tiền cho yêu cầu ${request.code}`,
+    message: `PhoneShopAI đã chuyển ${formatMoney(request.refundAmount)} vào tài khoản bạn cung cấp (mã giao dịch ${request.refundReference}).`,
+  }),
+};
+
+export const specialOrderNotice = (request, event) => {
+  const build = specialOrderMessages[event];
+  if (!request?.userId || !build) return null;
+  return { userId: request.userId, type: 'special_order', link: '/account?tab=special-orders', ...build(request) };
+};
+
 export const returnNotice = (request) => {
   const build = returnStatusMessages[request?.status];
   if (!request?.userId || !build) return null;

@@ -10,6 +10,13 @@ const TOP_PRODUCTS = 5;
 const TOP_CUSTOMERS = 10;
 const LOW_STOCK_THRESHOLD = 10;
 const LOW_STOCK_SHOWN = 20;
+// Agreed with the shop owner on 15/12/2026: an item on sale and in stock that nobody ordered in the last
+// 30 days is slow stock (items on sale for less than 30 days are not judged yet); "new" means added in
+// the last 7 days.
+const SLOW_STOCK_DAYS = 30;
+const NEW_ITEM_DAYS = 7;
+const INVENTORY_SHOWN = 8;
+const DAY_MS = 24 * 60 * 60 * 1000;
 const statusKeys = ['pending', 'confirmed', 'shipping', 'delivered', 'completed', 'cancelled'];
 
 // "Today" for the dashboard is Vietnam time, matching how revenue is grouped.
@@ -104,6 +111,41 @@ class DashboardService {
     };
   }
 
+  // Slow stock and newly added phones/accessories. limit cuts the lists for the dashboard cards; the
+  // product pages ask for every item (no limit) to filter by them.
+  async inventory({ limit, now = new Date() } = {}) {
+    const slowSince = new Date(now.getTime() - SLOW_STOCK_DAYS * DAY_MS);
+    const newSince = new Date(now.getTime() - NEW_ITEM_DAYS * DAY_MS);
+    const [products, accessories, sales] = await Promise.all([
+      productRepository.findAll({}),
+      accessoryRepository.findAll({}),
+      orderRepository.lastSaleDates(),
+    ]);
+    const lastSold = new Map(sales.map((row) => [`${row._id.type}:${row._id.id}`, row.lastSoldAt]));
+    const describe = (type) => (item) => ({
+      ...catalogSummary(type)(item),
+      status: item.status,
+      createdAt: item.createdAt,
+      lastSoldAt: lastSold.get(`${type}:${item.id}`) || null,
+    });
+    const catalog = [...products.map(describe('product')), ...accessories.map(describe('accessory'))];
+    const cut = (items) => (limit ? items.slice(0, limit) : items);
+    const slow = catalog
+      .filter((item) => item.status === 'active' && item.stock > 0 && new Date(item.createdAt) <= slowSince
+        && !(item.lastSoldAt && new Date(item.lastSoldAt) >= slowSince))
+      .sort((left, right) => right.stock - left.stock || left.name.localeCompare(right.name, 'vi'));
+    const added = (type) => catalog
+      .filter((item) => item.type === type && new Date(item.createdAt) >= newSince)
+      .sort((left, right) => new Date(right.createdAt) - new Date(left.createdAt));
+    const newProducts = added('product');
+    const newAccessories = added('accessory');
+    return {
+      slowStock: { days: SLOW_STOCK_DAYS, total: slow.length, items: cut(slow) },
+      newProducts: { days: NEW_ITEM_DAYS, total: newProducts.length, items: cut(newProducts) },
+      newAccessories: { days: NEW_ITEM_DAYS, total: newAccessories.length, items: cut(newAccessories) },
+    };
+  }
+
   async revenue(period) {
     const { year, month } = this.parsePeriod(period);
     const firstYear = year - YEARS_SHOWN + 1;
@@ -124,7 +166,7 @@ class DashboardService {
   }
 
   async statistics(period = {}) {
-    const [phones, accessories, orders, customers, recentOrders, topProducts, topCustomers, lowStock, revenue, statusRows] = await Promise.all([
+    const [phones, accessories, orders, customers, recentOrders, topProducts, topCustomers, lowStock, revenue, statusRows, inventory] = await Promise.all([
       productRepository.count(),
       accessoryRepository.count(),
       orderRepository.count(),
@@ -135,6 +177,7 @@ class DashboardService {
       this.lowStock(),
       this.revenue(period),
       orderRepository.countByStatus(),
+      this.inventory({ limit: INVENTORY_SHOWN }),
     ]);
     const statusCounts = new Map(statusRows.map((row) => [row._id, row.count]));
 
@@ -151,6 +194,7 @@ class DashboardService {
       topProducts,
       topCustomers,
       lowStock,
+      inventory,
       orderStatus: statusKeys.map((status) => ({
         status,
         count: statusCounts.get(status) || 0,

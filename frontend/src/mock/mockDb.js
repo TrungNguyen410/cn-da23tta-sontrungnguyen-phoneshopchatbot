@@ -14,7 +14,8 @@ import { mockUsers } from './mockUsers';
 import { mockVouchers } from './mockVouchers';
 import { mockBrands, mockCategories } from './mockTaxonomy';
 import { buildDashboard, buildRevenue } from './mockDashboard';
-import { orderStatusNotice, paymentNotice, returnNotice } from './mockNotifications';
+import { buildInventory } from '../utils/inventory';
+import { orderStatusNotice, paymentNotice, returnNotice, specialOrderNotice } from './mockNotifications';
 import { DOWN_PAYMENT_PERCENTS, INSTALLMENT_MONTHS, INSTALLMENT_STATUS, installmentEstimate } from '../utils/installment';
 import {
   EXCHANGE_DAYS,
@@ -26,6 +27,19 @@ import {
   returnFee,
   returnStatusLabel,
 } from '../utils/returnPolicy';
+import {
+  ADVANCE_LABELS,
+  CUSTOMER_CANCEL_STATUSES,
+  MAX_OPEN_PER_CUSTOMER,
+  NEXT_ADMIN_STATUSES,
+  OPEN_SPECIAL_ORDER_STATUSES,
+  QUOTE_VALID_DAYS,
+  cancelOutcome,
+  depositFor,
+  depositPercentFrom,
+  presentSpecialOrder,
+  specialOrderStatusLabel,
+} from '../utils/specialOrder';
 import { findVariant, hasVariants, normalizeVariants, variantLabel, variantTotals } from '../utils/productVariants';
 import { normalizeVietnamesePhone } from '../utils/validators';
 import {
@@ -59,6 +73,7 @@ const collections = {
   stockAlerts: [STORAGE_KEYS.mockStockAlerts, []],
   returnRequests: [STORAGE_KEYS.mockReturnRequests, []],
   installmentRequests: [STORAGE_KEYS.mockInstallmentRequests, []],
+  specialOrders: [STORAGE_KEYS.mockSpecialOrders, []],
 };
 
 const readCollection = (name) => {
@@ -1037,6 +1052,10 @@ export const mockDb = {
     return wait(buildRevenue(read('orders'), period));
   },
 
+  async inventory() {
+    return wait(buildInventory({ products: read('products'), accessories: read('accessories'), orders: read('orders') }));
+  },
+
   async myVouchers() {
     const session = currentMockUser();
     if (!session) fail('Vui lòng đăng nhập để tiếp tục', 401);
@@ -1075,6 +1094,232 @@ export const mockDb = {
     };
     write('vouchers', [voucher, ...read('vouchers')]);
     return wait(clone(voucher));
+  },
+
+  // ----- "Đặt hàng theo yêu cầu" (mock of backend specialOrderService; no bank webhook in mock mode,
+  // so the admin confirms the deposit by hand) -----
+  specialOrderOf(id, own = false) {
+    const all = readCollection('specialOrders');
+    const request = all.find((item) => item.id === id);
+    if (own) {
+      const session = currentMockUser();
+      if (!session) fail('Vui lòng đăng nhập để tiếp tục', 401);
+      if (!request || request.userId !== session.id) fail('Không tìm thấy yêu cầu đặt hàng', 404);
+    } else if (!request) fail('Không tìm thấy yêu cầu đặt hàng', 404);
+    return { all, request };
+  },
+
+  saveSpecialOrder(all, request, update, entry, event) {
+    const now = new Date().toISOString();
+    Object.assign(request, update, { updatedAt: now });
+    if (entry) request.history = [...(request.history || []), { note: '', ...entry, at: now }];
+    write('specialOrders', all);
+    const shown = presentSpecialOrder(request);
+    if (event) pushNotification(specialOrderNotice(shown, event));
+    return wait(clone(shown));
+  },
+
+  async createSpecialOrder(payload = {}) {
+    const session = currentMockUser();
+    if (!session) fail('Vui lòng đăng nhập để gửi yêu cầu đặt hàng', 401);
+    if (session.role === 'admin') fail(ADMIN_CANNOT_ORDER_MESSAGE, 403);
+    const all = readCollection('specialOrders');
+    if (all.filter((item) => item.userId === session.id && OPEN_SPECIAL_ORDER_STATUSES.includes(item.status)).length >= MAX_OPEN_PER_CUSTOMER) {
+      fail(`Bạn đang có ${MAX_OPEN_PER_CUSTOMER} yêu cầu đặt hàng chưa xong. Vui lòng chờ cửa hàng xử lý trước khi gửi thêm.`, 429);
+    }
+    const productName = String(payload.productName || '').trim();
+    if (productName.length < 2 || productName.length > 150) fail('Vui lòng nhập tên máy cần đặt (2-150 ký tự)', 422);
+    const customer = payload.customer || {};
+    const phone = normalizeVietnamesePhone(customer.phone);
+    if (!String(customer.fullName || '').trim()) fail('Vui lòng nhập họ tên người nhận', 422);
+    if (!phone) fail('Số điện thoại không hợp lệ', 422);
+    if (!String(customer.address || '').trim() || !customer.province || !customer.ward) fail('Vui lòng nhập đầy đủ địa chỉ nhận hàng', 422);
+    const now = new Date();
+    const day = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+    const sameDay = all.filter((item) => item.code.startsWith(`YC${day}`)).length;
+    const request = {
+      id: createId('special-order'),
+      code: `YC${day}${String(sameDay + 1).padStart(4, '0')}`,
+      userId: session.id,
+      productName,
+      variantNote: String(payload.variantNote || '').trim().slice(0, 150),
+      budget: Math.max(0, Math.round(Number(payload.budget) || 0)),
+      note: String(payload.note || '').trim().slice(0, 500),
+      customer: {
+        fullName: String(customer.fullName).trim(),
+        email: String(customer.email || '').trim().toLowerCase(),
+        phone,
+        address: String(customer.address).trim(),
+        province: customer.province,
+        ward: customer.ward,
+      },
+      source: payload.source === 'chatbot' ? 'chatbot' : 'web',
+      status: 'requested',
+      quote: null,
+      depositStatus: 'none',
+      paidAmount: 0,
+      refundAmount: 0,
+      refundAccount: { bankName: '', accountNumber: '', accountName: '' },
+      refundReference: '',
+      cancelledBy: '',
+      cancelReason: '',
+      adminNote: '',
+      history: [{ status: 'requested', note: '', at: now.toISOString() }],
+      createdAt: now.toISOString(),
+      updatedAt: now.toISOString(),
+    };
+    write('specialOrders', [request, ...all]);
+    return wait(clone(presentSpecialOrder(request)));
+  },
+
+  async mySpecialOrders() {
+    const session = currentMockUser();
+    if (!session) fail('Vui lòng đăng nhập để tiếp tục', 401);
+    this.expireSpecialOrderQuotes();
+    return wait(clone(readCollection('specialOrders').filter((item) => item.userId === session.id).map(presentSpecialOrder)));
+  },
+
+  async mySpecialOrder(id) {
+    return wait(clone(presentSpecialOrder(this.specialOrderOf(id, true).request)));
+  },
+
+  async cancelMySpecialOrder(id, { reason = '', acceptForfeit = false } = {}) {
+    const { all, request } = this.specialOrderOf(id, true);
+    if (request.status === 'cancelled') return wait(clone(presentSpecialOrder(request)));
+    if (!CUSTOMER_CANCEL_STATUSES.includes(request.status)) {
+      fail('Máy đang được giao nên bạn không thể tự hủy. Vui lòng liên hệ hotline của cửa hàng.');
+    }
+    const outcome = cancelOutcome(request, 'customer');
+    if (outcome.keptAmount > 0 && !acceptForfeit) {
+      fail(`Cửa hàng đã đặt máy với nhà cung cấp nên khi hủy bạn sẽ không được hoàn ${outcome.keptAmount.toLocaleString('vi-VN')}đ tiền cọc. Vui lòng xác nhận nếu vẫn muốn hủy.`, 409);
+    }
+    return this.cancelSpecialOrder(all, request, 'customer', String(reason || '').trim().slice(0, 500) || 'Khách hủy yêu cầu', outcome);
+  },
+
+  cancelSpecialOrder(all, request, by, reason, outcome) {
+    const money = (value) => `${value.toLocaleString('vi-VN')}đ`;
+    const kept = outcome.keptAmount ? ` Cửa hàng giữ ${money(outcome.keptAmount)} tiền cọc.` : '';
+    const refund = outcome.refundAmount ? ` Cần hoàn ${money(outcome.refundAmount)} cho khách.` : '';
+    return this.saveSpecialOrder(all, request, {
+      status: 'cancelled',
+      cancelledBy: by,
+      cancelReason: reason,
+      depositStatus: outcome.depositStatus,
+      refundAmount: outcome.refundAmount,
+    }, { status: 'cancelled', note: `${reason.replace(/[.\s]+$/, '')}.${kept}${refund}` }, 'cancelled');
+  },
+
+  async setSpecialOrderRefundAccount(id, account = {}) {
+    const { all, request } = this.specialOrderOf(id, true);
+    if (request.depositStatus !== 'refund_required') fail('Yêu cầu này không có khoản tiền cần hoàn');
+    const refundAccount = {
+      bankName: String(account.bankName || '').trim(),
+      accountNumber: String(account.accountNumber || '').replace(/\s+/g, ''),
+      accountName: String(account.accountName || '').trim().toUpperCase(),
+    };
+    if (!refundAccount.bankName || !/^\d{6,20}$/.test(refundAccount.accountNumber) || !refundAccount.accountName) {
+      fail('Vui lòng nhập ngân hàng, số tài khoản (6-20 chữ số) và tên chủ tài khoản', 422);
+    }
+    return this.saveSpecialOrder(all, request, { refundAccount });
+  },
+
+  // Quotes not covered within QUOTE_VALID_DAYS are cancelled (the backend runs this every 10 minutes).
+  expireSpecialOrderQuotes(now = Date.now()) {
+    const all = readCollection('specialOrders');
+    all.filter((item) => item.status === 'quoted' && new Date(item.quote?.expiresAt).getTime() <= now).forEach((request) => {
+      this.cancelSpecialOrder(all, request, 'system', `Quá hạn đặt cọc (${QUOTE_VALID_DAYS} ngày kể từ khi báo giá)`, cancelOutcome(request, 'system'));
+    });
+  },
+
+  async adminSpecialOrders(status = '') {
+    this.expireSpecialOrderQuotes();
+    return wait(clone(readCollection('specialOrders').filter((item) => !status || item.status === status).map(presentSpecialOrder)));
+  },
+
+  async quoteSpecialOrder(id, payload = {}) {
+    const { all, request } = this.specialOrderOf(id);
+    if (!['requested', 'quoted'].includes(request.status)) fail('Chỉ báo giá được yêu cầu đang chờ báo giá hoặc chờ đặt cọc');
+    const price = Math.round(Number(payload.price));
+    if (!Number.isFinite(price) || price < 1000) fail('Giá báo không hợp lệ', 422);
+    const settings = getStoreSettings();
+    const typedFee = payload.shippingFee;
+    const shippingFee = typedFee === undefined || typedFee === null || typedFee === ''
+      ? getShippingQuote({ province: request.customer.province, subtotal: price, settings }).fee
+      : Math.max(0, Math.round(Number(typedFee) || 0));
+    const depositPercent = depositPercentFrom(settings.specialOrderDepositPercent);
+    const now = new Date();
+    const quote = {
+      price,
+      shippingFee,
+      depositPercent,
+      depositAmount: depositFor(price, depositPercent),
+      estimatedDays: Math.max(0, Math.round(Number(payload.estimatedDays) || 0)),
+      note: String(payload.note || '').trim().slice(0, 1000),
+      quotedAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + QUOTE_VALID_DAYS * 24 * 60 * 60 * 1000).toISOString(),
+    };
+    const covered = request.paidAmount > 0 && request.paidAmount >= quote.depositAmount;
+    const note = request.status === 'quoted'
+      ? 'Cửa hàng cập nhật báo giá'
+      : `Báo giá ${price.toLocaleString('vi-VN')}đ, phí giao ${shippingFee.toLocaleString('vi-VN')}đ`;
+    return this.saveSpecialOrder(
+      all,
+      request,
+      covered ? { status: 'deposited', quote, depositStatus: 'paid', depositPaidAt: now.toISOString() } : { status: 'quoted', quote },
+      { status: covered ? 'deposited' : 'quoted', note },
+      covered ? 'deposited' : 'quoted',
+    );
+  },
+
+  async advanceSpecialOrder(id, { status, note = '' } = {}) {
+    const { all, request } = this.specialOrderOf(id);
+    if (!(NEXT_ADMIN_STATUSES[request.status] || []).includes(status)) {
+      fail(`Không thể chuyển yêu cầu từ "${specialOrderStatusLabel(request.status)}" sang "${ADVANCE_LABELS[status] ? specialOrderStatusLabel(status) : status}"`);
+    }
+    return this.saveSpecialOrder(all, request, { status }, { status, note: String(note || '').trim().slice(0, 500) }, status);
+  },
+
+  async cancelSpecialOrderByAdmin(id, { reason = '', depositOutcome = '' } = {}) {
+    const { all, request } = this.specialOrderOf(id);
+    if (!OPEN_SPECIAL_ORDER_STATUSES.includes(request.status)) fail('Yêu cầu đã kết thúc, không thể hủy');
+    const text = String(reason || '').trim().slice(0, 500);
+    if (!text) fail('Vui lòng ghi lý do hủy để báo cho khách', 422);
+    if (['ordered', 'shipping'].includes(request.status) && request.paidAmount > 0 && !['refund', 'forfeit'].includes(depositOutcome)) {
+      fail('Vui lòng chọn hoàn cọc hoặc không hoàn cọc', 422);
+    }
+    return this.cancelSpecialOrder(all, request, 'admin', text, cancelOutcome(request, 'admin', depositOutcome));
+  },
+
+  async confirmSpecialOrderDeposit(id, { reference = '', note = '' } = {}) {
+    const { all, request } = this.specialOrderOf(id);
+    const ref = String(reference || '').trim().slice(0, 150);
+    if (!ref) fail('Vui lòng nhập mã giao dịch ngân hàng', 422);
+    if (request.status !== 'quoted') fail('Chỉ xác nhận cọc cho yêu cầu đang chờ đặt cọc');
+    const paidAmount = Math.max(request.paidAmount || 0, request.quote.depositAmount);
+    const extra = String(note || '').trim().slice(0, 300);
+    return this.saveSpecialOrder(all, request, {
+      status: 'deposited',
+      paidAmount,
+      depositStatus: 'paid',
+      depositPaidAt: new Date().toISOString(),
+      depositReference: ref,
+      adminNote: [request.adminNote, `Xác nhận cọc thủ công (${ref})${extra ? `: ${extra}` : ''}`].filter(Boolean).join('\n'),
+    }, { status: 'deposited', note: `Nhận cọc ${paidAmount.toLocaleString('vi-VN')}đ (${ref})` }, 'deposited');
+  },
+
+  async markSpecialOrderRefunded(id, { reference = '' } = {}) {
+    const { all, request } = this.specialOrderOf(id);
+    if (request.depositStatus !== 'refund_required') fail('Yêu cầu này không có khoản tiền cần hoàn');
+    if (!request.refundAccount?.accountNumber) fail('Khách chưa nhập tài khoản nhận tiền hoàn');
+    const ref = String(reference || '').trim().slice(0, 150);
+    if (!ref) fail('Vui lòng nhập mã giao dịch chuyển tiền hoàn', 422);
+    return this.saveSpecialOrder(
+      all,
+      request,
+      { depositStatus: 'refunded', refundReference: ref, refundedAt: new Date().toISOString() },
+      { status: request.status, note: `Đã hoàn ${request.refundAmount.toLocaleString('vi-VN')}đ (${ref})` },
+      'refunded',
+    );
   },
 
   reset() {

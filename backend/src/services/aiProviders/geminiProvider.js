@@ -9,10 +9,15 @@ const RETRY_DELAY_MS = 1200;
 // pointless: the model is skipped for a while and the chatbot answers offline immediately.
 const QUOTA_COOLDOWN_MS = 10 * 60 * 1000;
 const cooldownUntil = new Map();
+// A model that did not start answering within GEMINI_ATTEMPT_TIMEOUT_MS is skipped for a while, so the
+// next customers do not wait for it again (15/12/2026: gemini-3.5-flash took 16-25 s per request).
+const SLOW_COOLDOWN_MS = 5 * 60 * 1000;
+const slowUntil = new Map();
 
 const isConfigured = () => Boolean(env.gemini.apiKey);
 
 const isCoolingDown = (model) => (cooldownUntil.get(model) || 0) > Date.now();
+const isSlow = (model) => (slowUntil.get(model) || 0) > Date.now();
 
 // GEMINI_FALLBACK_MODEL may list several models separated by commas; each one has its own
 // free-tier quota, so the chatbot keeps answering with AI after the primary model runs out.
@@ -26,9 +31,13 @@ const status = () => ({
   model: env.gemini.model,
   fallbackModel: fallbackModels().join(', '),
   quotaExhausted: [env.gemini.model, ...fallbackModels()].filter((model) => model && isCoolingDown(model)),
+  slow: [env.gemini.model, ...fallbackModels()].filter((model) => model && isSlow(model)),
 });
 
-const resetCooldowns = () => cooldownUntil.clear();
+const resetCooldowns = () => {
+  cooldownUntil.clear();
+  slowUntil.clear();
+};
 
 // Gemini 3 and later think before answering (Flash defaults to MEDIUM), which adds seconds to every
 // reply. A shop assistant needs little reasoning, so GEMINI_THINKING_LEVEL (default "low") lowers it.
@@ -72,14 +81,22 @@ const post = async (method, payload) => {
   let lastError = new AppError('Gemini API đã hết hạn mức, tạm dùng chế độ offline', 429);
   // Models that timed out or could not be reached are not retried within this call.
   const unreachable = new Set();
+  // Slow models are skipped while a faster one is available; when every model is slow they are tried anyway.
+  const skipSlow = attempts.some((model) => !isCoolingDown(model) && !isSlow(model));
   let sentRequest = false;
   for (const model of attempts) {
-    if (isCoolingDown(model) || unreachable.has(model)) continue;
+    if (isCoolingDown(model) || unreachable.has(model) || (skipSlow && isSlow(model))) continue;
     if (remainingTime(payload.deadline) <= 0) break;
     // Back off only between real requests; skipped (cooling down) models cost no time.
     if (sentRequest) await wait(env.nodeEnv === 'test' ? 0 : Math.min(RETRY_DELAY_MS, Math.max(0, remainingTime(payload.deadline))));
     if (remainingTime(payload.deadline) <= 0) break;
     sentRequest = true;
+    // The whole request stays within the turn; the answer must also start (response headers, which
+    // Gemini sends with the first streamed chunk) within the attempt timeout, or the next model is tried.
+    const totalMs = Math.max(1, Math.min(env.gemini.timeoutMs, remainingTime(payload.deadline)));
+    const startMs = Math.min(env.gemini.attemptTimeoutMs || totalMs, totalMs);
+    const start = new AbortController();
+    const startTimer = setTimeout(() => start.abort(), startMs);
     let response;
     try {
       response = await fetch(`${API_BASE}/models/${encodeURIComponent(model)}:${method}`, {
@@ -89,12 +106,19 @@ const post = async (method, payload) => {
           'x-goog-api-key': env.gemini.apiKey,
         },
         body: JSON.stringify(buildBody(payload, model)),
-        signal: AbortSignal.timeout(Math.max(1, Math.min(env.gemini.timeoutMs, remainingTime(payload.deadline)))),
+        signal: AbortSignal.any([AbortSignal.timeout(totalMs), start.signal]),
       });
     } catch (error) {
-      lastError = new AppError(`Không kết nối được Gemini API: ${error.message}`, 502);
+      const tooSlow = start.signal.aborted;
+      // Only a model that had its full attempt time is marked slow, not one cut short by the turn deadline.
+      if (tooSlow && startMs >= env.gemini.attemptTimeoutMs) slowUntil.set(model, Date.now() + SLOW_COOLDOWN_MS);
+      lastError = new AppError(tooSlow
+        ? `Gemini ${model} chưa trả lời sau ${startMs} ms`
+        : `Không kết nối được Gemini API: ${error.message}`, 502);
       unreachable.add(model);
       continue;
+    } finally {
+      clearTimeout(startTimer);
     }
     if (response.ok) return response;
 

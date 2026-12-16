@@ -4,6 +4,7 @@ const User = require('../src/models/User');
 const Product = require('../src/models/Product');
 const Brand = require('../src/models/Brand');
 const Category = require('../src/models/Category');
+const Accessory = require('../src/models/Accessory');
 const voucherService = require('../src/services/voucherService');
 const chatTools = require('../src/services/chatTools');
 const { app, createUser, login } = require('./helpers');
@@ -353,5 +354,48 @@ describe('Admin dashboard insights', () => {
     expect(response.body.data.lowStock.items.map((item) => [item.name, item.stock, item.type]))
       .toEqual([['Hết hàng', 0, 'product'], ['Còn mười', 10, 'product']]);
     expect(response.body.data.topProducts.map((item) => item.name)).toEqual(['Hết hàng', 'Còn mười']);
+  });
+
+  // Agreed on 15/12/2026: slow stock = on sale, in stock, no order (except cancelled ones) for 30 days;
+  // new = added in the last 7 days.
+  it('lists slow stock and the phones and accessories added this week', async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const daysAgo = (days) => new Date(Date.now() - days * DAY);
+    const age = (model, id, days) => model.collection.updateOne({ _id: id }, { $set: { createdAt: daysAgo(days) } });
+    await seedProduct({ _id: 'slow-big', name: 'Tồn nhiều', stock: 40 });
+    await seedProduct({ _id: 'slow-small', name: 'Tồn ít', stock: 3 });
+    await seedProduct({ _id: 'sold-recently', name: 'Mới bán', stock: 9 });
+    await seedProduct({ _id: 'sold-long-ago', name: 'Bán lâu rồi', stock: 6 });
+    await seedProduct({ _id: 'only-cancelled', name: 'Chỉ có đơn hủy', stock: 2 });
+    await seedProduct({ _id: 'empty', name: 'Hết hàng cũ', stock: 0 });
+    await seedProduct({ _id: 'off-sale', name: 'Ngừng bán cũ', stock: 8, status: 'inactive' });
+    await seedProduct({ _id: 'brand-new', name: 'Máy mới thêm', stock: 12 });
+    for (const id of ['slow-big', 'slow-small', 'sold-recently', 'sold-long-ago', 'only-cancelled', 'empty', 'off-sale']) {
+      await age(Product, id, 90);
+    }
+    const accessory = await Accessory.create({ _id: 'acc-new', name: 'Ốp lưng mới', brandId: 'b', categoryId: 'c', price: 100000, stock: 4, status: 'active' });
+    await Accessory.create({ _id: 'acc-old', name: 'Sạc cũ', brandId: 'b', categoryId: 'c', price: 200000, stock: 7, status: 'active' });
+    await age(Accessory, 'acc-old', 60);
+    const line = (productId) => ({ productId, name: productId, price: 1000, quantity: 1, type: 'product' });
+    await Order.create([
+      order({ total: 1000, status: 'pending', items: [line('sold-recently')], createdAt: daysAgo(3) }),
+      order({ total: 1000, items: [line('sold-long-ago')], createdAt: daysAgo(45) }),
+      order({ total: 1000, status: 'cancelled', items: [line('only-cancelled')], createdAt: daysAgo(2) }),
+    ]);
+
+    const { inventory } = (await adminGet('/api/admin/dashboard')).body.data;
+    expect(inventory.slowStock).toMatchObject({ days: 30, total: 5 });
+    expect(inventory.slowStock.items.map((item) => [item.name, item.type])).toEqual([
+      ['Tồn nhiều', 'product'], ['Sạc cũ', 'accessory'], ['Bán lâu rồi', 'product'], ['Tồn ít', 'product'], ['Chỉ có đơn hủy', 'product'],
+    ]);
+    expect(inventory.slowStock.items.find((item) => item.name === 'Bán lâu rồi').lastSoldAt).toBeTruthy();
+    expect(inventory.slowStock.items.find((item) => item.name === 'Tồn nhiều').lastSoldAt).toBeNull();
+    expect(inventory.newProducts).toMatchObject({ days: 7, total: 1, items: [{ id: 'brand-new', type: 'product' }] });
+    expect(inventory.newAccessories).toMatchObject({ total: 1, items: [{ id: accessory.id, type: 'accessory' }] });
+
+    // The product pages get the same lists, every item, to filter by.
+    const full = await request(app).get('/api/admin/inventory').set('Authorization', `Bearer ${await login('0900000000')}`);
+    expect(full.status).toBe(200);
+    expect(full.body.data.slowStock.items).toHaveLength(5);
   });
 });

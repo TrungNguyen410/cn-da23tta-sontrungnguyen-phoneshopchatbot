@@ -29,6 +29,7 @@ const swaggerDocument = {
     { name: 'Uploads' },
     { name: 'Payments' },
     { name: 'SEO' },
+    { name: 'Special orders' },
   ],
   components: {
     securitySchemes: {
@@ -450,6 +451,36 @@ const swaggerDocument = {
     '/admin/knowledge/{id}': {
       put: { tags: ['Chatbot'], security: [{ bearerAuth: [] }], summary: 'Update a knowledge article' },
       delete: { tags: ['Chatbot'], security: [{ bearerAuth: [] }], summary: 'Delete a knowledge article' },
+    },
+    '/special-orders': {
+      post: { tags: ['Special orders'], security: [{ bearerAuth: [] }], summary: 'Request a phone the shop does not sell (productName, variantNote, budget, note, customer address)' },
+    },
+    '/special-orders/mine': { get: { tags: ['Special orders'], security: [{ bearerAuth: [] }], summary: "List the current customer's special orders" } },
+    '/special-orders/{id}': { get: { tags: ['Special orders'], security: [{ bearerAuth: [] }], summary: 'Get one of my special orders' } },
+    '/special-orders/{id}/cancel': {
+      put: { tags: ['Special orders'], security: [{ bearerAuth: [] }], summary: 'Cancel my special order (acceptForfeit once the phone is ordered)' },
+    },
+    '/special-orders/{id}/refund-account': {
+      put: { tags: ['Special orders'], security: [{ bearerAuth: [] }], summary: 'Give the bank account for a deposit refund' },
+    },
+    '/admin/inventory': {
+      get: { tags: ['Admin'], security: [{ bearerAuth: [] }], summary: 'Slow stock (in stock, no order for 30 days) and phones/accessories added in the last 7 days' },
+    },
+    '/admin/special-orders': { get: { tags: ['Special orders'], security: [{ bearerAuth: [] }], summary: 'List special orders (status filter)' } },
+    '/admin/special-orders/{id}/quote': {
+      put: { tags: ['Special orders'], security: [{ bearerAuth: [] }], summary: 'Quote price (shipping by order rules, deposit by setting, valid 3 days)' },
+    },
+    '/admin/special-orders/{id}/status': {
+      put: { tags: ['Special orders'], security: [{ bearerAuth: [] }], summary: 'Move to ordered, shipping or completed' },
+    },
+    '/admin/special-orders/{id}/cancel': {
+      put: { tags: ['Special orders'], security: [{ bearerAuth: [] }], summary: 'Cancel with a reason (depositOutcome refund|forfeit once ordered)' },
+    },
+    '/admin/special-orders/{id}/deposit': {
+      put: { tags: ['Special orders'], security: [{ bearerAuth: [] }], summary: 'Confirm a deposit checked in the bank account' },
+    },
+    '/admin/special-orders/{id}/refunded': {
+      put: { tags: ['Special orders'], security: [{ bearerAuth: [] }], summary: 'Record the refund sent to the customer' },
     },
     '/uploads/products': { post: { tags: ['Uploads'], security: [{ bearerAuth: [] }], summary: 'Upload product image' } },
     '/uploads/banners': { post: { tags: ['Uploads'], security: [{ bearerAuth: [] }], summary: 'Upload banner image' } },

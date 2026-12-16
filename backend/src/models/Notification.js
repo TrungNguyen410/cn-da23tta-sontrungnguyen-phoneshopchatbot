@@ -9,7 +9,7 @@ const notificationSchema = new mongoose.Schema(
     userId: { type: String, ref: 'User', required: true, index: true },
     type: {
       type: String,
-      enum: ['order', 'payment', 'return', 'stock', 'installment'],
+      enum: ['order', 'payment', 'return', 'stock', 'installment', 'special_order'],
       required: true,
     },
     title: { type: String, required: true, trim: true, maxlength: 200 },

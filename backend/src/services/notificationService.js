@@ -6,6 +6,8 @@ const AppError = require('../utils/AppError');
 const LIST_LIMIT = 30;
 const ORDERS_LINK = '/account?tab=orders';
 const RETURNS_LINK = '/account?tab=returns';
+const SPECIAL_ORDERS_LINK = '/account?tab=special-orders';
+const formatDay = (value) => new Date(value).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 const formatMoney = (value) => `${Number(value || 0).toLocaleString('vi-VN')}đ`;
 
 // What the customer is told when their order moves to a status.
@@ -65,6 +67,51 @@ const returnStatusMessages = {
   }),
 };
 
+// What the customer is told as their "Đặt hàng theo yêu cầu" request moves on (request comes with
+// depositDue and remainingAmount worked out by specialOrderService.present).
+const specialOrderMessages = {
+  quoted: (request) => ({
+    title: `Đã có báo giá cho yêu cầu ${request.code}`,
+    message: `${request.productName}: giá ${formatMoney(request.quote.price)}, phí giao ${formatMoney(request.quote.shippingFee)}. `
+      + `Bạn chuyển khoản cọc ${formatMoney(request.depositDue)} trước ngày ${formatDay(request.quote.expiresAt)} để cửa hàng nhập máy về.`,
+  }),
+  deposited: (request) => ({
+    title: `Đã nhận cọc yêu cầu ${request.code}`,
+    message: `PhoneShopAI đã nhận ${formatMoney(request.paidAmount)} và sẽ đặt ${request.productName} với nhà cung cấp`
+      + `${request.quote?.estimatedDays ? ` (dự kiến ${request.quote.estimatedDays} ngày)` : ''}.`,
+  }),
+  ordered: (request) => ({
+    title: `Cửa hàng đã đặt máy cho yêu cầu ${request.code}`,
+    message: `${request.productName} đã được đặt với nhà cung cấp. Cửa hàng sẽ báo khi máy về.`,
+  }),
+  shipping: (request) => ({
+    title: `${request.productName} đã về và đang được giao`,
+    message: `Máy của yêu cầu ${request.code} đang trên đường giao tới bạn. Bạn thanh toán ${formatMoney(request.remainingAmount)} khi nhận hàng.`,
+  }),
+  completed: (request) => ({
+    title: `Yêu cầu ${request.code} đã hoàn tất`,
+    message: 'Cảm ơn bạn đã tin tưởng PhoneShopAI.',
+  }),
+  cancelled: (request) => ({
+    title: `Yêu cầu ${request.code} đã hủy`,
+    message: [
+      request.cancelReason,
+      request.depositStatus === 'refund_required'
+        ? `Cửa hàng sẽ hoàn ${formatMoney(request.refundAmount)} cho bạn; vui lòng nhập tài khoản nhận tiền ở mục Đặt hàng theo yêu cầu trong trang Tài khoản.`
+        : '',
+      request.depositStatus === 'forfeited' ? 'Theo chính sách, khoản cọc không được hoàn vì cửa hàng đã đặt máy với nhà cung cấp.' : '',
+    ].filter(Boolean).join(' '),
+  }),
+  refund_due: (request) => ({
+    title: `Cửa hàng cần hoàn tiền cho yêu cầu ${request.code}`,
+    message: `Cửa hàng nhận được tiền chuyển sau khi yêu cầu đã hủy và sẽ hoàn ${formatMoney(request.refundAmount)}; vui lòng nhập tài khoản nhận tiền ở trang Tài khoản.`,
+  }),
+  refunded: (request) => ({
+    title: `Đã hoàn tiền cho yêu cầu ${request.code}`,
+    message: `PhoneShopAI đã chuyển ${formatMoney(request.refundAmount)} vào tài khoản bạn cung cấp (mã giao dịch ${request.refundReference}).`,
+  }),
+};
+
 class NotificationService {
   // Creates the in-site notice and emails it when possible. Never throws: a failed
   // notification must not undo the order change that triggered it.
@@ -112,6 +159,20 @@ class NotificationService {
       message: `PhoneShopAI đã nhận ${formatMoney(order.total)} cho đơn ${order.orderNumber} và xác nhận đơn hàng.`,
       link: ORDERS_LINK,
       orderId: order.id,
+    });
+  }
+
+  async specialOrderChanged(request, event) {
+    const build = specialOrderMessages[event];
+    if (!request?.userId || !build) return null;
+    const { title, message } = build(request);
+    return this.notify({
+      userId: request.userId,
+      email: String(request.customer?.email || '').trim(),
+      type: 'special_order',
+      title,
+      message,
+      link: SPECIAL_ORDERS_LINK,
     });
   }
 

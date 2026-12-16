@@ -12,6 +12,8 @@ const installmentController = require('../controllers/installmentController');
 const installmentValidators = require('../validators/installmentValidators');
 const returnController = require('../controllers/returnController');
 const returnValidators = require('../validators/returnValidators');
+const specialOrderController = require('../controllers/specialOrderController');
+const specialOrderValidators = require('../validators/specialOrderValidators');
 const voucherController = require('../controllers/voucherController');
 const { accessoryService, bannerService, brandService, categoryService, productService, settingService } = require('../services');
 const bannerValidators = require('../validators/bannerValidators');
@@ -52,7 +54,15 @@ router.get('/installments', installmentController.listAdmin);
 router.put('/installments/:id', idParam, installmentValidators.update, validate, installmentController.update);
 router.get('/returns', returnValidators.adminList, validate, returnController.listAdmin);
 router.put('/returns/:id/status', idParam, returnValidators.updateStatus, validate, returnController.updateStatus);
+router.get('/special-orders', specialOrderValidators.adminList, validate, specialOrderController.listAdmin);
+router.put('/special-orders/:id/quote', idParam, specialOrderValidators.quote, validate, specialOrderController.quote);
+router.put('/special-orders/:id/status', idParam, specialOrderValidators.advance, validate, specialOrderController.advance);
+router.put('/special-orders/:id/cancel', idParam, specialOrderValidators.adminCancel, validate, specialOrderController.cancelByAdmin);
+router.put('/special-orders/:id/deposit', idParam, specialOrderValidators.reference, validate, specialOrderController.confirmDeposit);
+router.put('/special-orders/:id/refunded', idParam, specialOrderValidators.reference, validate, specialOrderController.markRefunded);
 router.get('/dashboard/revenue', dashboardPeriod, validate, adminController.revenue);
+// Slow stock (30 days without an order) and items added in the last 7 days, every item.
+router.get('/inventory', adminController.inventory);
 
 router.get('/customers', [...adminPagination, ...adminSearch], validate, adminController.customers);
 router.put('/customers/:id', idParam, customerValidators.update, validate, adminController.updateCustomer);

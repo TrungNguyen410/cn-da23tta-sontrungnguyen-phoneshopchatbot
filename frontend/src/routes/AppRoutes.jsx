@@ -30,6 +30,7 @@ const ProductCompare = lazy(() => import('../pages/ProductCompare'));
 const Products = lazy(() => import('../pages/Products'));
 const Register = lazy(() => import('../pages/Register'));
 const Reviews = lazy(() => import('../pages/Reviews'));
+const SpecialOrderRequest = lazy(() => import('../pages/SpecialOrderRequest'));
 const AccessoryManagement = lazy(() => import('../pages/admin/AccessoryManagement'));
 const BannerManagement = lazy(() => import('../pages/admin/BannerManagement'));
 const BrandManagement = lazy(() => import('../pages/admin/BrandManagement'));
@@ -46,6 +47,7 @@ const SettingManagement = lazy(() => import('../pages/admin/SettingManagement'))
 const VoucherManagement = lazy(() => import('../pages/admin/VoucherManagement'));
 const ChatbotManagement = lazy(() => import('../pages/admin/ChatbotManagement'));
 const KnowledgeManagement = lazy(() => import('../pages/admin/KnowledgeManagement'));
+const SpecialOrderManagement = lazy(() => import('../pages/admin/SpecialOrderManagement'));
 
 function StoreLayout() {
   return (
@@ -84,6 +86,7 @@ export default function AppRoutes() {
           <Route path="/privacy" element={<PolicyPage type="privacy" />} />
           <Route path="/xoa-du-lieu" element={<PolicyPage type="data-deletion" />} />
           <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
+          <Route path="/dat-hang-theo-yeu-cau" element={<ProtectedRoute><SpecialOrderRequest /></ProtectedRoute>} />
           <Route path="*" element={<NotFound />} />
         </Route>
         <Route path="/login" element={<Login />} />
@@ -99,6 +102,7 @@ export default function AppRoutes() {
           <Route path="accessories" element={<AccessoryManagement />} />
           <Route path="orders" element={<OrderManagement />} />
           <Route path="returns" element={<ReturnManagement />} />
+          <Route path="special-orders" element={<SpecialOrderManagement />} />
           <Route path="installments" element={<InstallmentManagement />} />
           <Route path="customers" element={<CustomerManagement />} />
           <Route path="contacts" element={<ContactManagement />} />

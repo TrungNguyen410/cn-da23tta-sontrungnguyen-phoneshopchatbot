@@ -17,6 +17,8 @@ export const DEFAULT_STORE_SETTINGS = {
   freeShippingRadiusKm: 5,
   provinceShippingFee: 40000,
   freeShippingThreshold: 10000000,
+  // "Đặt hàng theo yêu cầu": deposit as a share of the quoted phone price.
+  specialOrderDepositPercent: 30,
 };
 
 export const STORE_SETTINGS_EVENT = 'store-settings-updated';

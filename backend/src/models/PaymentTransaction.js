@@ -5,7 +5,9 @@ const softDeletePlugin = require('./plugins/softDeletePlugin');
 const paymentTransactionSchema = new mongoose.Schema(
   {
     _id: stringId,
+    // Id of the order, or of the special order ("Đặt hàng theo yêu cầu") whose deposit was paid.
     orderId: { type: String, ref: 'Order', required: true, index: true },
+    targetType: { type: String, enum: ['order', 'special_order'], default: 'order' },
     provider: { type: String, enum: ['sepay'], required: true, index: true },
     method: { type: String, enum: ['bank'], required: true },
     status: {

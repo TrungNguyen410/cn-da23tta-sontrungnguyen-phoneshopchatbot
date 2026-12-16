@@ -226,6 +226,27 @@ class OrderRepository extends BaseRepository {
     ]);
   }
 
+  // When each phone and accessory was last ordered; cancelled orders are not sales.
+  async lastSaleDates() {
+    return Order.aggregate([
+      { $match: { isDeleted: false, status: { $ne: 'cancelled' } } },
+      { $unwind: '$items' },
+      {
+        $addFields: {
+          'items.saleType': {
+            $cond: [{ $or: [{ $ifNull: ['$items.accessoryId', false] }, { $eq: ['$items.type', 'accessory'] }] }, 'accessory', 'product'],
+          },
+        },
+      },
+      {
+        $group: {
+          _id: { type: '$items.saleType', id: { $ifNull: ['$items.accessoryId', { $ifNull: ['$items.productId', '$items.id'] }] } },
+          lastSoldAt: { $max: '$createdAt' },
+        },
+      },
+    ]);
+  }
+
   async countByStatus() {
     return Order.aggregate([
       { $match: { isDeleted: false } },

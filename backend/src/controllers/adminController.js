@@ -16,6 +16,10 @@ const revenue = asyncHandler(async (req, res) => {
   successResponse(res, data, 'Revenue retrieved');
 });
 
+const inventory = asyncHandler(async (req, res) => {
+  successResponse(res, await dashboardService.inventory(), 'Inventory retrieved');
+});
+
 const customers = asyncHandler(async (req, res) => {
   const data = await customerService.list(req.query);
   successResponse(res, data, 'Customers retrieved');
@@ -28,4 +32,4 @@ const updateCustomer = asyncHandler(async (req, res) => {
   successResponse(res, data, 'Customer updated');
 });
 
-module.exports = { dashboard, revenue, customers, updateCustomer };
+module.exports = { dashboard, revenue, inventory, customers, updateCustomer };

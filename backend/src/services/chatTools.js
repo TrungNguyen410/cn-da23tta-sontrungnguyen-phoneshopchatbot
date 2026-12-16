@@ -16,6 +16,7 @@ const { normalizePriceArgs } = require('../utils/budget');
 const { NEEDS, rankByNeed } = require('../utils/needs');
 const { buildRegex } = require('../utils/query');
 const { normalizeVi } = require('../utils/vietnamese');
+const { depositPercentFrom } = require('../utils/specialOrder');
 const { variantLabel } = require('../utils/productVariants');
 const { RETURN_STATUS_LABELS, returnDeadlines } = require('../utils/returnPolicy');
 const returnRequestRepository = require('../repositories/returnRequestRepository');
@@ -53,6 +54,7 @@ const declarations = [
         brand: { type: 'string', description: 'Tên hãng, ví dụ Apple, Samsung, Xiaomi' },
         minPrice: { type: 'number', description: 'Giá thấp nhất, số tiền đầy đủ bằng đồng, ví dụ 20000000 cho 20 triệu' },
         maxPrice: { type: 'number', description: 'Giá cao nhất, số tiền đầy đủ bằng đồng, ví dụ 25000000 cho 25 triệu' },
+        minRam: { type: 'number', description: 'RAM tối thiểu tính bằng GB khi khách nêu RAM, ví dụ 16 cho "RAM 16GB"' },
         need: {
           type: 'string',
           enum: NEEDS,
@@ -279,6 +281,42 @@ const priceFilter = ({ minPrice, maxPrice }) => {
 
 const inBudget = (price, { minPrice, maxPrice }) => (!minPrice || price >= minPrice) && (!maxPrice || price <= maxPrice);
 
+// "12GB" → 12; "Hãng không công bố" → 0.
+const ramGb = (value) => Number(/(\d+)\s*gb/i.exec(String(value || ''))?.[1] || 0);
+// "RAM 32GB" / "32gb ram" written in the keyword is a RAM requirement, not words to search for.
+const RAM_IN_KEYWORD = /\bram\s*(\d{1,2})\s*gb\b|\b(\d{1,2})\s*gb\s*ram\b/i;
+const splitRam = (args) => {
+  const keyword = String(args.keyword || '');
+  const match = RAM_IN_KEYWORD.exec(keyword);
+  const minRam = Math.max(0, Math.floor(Number(args.minRam) || Number(match?.[1] || match?.[2]) || 0));
+  return { minRam, keyword: match ? keyword.replace(match[0], ' ').replace(/\s+/g, ' ').trim() : keyword };
+};
+// Whatever the shop does not have can be ordered in ("Đặt hàng theo yêu cầu"); the chat shows a button
+// for it. keyword is the customer's word inside the name, so the chat can put back its accents.
+const orderRequestFor = async (productName, keyword = '') => {
+  const name = String(productName || '').replace(/\s+/g, ' ').trim().slice(0, 150);
+  if (!name) return undefined;
+  const [row] = await settingRepository.findAll({ key: 'specialOrderDepositPercent' });
+  return {
+    productName: name,
+    ...(keyword ? { keyword: String(keyword).replace(/\s+/g, ' ').trim() } : {}),
+    hint: `Cửa hàng chưa có "${name}". Mời khách bấm nút "Gửi yêu cầu đặt hàng" ngay dưới câu trả lời (cần đăng nhập): `
+      + `cửa hàng báo giá kèm phí giao, khách chuyển khoản cọc ${depositPercentFrom(row?.value)}% giá máy rồi cửa hàng nhập máy về. Không tự hứa giá hay ngày có hàng.`,
+  };
+};
+// "Nokia 3310" names a model and is ordered as named; anything else ("gập", "chống nước") becomes
+// "Điện thoại gập" in the request form, where the customer can still change it.
+const looksLikeModel = (text) => /\d/.test(String(text || ''));
+const withBrand = (brand, text) => (brand && !normalizeVi(text).includes(normalizeVi(brand)) ? `${brand} ${text}` : text);
+const requestedPhone = (brand, keyword) => {
+  const text = String(keyword || '').trim();
+  if (looksLikeModel(text)) return withBrand(brand, text);
+  return ['Điện thoại', brand && !normalizeVi(text).includes(normalizeVi(brand)) ? brand : '', text].filter(Boolean).join(' ');
+};
+
+// Product data has only name, chip, RAM, storage, screen, battery, camera and description.
+const SEARCHED_FIELDS = 'tên máy, chip, RAM, bộ nhớ, màn hình, pin, camera, mô tả';
+
 // How far a price sits outside the budget; 0 when inside.
 const budgetDistance = (price, { minPrice, maxPrice }) => {
   if (minPrice && price < minPrice) return minPrice - price;
@@ -318,13 +356,27 @@ const handlers = {
   async search_products(args = {}) {
     const budget = normalizePriceArgs(args);
     const need = NEEDS.includes(args.need) ? args.need : null;
-    const criteria = { ...budget, ...(args.brand ? { brand: args.brand } : {}), ...(need ? { need } : {}) };
+    const { minRam, keyword } = splitRam(args);
+    const criteria = {
+      ...budget,
+      ...(args.brand ? { brand: args.brand } : {}),
+      ...(need ? { need } : {}),
+      ...(minRam ? { minRam } : {}),
+    };
     const brandIds = await findBrandIds(args.brand);
     if (brandIds && !brandIds.length) {
-      return { products: [], criteria, note: `Cửa hàng chưa kinh doanh hãng ${args.brand}`, cards: [] };
+      return {
+        products: [],
+        criteria,
+        note: `Cửa hàng chưa kinh doanh hãng ${args.brand}`,
+        orderRequest: await orderRequestFor(requestedPhone(args.brand, keyword), keyword),
+        cards: [],
+      };
     }
-    // Last check before answering: whatever the query returned, only products matching the budget and brand are kept.
-    const matches = (product) => inBudget(product.price, budget) && (!brandIds || brandIds.includes(product.brandId));
+    // Last check before answering: whatever the query returned, only products matching the budget,
+    // brand and RAM are kept.
+    const ofBrandInBudget = (product) => inBudget(product.price, budget) && (!brandIds || brandIds.includes(product.brandId));
+    const matches = (product) => ofBrandInBudget(product) && (!minRam || ramGb(product.ram) >= minRam);
 
     const base = {
       status: 'active',
@@ -332,30 +384,63 @@ const handlers = {
       ...(brandIds ? { brandId: { $in: brandIds } } : {}),
     };
     const sort = SORTS[args.sortBy] || { sold: -1 };
-    // With a need every matching phone is ranked by its specs; without a brand every match is read so
-    // the list can show several brands. Otherwise the best sellers come first.
-    const limit = need || !brandIds ? 0 : MAX_RESULTS;
-    let products = (await productRepository.findAll(
-      { ...base, ...keywordFilter(args.keyword, ['name', 'chip', 'description', 'camera', 'battery', 'ram', 'storage']) },
+    // With a need or a RAM requirement every matching phone is read and filtered or ranked here; without
+    // a brand every match is read so the list can show several brands. Otherwise the best sellers come first.
+    const limit = need || minRam || !brandIds ? 0 : MAX_RESULTS;
+    // Phones whose data matches the keyword (and brand and budget) whatever their RAM; the first query
+    // that finds any is kept, so a RAM shortfall is not mistaken for a keyword nobody has.
+    let keywordHits = await productRepository.findAll(
+      { ...base, ...keywordFilter(keyword, ['name', 'chip', 'description', 'camera', 'battery', 'ram', 'storage', 'screen']) },
       { sort, limit },
-    )).filter(matches);
-    let note = '';
+    );
+    keywordHits = keywordHits.filter(ofBrandInBudget);
+    let products = keywordHits.filter(matches);
+    // Each fallback below adds what the model must tell the customer.
+    const notes = [];
     let outOfBudget = false;
+    let keywordMatched = true;
+    let ramUnavailable = false;
     // "16 pro max gia bao" matches nothing as a whole: retry with fewer trailing words, so the
     // model name at the start of the question still finds the phone ("16 pro max").
-    const keywordWords = String(args.keyword || '').trim().split(/\s+/).filter((word) => word.length > 1);
-    for (let size = keywordWords.length - 1; !products.length && size >= 1; size -= 1) {
+    const keywordWords = keyword.trim().split(/\s+/).filter((word) => word.length > 1);
+    for (let size = keywordWords.length - 1; !keywordHits.length && size >= 1; size -= 1) {
       const prefix = keywordWords.slice(0, size);
       // A single word must look like a model name (contain a digit), or anything would match.
       if (size === 1 && !/\d/.test(prefix[0])) break;
-      products = (await productRepository.findAll(
+      keywordHits = (await productRepository.findAll(
         { ...base, ...keywordFilter(prefix.join(' '), ['name']) },
         { sort, limit },
-      )).filter(matches);
+      )).filter(ofBrandInBudget);
+      products = keywordHits.filter(matches);
     }
-    if (!products.length && args.keyword) {
-      products = (await productRepository.findAll(base, { sort, limit })).filter(matches);
-      if (products.length) note = 'Không có máy khớp từ khóa, đây là các máy phù hợp tiêu chí giá/hãng.';
+    // The words asked for ("chống nước", "quay 8K") are in no phone's data: the phones below only fit
+    // the other criteria, and the model must not present them as having that feature (15/12/2026 it
+    // called the Galaxy S25 Ultra waterproof from such a list).
+    if (!keywordHits.length && keyword) {
+      keywordMatched = false;
+      keywordHits = (await productRepository.findAll(base, { sort, limit })).filter(ofBrandInBudget);
+      products = keywordHits.filter(matches);
+      notes.push(`Không máy nào có dữ liệu khớp "${keyword}" (dữ liệu chỉ gồm ${SEARCHED_FIELDS}). `
+        + `Phải nói rõ với khách là cửa hàng chưa có thông tin hoặc chưa có máy đúng yêu cầu "${keyword}"; `
+        + 'không được nói các máy dưới đây có tính năng đó. Các máy dưới đây chỉ để tham khảo theo giá/hãng/nhu cầu.');
+    }
+    // No phone has that much RAM: offer the matching phones with the most RAM.
+    if (!products.length && minRam) {
+      const candidates = keywordHits.length
+        ? keywordHits
+        : (await productRepository.findAll(base, { sort })).filter(ofBrandInBudget);
+      const maxRam = Math.max(0, ...candidates.map((product) => ramGb(product.ram)));
+      products = candidates
+        .map((product, index) => ({ product, index, ram: ramGb(product.ram) }))
+        .sort((a, b) => b.ram - a.ram || a.index - b.index)
+        .slice(0, MAX_RESULTS)
+        .map(({ product }) => product);
+      if (products.length) {
+        ramUnavailable = true;
+        criteria.maxRamAvailable = maxRam;
+        notes.push(`Cửa hàng chưa có điện thoại RAM từ ${minRam}GB${brandIds || budget.minPrice || budget.maxPrice ? ' trong tiêu chí khách hỏi' : ''}. `
+          + `RAM cao nhất hiện có là ${maxRam}GB — phải nói rõ với khách, rồi giới thiệu các máy dưới đây.`);
+      }
     }
     // Nothing in the budget: offer the phones priced closest to the asked range, never simply the cheapest ones.
     if (!products.length && (budget.minPrice || budget.maxPrice)) {
@@ -368,20 +453,26 @@ const handlers = {
         .map(({ product }) => product);
       if (products.length) {
         outOfBudget = true;
-        note = 'Không có máy trong tầm giá khách yêu cầu. Đây là các máy có giá gần nhất — hãy nói rõ với khách là ngoài ngân sách.';
+        notes.push('Không có máy trong tầm giá khách yêu cầu. Đây là các máy có giá gần nhất — hãy nói rõ với khách là ngoài ngân sách.');
       }
     }
     if (need && !outOfBudget) products = rankByNeed(products, need).slice(0, MAX_RESULTS);
-    // Price or rating order stays exact; only a best-seller list is spread across brands.
-    else if (!brandIds && !outOfBudget && !['price_asc', 'price_desc', 'rating'].includes(args.sortBy)) {
+    // Price, rating or RAM order stays exact; only a best-seller list is spread across brands.
+    else if (!brandIds && !outOfBudget && !ramUnavailable && !['price_asc', 'price_desc', 'rating'].includes(args.sortBy)) {
       products = spreadBrands(products, MAX_RESULTS);
     } else products = products.slice(0, MAX_RESULTS);
     const names = await brandNameMap();
+    let orderRequest;
+    if (ramUnavailable) orderRequest = await orderRequestFor(`Điện thoại ${args.brand ? `${args.brand} ` : ''}RAM ${minRam}GB`);
+    else if (!keywordMatched && keyword) orderRequest = await orderRequestFor(requestedPhone(args.brand, keyword), keyword);
     return {
       products: products.map((product) => productSummary(product, names)),
       criteria,
-      ...(note ? { note } : {}),
+      ...(notes.length ? { note: notes.join(' ') } : {}),
+      ...(orderRequest ? { orderRequest } : {}),
+      ...(keywordMatched ? {} : { keywordMatched }),
       ...(outOfBudget ? { outOfBudget } : {}),
+      ...(ramUnavailable ? { ramUnavailable } : {}),
       cards: products.map((product) => toProductCard(product)),
     };
   },
@@ -390,7 +481,9 @@ const handlers = {
     const product = args.productId
       ? await productRepository.findById(args.productId)
       : (await findProductsByName(args.name))[0];
-    if (!product || product.status !== 'active') return { found: false };
+    if (!product || product.status !== 'active') {
+      return { found: false, ...(args.name ? { orderRequest: await orderRequestFor(args.name) } : {}) };
+    }
     const names = await brandNameMap();
     return {
       found: true,
@@ -416,6 +509,7 @@ const handlers = {
     return {
       products: found.map((product) => productSummary(product, brandNames)),
       missing,
+      ...(missing.length ? { orderRequest: await orderRequestFor(missing[0]) } : {}),
       cards: found.map((product) => toProductCard(product)),
     };
   },

@@ -27,6 +27,7 @@ export const STORAGE_KEYS = {
   mockStockAlerts: 'mock_stock_alerts',
   mockReturnRequests: 'mock_return_requests',
   mockInstallmentRequests: 'mock_installment_requests',
+  mockSpecialOrders: 'mock_special_orders',
 };
 
 // Admin accounts manage the store and cannot buy; the backend rejects their orders with 403.

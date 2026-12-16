@@ -21,6 +21,7 @@ const settingMetadata = {
   freeShippingRadiusKm: { group: 'checkout', label: 'Free shipping radius (km)' },
   provinceShippingFee: { group: 'checkout', label: 'Shipping fee outside the radius' },
   freeShippingThreshold: { group: 'checkout', label: 'Free shipping threshold' },
+  specialOrderDepositPercent: { group: 'checkout', label: 'Special order deposit (% of the quoted price)' },
 };
 
 export const settingsApi = {

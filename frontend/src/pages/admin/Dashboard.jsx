@@ -18,6 +18,7 @@ import { toast } from 'react-toastify';
 import { adminApi } from '../../api/adminApi';
 import DataTable from '../../components/admin/DataTable';
 import GiftVoucherDialog from '../../components/admin/GiftVoucherDialog';
+import InventoryCard from '../../components/admin/InventoryCard';
 import RevenueChart from '../../components/admin/RevenueChart';
 import StatCard from '../../components/admin/StatCard';
 import StockAlertCard from '../../components/admin/StockAlertCard';
@@ -74,6 +75,10 @@ const daysToShow = (revenue, today) => {
 const MONTHS = Array.from({ length: 12 }, (_, index) => index + 1);
 const typeLabel = (type) => (type === 'accessory' ? 'Phụ kiện' : 'Điện thoại');
 const managePath = (type) => (type === 'accessory' ? '/admin/accessories' : '/admin/products');
+// The product pages open already filtered (CatalogManagement reads ?view=).
+const slowStockPath = (type) => `${managePath(type)}?view=slow`;
+const newItemsPath = (type) => `${managePath(type)}?view=new`;
+const addedOn = (item) => `Thêm ${formatDate(item.createdAt)} · ${item.status === 'active' ? 'đang bán' : 'ngừng bán'}`;
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -294,6 +299,44 @@ export default function Dashboard() {
           <StockAlertCard />
         </div>
       </section>
+
+      {data.inventory && (
+        <section className="dashboard-inventory-grid">
+          <InventoryCard
+            id="slow-stock"
+            title="Tồn kho bán chậm"
+            subtitle={`Đang bán, còn hàng, ${data.inventory.slowStock.days} ngày chưa có đơn`}
+            list={data.inventory.slowStock}
+            emptyText={`Mặt hàng nào đang bán cũng có đơn trong ${data.inventory.slowStock.days} ngày qua.`}
+            itemLink={slowStockPath}
+            footerLinks={[{ to: slowStockPath('product'), label: 'Điện thoại tồn kho' }, { to: slowStockPath('accessory'), label: 'Phụ kiện tồn kho' }]}
+            describe={(item) => `${typeLabel(item.type)} · ${item.lastSoldAt ? `bán lần cuối ${formatDate(item.lastSoldAt)}` : 'chưa có đơn nào'}`}
+            badge={(item) => <span className="stock-pill is-low">Tồn {item.stock}</span>}
+          />
+          <InventoryCard
+            id="new-products"
+            title="Điện thoại vừa thêm"
+            subtitle={`Thêm trong ${data.inventory.newProducts.days} ngày qua`}
+            list={data.inventory.newProducts}
+            emptyText={`Chưa có điện thoại nào được thêm trong ${data.inventory.newProducts.days} ngày qua.`}
+            itemLink={newItemsPath}
+            footerLinks={[{ to: newItemsPath('product'), label: 'Xem trong trang Sản phẩm' }]}
+            describe={addedOn}
+            badge={(item) => <span className="inventory-price">{formatCurrency(item.price)}</span>}
+          />
+          <InventoryCard
+            id="new-accessories"
+            title="Phụ kiện vừa thêm"
+            subtitle={`Thêm trong ${data.inventory.newAccessories.days} ngày qua`}
+            list={data.inventory.newAccessories}
+            emptyText={`Chưa có phụ kiện nào được thêm trong ${data.inventory.newAccessories.days} ngày qua.`}
+            itemLink={newItemsPath}
+            footerLinks={[{ to: newItemsPath('accessory'), label: 'Xem trong trang Phụ kiện' }]}
+            describe={addedOn}
+            badge={(item) => <span className="inventory-price">{formatCurrency(item.price)}</span>}
+          />
+        </section>
+      )}
 
       {giftCustomer && <GiftVoucherDialog customer={giftCustomer} onClose={() => setGiftCustomer(null)} />}
     </>

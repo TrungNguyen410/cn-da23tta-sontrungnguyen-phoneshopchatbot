@@ -46,6 +46,10 @@ const exactRoutes = {
     title: 'Tài khoản của tôi',
     description: 'Quản lý hồ sơ, mật khẩu và lịch sử đơn hàng PhoneShopAI.',
   },
+  '/dat-hang-theo-yeu-cau': {
+    title: 'Đặt hàng theo yêu cầu',
+    description: 'Đặt điện thoại PhoneShopAI chưa bán: cửa hàng báo giá, bạn đặt cọc và nhận máy giao tận nơi.',
+  },
   '/login': {
     title: 'Đăng nhập',
     description: 'Đăng nhập tài khoản PhoneShopAI để đồng bộ đơn hàng và sản phẩm yêu thích.',

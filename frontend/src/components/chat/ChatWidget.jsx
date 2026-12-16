@@ -36,6 +36,19 @@ const ensureVisitorId = () => {
 };
 
 function ProductCard({ product, onAdd }) {
+  // A phone the shop does not sell: opens the "Đặt hàng theo yêu cầu" form (login required there).
+  if (product.type === 'special_order') {
+    return (
+      <article className="chat-product-card chat-special-order">
+        <FiSend aria-hidden="true" />
+        <div>
+          <b>{product.name}</b>
+          <small>Cửa hàng chưa bán, có thể đặt nhập về</small>
+        </div>
+        <Link className="chat-product-choose" to={product.url}>Gửi yêu cầu đặt hàng</Link>
+      </article>
+    );
+  }
   return (
     <article className="chat-product-card">
       {product.image && <img src={product.image} alt="" loading="lazy" />}

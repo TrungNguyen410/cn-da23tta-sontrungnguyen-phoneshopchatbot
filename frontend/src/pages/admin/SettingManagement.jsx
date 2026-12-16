@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FiGlobe, FiMail, FiMapPin, FiPhone, FiSave, FiSettings, FiTruck } from 'react-icons/fi';
+import { FiGlobe, FiMail, FiMapPin, FiPhone, FiSave, FiSend, FiSettings, FiTruck } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import { settingsApi } from '../../api/settingsApi';
 import { getStoreSettings, saveStoreSettings } from '../../utils/storeSettings';
@@ -54,10 +54,14 @@ export default function SettingManagement() {
       const value = Number(form[key]);
       if (String(form[key]).trim() === '' || !Number.isFinite(value) || value < 0) errors[key] = `${label} phải là số không âm`;
     }
+    const depositPercent = Number(form.specialOrderDepositPercent);
+    if (!Number.isInteger(depositPercent) || depositPercent < 1 || depositPercent > 100) {
+      errors.specialOrderDepositPercent = 'Tỉ lệ đặt cọc phải là số nguyên từ 1 đến 100';
+    }
     if (Object.keys(errors).length) return toast.error(Object.values(errors)[0]);
     const nextSettings = Object.fromEntries(
       Object.entries(form).map(([key, value]) => {
-        if (SHIPPING_NUMBER_FIELDS.some(([field]) => field === key)) return [key, Number(value)];
+        if (SHIPPING_NUMBER_FIELDS.some(([field]) => field === key) || key === 'specialOrderDepositPercent') return [key, Number(value)];
         return [key, typeof value === 'string' ? value.trim() : value];
       }),
     );
@@ -107,6 +111,12 @@ export default function SettingManagement() {
           <label className="form-field"><span>Bán kính miễn phí (km)</span><input type="number" min="0" step="0.5" value={form.freeShippingRadiusKm} onChange={(event) => update('freeShippingRadiusKm', event.target.value)} /></label>
           <label className="form-field"><span>Phí giao ngoài bán kính (đ)</span><input type="number" min="0" step="1000" value={form.provinceShippingFee} onChange={(event) => update('provinceShippingFee', event.target.value)} /></label>
           <label className="form-field full"><span>Miễn phí cho đơn từ (đ)</span><input type="number" min="0" step="100000" value={form.freeShippingThreshold} onChange={(event) => update('freeShippingThreshold', event.target.value)} /></label>
+        </div>
+      </section>
+      <section className="admin-card settings-card">
+        <div className="settings-heading"><FiSend /><div><h2>Đặt hàng theo yêu cầu</h2><p>Máy cửa hàng chưa bán: khách cọc theo tỉ lệ này của giá báo, hạn cọc 3 ngày.</p></div></div>
+        <div className="form-grid">
+          <label className="form-field full"><span>Tiền cọc (% giá máy báo cho khách)</span><input type="number" min="1" max="100" step="1" value={form.specialOrderDepositPercent} onChange={(event) => update('specialOrderDepositPercent', event.target.value)} /></label>
         </div>
       </section>
       <section className="admin-card settings-card">

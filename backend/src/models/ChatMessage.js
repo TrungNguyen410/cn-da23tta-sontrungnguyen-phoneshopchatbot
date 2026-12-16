@@ -5,7 +5,8 @@ const { baseSchemaOptions, stringId } = require('./baseSchemaOptions');
 const productCardSchema = new mongoose.Schema(
   {
     id: { type: String, required: true },
-    type: { type: String, enum: ['product', 'accessory'], default: 'product' },
+    // special_order: the "Gửi yêu cầu đặt hàng" button for a phone the shop does not sell.
+    type: { type: String, enum: ['product', 'accessory', 'special_order'], default: 'product' },
     name: { type: String, required: true },
     price: { type: Number, default: 0 },
     oldPrice: { type: Number, default: 0 },

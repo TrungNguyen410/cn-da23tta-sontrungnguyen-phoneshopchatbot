@@ -19,6 +19,7 @@ const notificationRoutes = require('./notificationRoutes');
 const stockAlertRoutes = require('./stockAlertRoutes');
 const installmentRoutes = require('./installmentRoutes');
 const returnRoutes = require('./returnRoutes');
+const specialOrderRoutes = require('./specialOrderRoutes');
 
 const router = express.Router();
 
@@ -42,5 +43,6 @@ router.use('/notifications', notificationRoutes);
 router.use('/stock-alerts', stockAlertRoutes);
 router.use('/installments', installmentRoutes);
 router.use('/returns', returnRoutes);
+router.use('/special-orders', specialOrderRoutes);
 
 module.exports = router;

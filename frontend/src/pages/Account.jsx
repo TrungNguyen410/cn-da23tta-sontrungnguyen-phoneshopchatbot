@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FiBell, FiCornerUpLeft, FiEye, FiGift, FiLock, FiLogOut, FiPackage, FiRefreshCcw, FiUser, FiXCircle } from 'react-icons/fi';
+import { FiBell, FiCornerUpLeft, FiEye, FiGift, FiLock, FiLogOut, FiPackage, FiRefreshCcw, FiSend, FiUser, FiXCircle } from 'react-icons/fi';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { accessoryApi } from '../api/accessoryApi';
@@ -15,6 +15,7 @@ import OrderLookupPanel from '../components/order/OrderLookupPanel';
 import AddressBook from '../components/order/AddressBook';
 import NotificationList from '../components/common/NotificationList';
 import MyReturns from '../components/order/MyReturns';
+import MySpecialOrders from '../components/order/MySpecialOrders';
 import ReturnRequestDialog from '../components/order/ReturnRequestDialog';
 import { useAuth } from '../hooks/useAuth';
 import { useNotifications } from '../hooks/useNotifications';
@@ -31,8 +32,8 @@ import { isStrongEnoughPassword, validateRequired } from '../utils/validators';
 const SOCIAL_PROVIDER_NAMES = { google: 'Google', facebook: 'Facebook' };
 const accountTabs = (socialProvider) => (
   socialProvider
-    ? ['profile', 'orders', 'returns', 'notifications', 'vouchers']
-    : ['profile', 'orders', 'returns', 'notifications', 'vouchers', 'password']
+    ? ['profile', 'orders', 'special-orders', 'returns', 'notifications', 'vouchers']
+    : ['profile', 'orders', 'special-orders', 'returns', 'notifications', 'vouchers', 'password']
 );
 
 const canSelfCancel = (order) =>
@@ -184,6 +185,7 @@ export default function Account() {
             <div className="account-user"><div>{(user.fullName || user.phone || '?').charAt(0)}</div><span><strong>{user.fullName}</strong><small>{user.phone || user.email || `Tài khoản ${socialProvider}`}</small></span></div>
             <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}><FiUser /> Thông tin cá nhân</button>
             <button className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}><FiPackage /> Đơn hàng của tôi</button>
+            <button className={tab === 'special-orders' ? 'active' : ''} onClick={() => setTab('special-orders')}><FiSend /> Đặt hàng theo yêu cầu</button>
             <button className={tab === 'returns' ? 'active' : ''} onClick={() => setTab('returns')}><FiCornerUpLeft /> Đổi trả</button>
             <button className={tab === 'notifications' ? 'active' : ''} onClick={() => setTab('notifications')}><FiBell /> Thông báo</button>
             <button className={tab === 'vouchers' ? 'active' : ''} onClick={() => setTab('vouchers')}><FiGift /> Voucher của tôi</button>
@@ -228,6 +230,12 @@ export default function Account() {
                     })}
                   </div>
                 )}
+              </div>
+            )}
+            {tab === 'special-orders' && (
+              <div>
+                <div className="content-heading"><h2>Đặt hàng theo yêu cầu</h2><p>Máy cửa hàng chưa bán: cửa hàng báo giá, bạn cọc theo mã QR, máy về giao tận nơi và trả phần còn lại khi nhận.</p></div>
+                <MySpecialOrders />
               </div>
             )}
             {tab === 'returns' && (
