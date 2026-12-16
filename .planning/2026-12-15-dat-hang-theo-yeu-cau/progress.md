@@ -29,4 +29,4 @@
 ## 16/12 — Dữ liệu thật, README, commit
 - Docker đang tắt (người dùng tắt): chỉ bật phoneshopai-mongodb để thêm dữ liệu rồi tắt lại.
 - Sao lưu Docker + Atlas trước; thêm kb-special-order + setting-11 vào cả hai (chạy thử trước, chỉ thêm khi thiếu).
-- README: quản trị theo dõi kho, chatbot nút đặt hàng + chuyển model sau 8 s, mục Đặt hàng theo yêu cầu, SePay mã YC, ghi chú dữ liệu seed cũ, số test 520/364.
+- README: quản trị theo dõi kho, chatbot nút đặt hàng + chuyển model sau 8 s, mục Đặt hàng theo yêu cầu, SePay mã YC, ghi chú dữ liệu seed cũ, số test 520/364.- Commit b2b7886, push main. CI xanh. Render deploy xong (kiểm tra bằng route mới trả 401; lần đầu thử nhầm GET /api/special-orders vốn không có route nên 404).

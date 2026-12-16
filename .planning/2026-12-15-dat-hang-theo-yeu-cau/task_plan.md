@@ -5,10 +5,10 @@
 2. Khách muốn máy cửa hàng chưa bán thì gửi "yêu cầu đặt hàng"; admin báo giá, khách chuyển khoản cọc (SePay tự xác nhận), shop nhập hàng về rồi giao, khách trả phần còn lại khi nhận.
 
 ## Current Phase
-Phase 6 (commit + push, theo dõi CI và Render)
+Hoàn tất (16/12/2026)
 
 ## Next Step
-Sau khi push: xem CI GitHub Actions, Render tự deploy; báo người dùng build lại Docker để test.
+Không còn việc trong kế hoạch. Còn ngoài phạm vi: tài liệu thiết kế, ERD, use case, báo cáo docx chưa sửa theo tính năng đặt hàng theo yêu cầu và tồn kho (chờ người dùng).
 
 ## Phases
 
@@ -55,9 +55,10 @@ Sau khi push: xem CI GitHub Actions, Render tự deploy; báo người dùng bui
 - [x] README (người dùng chỉ yêu cầu README; tài liệu thiết kế, ERD, use case chưa sửa theo tính năng mới)
 
 ### Phase 6: Kiểm tra cuối, commit + push (người dùng yêu cầu 16/12)
-**Status:** in_progress
+**Status:** complete
 - [x] Backend 520/520, frontend 364/364, lint sạch, build được
-- [ ] Commit + push, CI, Render
+- [x] Commit b2b7886 + push main; CI xanh (Frontend quality, Backend tests, Docker build); Render đã deploy (API /api/special-orders/mine và /api/admin/inventory trả 401, frontend có route /dat-hang-theo-yeu-cau)
+- [x] Jira: không có issue SCRUM khớp (chỉ có epic, task báo cáo) nên không chuyển
 
 ## Decisions Made
 | Decision | Rationale |
