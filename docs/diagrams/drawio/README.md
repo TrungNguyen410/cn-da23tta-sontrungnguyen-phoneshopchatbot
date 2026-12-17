@@ -7,6 +7,12 @@ Các sơ đồ dùng cho quyển báo cáo (Chương 3). Mỗi sơ đồ có hai
 
 Màu xanh lá đánh dấu phần **mới của đồ án** (Chatbot AI, thanh toán SePay, đặt hàng theo yêu cầu có đặt cọc, theo dõi tồn kho); màu xanh dương là phần kế thừa từ TechPhone-Store.
 
+## Kiến trúc
+
+| Sơ đồ | Nội dung |
+|---|---|
+| [kien-truc](kien-truc.drawio.png) | Kiến trúc tổng thể (Hình 3.1): trình duyệt, frontend, backend, MongoDB, Gemini, SePay, VietQR, ngrok; Docker Compose khi chạy cục bộ, Render và MongoDB Atlas khi triển khai công khai |
+
 ## Use case
 
 | Sơ đồ | Nội dung |
