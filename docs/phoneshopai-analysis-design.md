@@ -1,7 +1,7 @@
 # Phân tích & thiết kế – Chatbot AI, thanh toán chuyển khoản tự động và đặt hàng theo yêu cầu
 
 Tài liệu cho Chương 3 của đề tài *“Xây dựng hệ thống bán điện thoại và chatbot AI hỗ trợ tư vấn khách hàng”*.
-Phần hệ thống bán hàng kế thừa từ TechPhone-Store đã có sơ đồ tại [`docs/diagrams/`](diagrams/); tài liệu này mô tả **phần mới** của đồ án. Ngày 15–16/12/2026 có thêm hai chức năng: đặt hàng theo yêu cầu có đặt cọc (máy cửa hàng chưa bán, mở từ chatbot) và theo dõi tồn kho bán chậm, hàng vừa thêm trong trang quản trị. Bản vẽ draw.io dùng cho quyển báo cáo nằm ở [`docs/diagrams/drawio/`](diagrams/drawio/). Các sơ đồ viết bằng Mermaid (xem trực tiếp trên GitHub hoặc dán vào <https://mermaid.live> để xuất ảnh cho quyển báo cáo).
+Tài liệu mô tả chatbot AI và thanh toán chuyển khoản tự động. Ngày 15–16/12/2026 có thêm hai chức năng: đặt hàng theo yêu cầu có đặt cọc (máy cửa hàng chưa bán, mở từ chatbot) và theo dõi tồn kho bán chậm, hàng vừa thêm trong trang quản trị. Sơ đồ draw.io của cả hệ thống, dùng cho quyển báo cáo, nằm ở [`docs/diagrams/drawio/`](diagrams/drawio/). Các sơ đồ viết bằng Mermaid (xem trực tiếp trên GitHub hoặc dán vào <https://mermaid.live> để xuất ảnh cho quyển báo cáo).
 
 ## 1. Đặc tả yêu cầu
 
@@ -306,7 +306,7 @@ stateDiagram-v2
 
 Tiền đã chuyển đi theo trạng thái lúc hủy (`cancelOutcome` trong `backend/src/utils/specialOrder.js`): hủy ở `requested`, `quoted`, `deposited` thì hoàn toàn bộ; sau đó cửa hàng chỉ giữ lại tối đa đúng số tiền cọc, phần khách trả thêm vẫn được hoàn. Tiền cọc có các trạng thái `none`, `paid`, `refund_required`, `refunded`, `forfeited`.
 
-## 5. Thiết kế cơ sở dữ liệu (phần mới)
+## 5. Thiết kế cơ sở dữ liệu của chatbot, thanh toán và đặt hàng theo yêu cầu
 
 ```mermaid
 erDiagram

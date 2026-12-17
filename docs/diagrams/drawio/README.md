@@ -5,7 +5,7 @@ Các sơ đồ dùng cho quyển báo cáo (Chương 3). Mỗi sơ đồ có hai
 - `*.drawio` – tệp gốc, mở bằng draw.io desktop hoặc https://app.diagrams.net để chỉnh sửa.
 - `*.drawio.png` – ảnh 2x để chèn vào báo cáo. Ảnh có nhúng sẵn sơ đồ, kéo thả vào draw.io là sửa tiếp được.
 
-Màu xanh lá đánh dấu phần **mới của đồ án** (Chatbot AI, thanh toán SePay, đặt hàng theo yêu cầu có đặt cọc, theo dõi tồn kho); màu xanh dương là phần kế thừa từ TechPhone-Store.
+Màu xanh lá là Chatbot AI, thanh toán SePay, đặt hàng theo yêu cầu có đặt cọc, theo dõi tồn kho và các nghiệp vụ sau bán hàng; màu xanh dương là chức năng mua sắm, quản lý bán hàng.
 
 ## Kiến trúc
 

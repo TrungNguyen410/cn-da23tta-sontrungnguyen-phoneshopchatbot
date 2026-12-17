@@ -32,7 +32,7 @@ Sao lưu: `F:\CHUYENNGANH\backups\atlas-techphone_store-20261214-truoc-deploy.gz
 
 ---
 
-# TechPhone Store deployment guide
+# PhoneShopAI deployment guide
 
 Render is the canonical production target for this repository. The frontend is a
 Render Static Site, the backend is a Render Web Service with a persistent disk,
@@ -42,9 +42,9 @@ supported because the current upload API writes files to local storage.
 The domains below are placeholders. Replace them everywhere with the actual
 Render custom domains (or the assigned `*.onrender.com` URLs):
 
-- storefront: `https://shop.techphone.example`
-- API origin: `https://api.techphone.example`
-- API base: `https://api.techphone.example/api`
+- storefront: `https://shop.phoneshopai.example`
+- API origin: `https://api.phoneshopai.example`
+- API base: `https://api.phoneshopai.example/api`
 
 ## Local Docker deployment
 
@@ -77,8 +77,8 @@ Set these build variables:
 
 ```env
 VITE_USE_MOCK=false
-VITE_API_URL=https://api.techphone.example/api
-VITE_SITE_URL=https://shop.techphone.example
+VITE_API_URL=https://api.phoneshopai.example/api
+VITE_SITE_URL=https://shop.phoneshopai.example
 VITE_DEPLOYMENT_TARGET=render
 ```
 
@@ -112,16 +112,16 @@ JWT_ACCESS_SECRET=<unique-random-value-at-least-32-characters>
 JWT_REFRESH_SECRET=<different-random-value-at-least-32-characters>
 JWT_ACCESS_EXPIRES_IN=15m
 JWT_REFRESH_EXPIRES_IN=7d
-FRONTEND_URL=https://shop.techphone.example
-PUBLIC_SITE_URL=https://shop.techphone.example
-API_PUBLIC_URL=https://api.techphone.example
+FRONTEND_URL=https://shop.phoneshopai.example
+PUBLIC_SITE_URL=https://shop.phoneshopai.example
+API_PUBLIC_URL=https://api.phoneshopai.example
 UPLOAD_DIR=/app/uploads
 ```
 
 All three public URL variables are required absolute HTTP(S) URLs in production.
 They must be origins without credentials, paths, queries, or fragments, and
 Render rejects loopback hosts. Trailing slashes are normalized. Swagger advertises
-`https://api.techphone.example/api`, sitemap entries use the storefront origin,
+`https://api.phoneshopai.example/api`, sitemap entries use the storefront origin,
 and uploaded file URLs use the API origin.
 
 Backend `DEPLOYMENT_TARGET` values are `local`, `docker`, `render`, `vercel`,

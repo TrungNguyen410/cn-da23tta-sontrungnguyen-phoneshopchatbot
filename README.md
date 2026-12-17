@@ -13,17 +13,15 @@
 
 Website bán điện thoại và phụ kiện, tích hợp **Chatbot AI** (Google Gemini) tư vấn khách hàng bằng ngôn ngữ tự nhiên: gợi ý máy theo ngân sách và nhu cầu, so sánh sản phẩm, tra cứu đơn hàng, giải đáp khuyến mãi và chính sách cửa hàng. Chatbot luôn lấy dữ liệu thật từ cơ sở dữ liệu qua cơ chế **function calling**, không tự bịa giá hay tồn kho.
 
-> **Nguồn gốc mã nguồn:** phần hệ thống bán hàng (sản phẩm, giỏ hàng, đặt hàng, voucher, đánh giá, quản trị, thống kê) được **kế thừa từ dự án cá nhân [TechPhone-Store](https://github.com/TrungNguyen410/TechPhone-Store)** của sinh viên và được hoàn thiện trong đồ án này. Phần đóng góp mới của đề tài là **Chatbot AI** và **thanh toán chuyển khoản tự động**.
-
 ## Chức năng
 
-### Kế thừa & hoàn thiện (hệ thống bán hàng)
+### Bán hàng và quản trị
 - Khách hàng: trang chủ, tìm kiếm/lọc/sắp xếp sản phẩm, chi tiết, so sánh, giỏ hàng, voucher, đặt hàng, tra cứu đơn, đánh giá, tài khoản (đăng ký số điện thoại + mật khẩu, đăng nhập JWT hoặc Google/Facebook qua Firebase, quên mật khẩu bằng OTP).
 - Thanh toán: COD và chuyển khoản VietQR, xác nhận tự động qua webhook SePay.
 - Quản trị: dashboard doanh thu, sản phẩm, phụ kiện, đơn hàng, khách hàng, đánh giá, banner, voucher, danh mục, thương hiệu, cài đặt.
 - Theo dõi kho trên trang Tổng quan: sắp hết hàng (còn từ 10 trở xuống), **tồn kho bán chậm** (đang bán, còn hàng, 30 ngày chưa có đơn; đơn đã hủy không tính), **điện thoại vừa thêm** và **phụ kiện vừa thêm** (7 ngày qua). Trang Sản phẩm và Phụ kiện có bộ lọc tương ứng.
 
-### Mới trong đồ án
+### Chatbot AI, thanh toán tự động, đặt hàng theo yêu cầu
 - **Chatbot AI tư vấn** (khung chat nổi trên mọi trang):
   - Gemini API + function calling với 9 công cụ: tìm điện thoại, chi tiết sản phẩm, so sánh máy, tìm phụ kiện, tra cứu đơn hàng, đơn hàng của tôi (khi đã đăng nhập), tính phí giao hàng, khuyến mãi, chính sách cửa hàng.
   - Thẻ sản phẩm trong khung chat, thêm vào giỏ ngay; lưu lịch sử hội thoại; đánh giá 👍/👎 từng câu trả lời.
@@ -74,7 +72,7 @@ Website bán điện thoại và phụ kiện, tích hợp **Chatbot AI** (Googl
 
 ## Sơ đồ thiết kế
 
-Tệp gốc `.drawio` và mô tả từng sơ đồ nằm trong [`docs/diagrams/drawio/`](docs/diagrams/drawio/). Màu xanh lá là phần mới của đồ án (Chatbot AI, thanh toán SePay), màu xanh dương là phần kế thừa.
+Tệp gốc `.drawio` và mô tả từng sơ đồ nằm trong [`docs/diagrams/drawio/`](docs/diagrams/drawio/). Màu xanh lá là Chatbot AI, thanh toán SePay và các nghiệp vụ bổ sung; màu xanh dương là chức năng mua sắm, quản lý bán hàng.
 
 ### Use case
 

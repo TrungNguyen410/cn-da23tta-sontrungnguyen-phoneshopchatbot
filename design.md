@@ -1,6 +1,6 @@
-# Design - TechPhone Store
+# Design - PhoneShopAI
 
-Locked design system for the TechPhone Store multi-page redesign. Existing routes, API contracts, forms, and user flows remain unchanged.
+Locked design system for the PhoneShopAI storefront and admin. Existing routes, API contracts, forms, and user flows remain unchanged.
 
 ## Genre
 
@@ -58,7 +58,7 @@ Use the named 4-point scale in `frontend/src/assets/styles/tokens.css`. Cards, p
 
 ## Shared rules
 
-- Preserve the TechPhone wordmark, route slugs, navigation labels, form names, API shapes, and existing business logic.
+- Preserve the PhoneShopAI wordmark, route slugs, navigation labels, form names, API shapes, and existing business logic.
 - Storefront uses image-led product merchandising. Real catalog/banner images remain the source of visual content.
 - Admin uses function-first layouts and never uses storefront hero enrichment.
 - All consumer pages must support light and dark color preferences through tokens without changing information architecture.
