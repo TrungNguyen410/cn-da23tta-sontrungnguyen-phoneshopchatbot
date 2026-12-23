@@ -1,5 +1,45 @@
 # Đánh giá Chatbot AI
 
+## Kiểm tra toàn bộ với Gemini bật ngày 23/12/2026
+
+[Báo cáo có bộ lọc và câu trả lời](toc-do-chatbot-2026-12-23.html) · [Dữ liệu gốc](bench-all-live.json)
+
+Chạy `node scripts/benchChat.cjs --all-live` trong thư mục backend để gửi lần lượt 14 lượt mẫu, 42 câu nghiệp vụ và 68 lượt mở rộng qua API streaming. Bộ đo dùng MongoDB tạm, dữ liệu mẫu, Gemini và dịch vụ bản đồ thật. Chạy lại sẽ tiêu hao hạn mức Gemini. Mỗi đợt 20 tin cách nhau ít nhất 61 giây tính từ lúc bắt đầu đợt trước. Khoảng nghỉ và đăng nhập không tính vào độ trễ.
+
+Trong 124 lượt có 122 câu trả lời và 2 đầu vào bị từ chối đúng với HTTP 422. Có 91/122 lượt thấy nội dung trong 1 giây và trả xong trong 3 giây. Nếu chỉ tính lần đầu mỗi câu, 78/109 đạt cả hai mốc. Cả 23 lượt mất hơn 3 giây đều dùng Gemini. Hai lần gọi bị giới hạn (429) đều được xử lý bằng cách chuyển model. Không có lượt nào phải chuyển sang trả lời dự phòng.
+
+| Nguồn | Lượt trả lời | Trung vị đến chữ đầu | Trung vị đến hết | P95 đến hết |
+|---|---:|---:|---:|---:|
+| Tại chỗ | 89 | 42 ms | 54 ms | 75 ms |
+| Gemini | 33 | 3.679 ms | 4.048 ms | 7.473 ms |
+| Toàn bộ | 122 | 47 ms | 57,5 ms | 4.964 ms |
+
+Đây là một lần chạy tuần tự trên localhost với mẫu câu cố định. Kết quả chưa phản ánh tải đồng thời, giao diện trình duyệt hoặc mạng tới máy chủ triển khai. Xem lượt 44 trong báo cáo để hiểu lỗi chấm tự động và các lượt 94, 102 để xem lỗi nội dung.
+
+## Đo lại sau khi sửa ngày 23/12/2026
+
+So sánh cùng 12 lượt đầu qua API streaming trên máy local, mỗi đợt có MongoDB tạm và dữ liệu mẫu riêng. Cả hai lần đều bật cấu hình Gemini. Thời gian đến chữ đầu tiên tính từ lúc gửi đến khi nhận nội dung đầu tiên, bỏ qua sự kiện mở phiên.
+
+| Chỉ số | [Trước](bench-live.json) | [Sau](bench-live-1797989061507.json) |
+|---|---:|---:|
+| Trung vị đến chữ đầu tiên | 2.192 ms | 36,5 ms |
+| Trung vị đến khi hoàn tất | 2.647,5 ms | 45,5 ms |
+| Số lượt cần Gemini trong 12 lượt | 10 | 0 |
+
+Lợi ích đến từ việc trả lời các câu rõ ý bằng dữ liệu cửa hàng. Mẫu 12 lượt gồm cả câu chào, câu lặp lại, một câu ngoài chủ đề và các câu đã biết từng gặp lỗi. Đây là phép đo hồi quy, chưa thể suy ra tốc độ của mọi câu hỏi hay website đã triển khai.
+
+Hai lượt tư vấn mở bổ sung vẫn dùng Gemini thật. Khách hỏi về quay video du lịch tầm 24 triệu rồi tăng ngân sách lên 32 triệu. [Lần thử đầu](bench-live-1797988749602.json) có máy vượt khoảng giá. Sau khi ràng buộc giá trước khi truy vấn, cả hai lượt đều giữ nhu cầu và đưa ra máy trong ngân sách. Thời gian đến chữ đầu là 2,27 và 3,74 giây, tổng thời gian là 2,78 và 4,21 giây.
+
+[Bộ 42 câu](bench-standard-1797988959088.json) đạt 42/42, trung bình 111 ms. Lần này dùng tọa độ mẫu cố định cho hai phường và kiểm tra phí ở dòng báo giá. [Bộ 68 lượt offline](bench-offline-1797988764708.json) ghi nhận các tình huống mở rộng trong quá trình sửa, gồm hai đầu vào bị từ chối đúng với HTTP 422. Xem thêm [phân tích ban đầu](review-2026-12-23.md).
+
+Chạy lại trong thư mục backend với Node.js 22. Từng lệnh tự tạo cơ sở dữ liệu tạm, chỉ lệnh cuối dùng hạn mức Gemini.
+
+```powershell
+node scripts/benchChat.cjs --standard
+node scripts/benchChat.cjs
+node scripts/benchChat.cjs --live
+```
+
 Bộ 42 câu hỏi trong [`backend/scripts/evaluateChatbot.mjs`](../../backend/scripts/evaluateChatbot.mjs), chạy bằng:
 
 ```bash

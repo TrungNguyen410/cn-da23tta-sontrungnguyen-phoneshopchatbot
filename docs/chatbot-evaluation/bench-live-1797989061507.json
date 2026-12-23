@@ -1,0 +1,291 @@
+[
+  {
+    "group": 1,
+    "question": "Xin chào shop",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 200,
+    "firstMs": 221,
+    "source": "offline",
+    "answer": "Xin chào! Mình là trợ lý AI của cửa hàng. Mình có thể tư vấn chọn điện thoại theo ngân sách, so sánh máy, tra cứu đơn hàng và giải đáp chính sách. Bạn cần gì ạ?",
+    "tools": [],
+    "products": [],
+    "totalMs": 247
+  },
+  {
+    "group": 2,
+    "question": "Tư vấn điện thoại dưới 20 triệu",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 38,
+    "firstMs": 90,
+    "source": "offline",
+    "answer": "Điện thoại tối đa 20.000.000đ:\n- **realme GT 7 Pro**: từ 11.499.000đ — Flagship 8-core chipset, RAM 12GB / 16GB, 256GB, pin 5220 mAh — còn hàng (42 máy)\nBạn muốn mình so sánh chi tiết hay tư vấn thêm theo nhu cầu (chơi game, chụp ảnh, pin trâu) không?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "realme GT 7 Pro",
+        11499000
+      ]
+    ],
+    "totalMs": 99
+  },
+  {
+    "group": 3,
+    "question": "Samsung dưới 25 triệu, pin tốt, có máy nào?",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 28,
+    "firstMs": 49,
+    "source": "offline",
+    "answer": "Hiện cửa hàng chưa có điện thoại hãng Samsung, tối đa 25.000.000đ, ưu tiên pin trâu. Các mẫu có giá gần nhất:\n- **Galaxy S25 Ultra**: từ 25.490.000đ — pin 4620 mAh, Flagship 8-core chipset, RAM 12GB, 256GB / 512GB / 1TB — còn hàng (78 máy)\nBạn muốn mình so sánh chi tiết hay tư vấn thêm theo nhu cầu (chơi game, chụp ảnh, pin trâu) không?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "Galaxy S25 Ultra",
+        25490000
+      ]
+    ],
+    "totalMs": 59
+  },
+  {
+    "group": 3,
+    "question": "Có con nào rẻ hơn không?",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 22,
+    "firstMs": 40,
+    "source": "offline",
+    "answer": "Chưa có máy rẻ hơn đáp ứng các điều kiện trên. Bạn muốn xem thêm hãng khác không?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [],
+    "totalMs": 50
+  },
+  {
+    "group": 3,
+    "question": "Thôi, chuyển sang iPhone, tối đa 32 triệu",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 19,
+    "firstMs": 35,
+    "source": "offline",
+    "answer": "Điện thoại hãng Apple, tối đa 32.000.000đ, ưu tiên pin trâu:\n- **iPhone 16 Pro Max**: từ 30.990.000đ — pin 4500 mAh, Flagship 8-core chipset, RAM 8GB, 256GB / 512GB / 1TB — còn hàng (72 máy)\n- **iPhone 15**: từ 21.990.000đ — pin 3349 mAh, A16 Bionic, RAM 6GB, 128GB / 256GB — còn hàng (2 máy)\nBạn muốn mình so sánh chi tiết hay tư vấn thêm theo nhu cầu (chơi game, chụp ảnh, pin trâu) không?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "iPhone 16 Pro Max",
+        30990000
+      ],
+      [
+        "iPhone 15",
+        21990000
+      ]
+    ],
+    "totalMs": 44
+  },
+  {
+    "group": 4,
+    "question": "Samsung dưới 25 triệu, pin tốt, có máy nào?",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 16,
+    "firstMs": 30,
+    "source": "offline",
+    "answer": "Hiện cửa hàng chưa có điện thoại hãng Samsung, tối đa 25.000.000đ, ưu tiên pin trâu. Các mẫu có giá gần nhất:\n- **Galaxy S25 Ultra**: từ 25.490.000đ — pin 4620 mAh, Flagship 8-core chipset, RAM 12GB, 256GB / 512GB / 1TB — còn hàng (78 máy)\nBạn muốn mình so sánh chi tiết hay tư vấn thêm theo nhu cầu (chơi game, chụp ảnh, pin trâu) không?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "Galaxy S25 Ultra",
+        25490000
+      ]
+    ],
+    "totalMs": 40
+  },
+  {
+    "group": 5,
+    "question": "Shop mấy giờ đóng cửa?",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 30,
+    "firstMs": 38,
+    "source": "offline",
+    "answer": "**Thông tin cửa hàng**\nCửa hàng mở cửa 8:00-21:30 tất cả các ngày trong tuần. Hotline 1900 6868, email support@phoneshopai.vn, địa chỉ 123 Nguyễn Huệ, Phường Sài Gòn, TP. Hồ Chí Minh.",
+    "tools": [
+      "search_store_policies"
+    ],
+    "products": [],
+    "totalMs": 50
+  },
+  {
+    "group": 6,
+    "question": "So sánh iPhone 16 Pro Max và Galaxy S25 Ultra về pin và giá",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 24,
+    "firstMs": 38,
+    "source": "offline",
+    "answer": "So sánh nhanh:\n- **iPhone 16 Pro Max**: từ 30.990.000đ | Flagship 8-core chipset | RAM 8GB | 256GB / 512GB / 1TB | pin 4500 mAh | camera 48MP camera system\n- **Galaxy S25 Ultra**: từ 25.490.000đ | Flagship 8-core chipset | RAM 12GB | 256GB / 512GB / 1TB | pin 4620 mAh | camera 52MP camera system",
+    "tools": [
+      "compare_products"
+    ],
+    "products": [
+      [
+        "iPhone 16 Pro Max",
+        30990000
+      ],
+      [
+        "Galaxy S25 Ultra",
+        25490000
+      ]
+    ],
+    "totalMs": 47
+  },
+  {
+    "group": 7,
+    "question": "Mai Sài Gòn mưa không?",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 25,
+    "firstMs": 28,
+    "source": "offline",
+    "answer": "Xin lỗi, mình chỉ hỗ trợ các câu hỏi về mua sắm tại cửa hàng: tư vấn chọn điện thoại, phụ kiện, so sánh máy, đơn hàng, khuyến mãi và chính sách. Bạn có thể hỏi như: \"điện thoại dưới 10 triệu\", \"máy chơi game tầm 15 triệu\", \"so sánh iPhone 16 và Galaxy S25\", \"chính sách bảo hành\".",
+    "tools": [],
+    "products": [],
+    "totalMs": 36
+  },
+  {
+    "group": 8,
+    "question": "Mình có 9tr, muốn Android chơi game, không lấy Samsung",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 17,
+    "firstMs": 35,
+    "source": "offline",
+    "answer": "Hiện cửa hàng chưa có điện thoại 7.200.000đ – 9.000.000đ, ưu tiên chơi game. Các mẫu có giá gần nhất:\n- **realme GT 7 Pro**: từ 11.499.000đ — RAM 12GB / 16GB, Flagship 8-core chipset, 256GB, pin 5220 mAh — còn hàng (42 máy)\nBạn muốn mình so sánh chi tiết hay tư vấn thêm theo nhu cầu (chơi game, chụp ảnh, pin trâu) không?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "realme GT 7 Pro",
+        11499000
+      ]
+    ],
+    "totalMs": 43
+  },
+  {
+    "group": 9,
+    "question": "Có nhận thanh toán MoMo không?",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 13,
+    "firstMs": 20,
+    "source": "offline",
+    "answer": "**Phương thức thanh toán**\nHỗ trợ thanh toán khi nhận hàng (COD), chuyển khoản ngân hàng qua mã VietQR (hệ thống tự động xác nhận khi nhận được tiền, ghi đúng nội dung là mã đơn hàng). Đơn chuyển khoản cần thanh toán trong 15 phút kể từ khi đặt; quá hạn chưa nhận đủ tiền thì đơn tự hủy và sản phẩm được trả lại kho, tiền chuyển sau khi đơn đã hủy sẽ được hoàn lại. Cửa hàng không nhận thanh toán qua ví MoMo hay cổng VNPay.",
+    "tools": [
+      "search_store_policies"
+    ],
+    "products": [],
+    "totalMs": 29
+  },
+  {
+    "group": 10,
+    "question": "iphone 16 pro max 512gb bao nhieu tien",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 17,
+    "firstMs": 29,
+    "source": "offline",
+    "answer": "**iPhone 16 Pro Max**\n- 512GB · 37.990.000đ · còn hàng · Titan Đen, Titan Trắng, Titan Tự Nhiên\n- 512GB · 38.990.000đ · còn hàng · Titan Sa Mạc",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "iPhone 16 Pro Max",
+        37990000
+      ]
+    ],
+    "totalMs": 37
+  },
+  {
+    "group": 11,
+    "question": "Tư vấn kỹ giúp mình nên mua máy nào để quay video du lịch, khoảng 24 triệu, vì sao?",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 1265
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 959
+      }
+    ],
+    "status": 200,
+    "sessionMs": 17,
+    "firstMs": 2265,
+    "source": "gemini",
+    "answer": "Chào bạn, với tầm giá khoảng 24 triệu và nhu cầu quay video du lịch, mình gợi ý 2 máy sau:\n\n1. **Google Pixel 9 Pro** (23.990.000đ): Có màn hình lớn 7.0 inch OLED 120Hz, RAM 16GB, pin 5340 mAh và hệ thống camera 76MP.\n2. **iPhone 15** (từ 21.990.000đ): Màn hình 6.1 inch OLED, chip A16 Bionic và cụm camera 48MP.\n\nBạn muốn chọn máy nào để mình tư vấn chi tiết hơn?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "Google Pixel 9 Pro",
+        23990000
+      ],
+      [
+        "iPhone 15",
+        21990000
+      ]
+    ],
+    "totalMs": 2777
+  },
+  {
+    "group": 11,
+    "question": "Nếu nâng ngân sách lên 32 triệu thì bạn chọn mẫu nào và vì sao?",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 2686
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 971
+      }
+    ],
+    "status": 200,
+    "sessionMs": 14,
+    "firstMs": 3740,
+    "source": "gemini",
+    "answer": "Với ngân sách khoảng 32 triệu và nhu cầu quay video du lịch, mình gợi ý 2 mẫu máy phù hợp:\n\n1. **OPPO Find X8 Pro** (từ 29.990.000đ): RAM 16GB, màn hình 6.6 inch OLED 120Hz, pin 4860 mAh và hệ thống camera 60MP.\n2. **vivo X200 Pro** (25.990.000đ): RAM 16GB, màn hình 6.7 inch OLED 120Hz, pin 4980 mAh và hệ thống camera 64MP.\n\nCả hai đều có cấu hình mạnh mẽ để phục vụ tốt việc quay video. Bạn muốn chọn mẫu nào?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "vivo X200 Pro",
+        25990000
+      ],
+      [
+        "OPPO Find X8 Pro",
+        29990000
+      ]
+    ],
+    "totalMs": 4211
+  }
+]

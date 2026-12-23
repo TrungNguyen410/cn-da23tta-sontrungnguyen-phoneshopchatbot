@@ -11,6 +11,19 @@ describe('Gemini provider', () => {
     geminiProvider.resetCooldowns();
   });
 
+  // 23/12/2026: one busy minute paused every model for 10 minutes although the per-minute limit had cleared.
+  it('pauses a model for the per-minute limit only as long as Google asks, and for a daily quota longer', () => {
+    const body = (quotaId, retryDelay) => JSON.stringify({ error: { code: 429, details: [
+      { '@type': 'type.googleapis.com/google.rpc.QuotaFailure', violations: [{ quotaId }] },
+      ...(retryDelay ? [{ '@type': 'type.googleapis.com/google.rpc.RetryInfo', retryDelay }] : []),
+    ] } });
+    expect(geminiProvider.quotaCooldownMs(body('GenerateRequestsPerMinutePerProjectPerModel-FreeTier', '38s'))).toBe(38000);
+    expect(geminiProvider.quotaCooldownMs(body('GenerateRequestsPerMinutePerProjectPerModel-FreeTier', '0.2s'))).toBe(5000);
+    expect(geminiProvider.quotaCooldownMs(body('GenerateRequestsPerMinutePerProjectPerModel-FreeTier'))).toBe(60000);
+    expect(geminiProvider.quotaCooldownMs(body('GenerateRequestsPerDayPerProjectPerModel-FreeTier', '20s'))).toBe(600000);
+    expect(geminiProvider.quotaCooldownMs('RESOURCE_EXHAUSTED')).toBe(60000);
+  });
+
   it('skips a model whose quota is exhausted instead of retrying it', async () => {
     Object.assign(env.gemini, { apiKey: 'test-key', model: 'primary-model', fallbackModel: 'backup-model' });
     const quota = { ok: false, status: 429, text: async () => 'RESOURCE_EXHAUSTED' };

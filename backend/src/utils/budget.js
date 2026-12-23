@@ -1,6 +1,6 @@
 // Reads a customer's budget from accent-stripped, lowercase Vietnamese text (see normalizeVi).
 // "trên 20 triệu" → { minPrice }, "dưới 20tr" → { maxPrice }, "15-20 củ" → both,
-// "tầm 20 triệu" → 80%–100%, a bare "20 triệu" → 100%–110%.
+// "tầm 20 triệu" → 80%–100%, "ngân sách 20 triệu" / "20 triệu thôi" → at most, a bare "20 triệu" → 100%–110%.
 
 const MILLION = 1000000;
 const UNITS = { trieu: MILLION, tr: MILLION, cu: MILLION, m: MILLION, k: 1000, nghin: 1000, ngan: 1000 };
@@ -17,6 +17,8 @@ const FULL_PATTERN = /(?<![a-z\d.,])(\d{1,3}(?:[.,]\d{3}){2,}|\d{6,})(?!\d)(?:\s
 
 // Longest phrases first so "it hon" (less than) wins over "hon" (more than).
 const BEFORE = [
+  // "ngân sách 22 triệu": the most the customer will spend.
+  ['ngan sach', 'max'],
   ['khong vuot qua', 'max'], ['khong qua', 'max'], ['toi da', 'max'], ['it hon', 'max'], ['nho hon', 'max'],
   ['be hon', 'max'], ['thap hon', 'max'], ['re hon', 'max'], ['duoi', 'max'],
   ['lon hon', 'min'], ['cao hon', 'min'], ['nhieu hon', 'min'], ['it nhat', 'min'], ['toi thieu', 'min'],
@@ -25,7 +27,7 @@ const BEFORE = [
 ];
 const AFTER = [
   ['tro len', 'min'], ['do len', 'min'], ['tro di', 'min'],
-  ['tro xuong', 'max'], ['do lai', 'max'], ['tro lai', 'max'], ['doi lai', 'max'],
+  ['tro xuong', 'max'], ['do lai', 'max'], ['tro lai', 'max'], ['doi lai', 'max'], ['thoi', 'max'],
 ];
 
 const toNumber = (digits) => Number(String(digits).replace(',', '.'));

@@ -5,10 +5,27 @@ const API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 // Overloaded models (500/503) are retried once, then the fallback models are tried in order.
 const OVERLOADED_STATUSES = new Set([500, 503]);
 const RETRY_DELAY_MS = 1200;
-// A 429 means the quota (free tier: requests per day per model) is used up, so retrying is
-// pointless: the model is skipped for a while and the chatbot answers offline immediately.
-const QUOTA_COOLDOWN_MS = 10 * 60 * 1000;
+// A 429 means a quota is used up, so the model is skipped for a while and the next one is tried at once.
+// Only a daily quota keeps a model out for long. The per-minute limit clears within a minute: on
+// 23/12/2026 a 10-minute pause after one busy minute left the chatbot offline long after Gemini was back.
+const QUOTA_DAY_COOLDOWN_MS = 10 * 60 * 1000;
+const QUOTA_MINUTE_COOLDOWN_MS = 60 * 1000;
 const cooldownUntil = new Map();
+
+// Reads Google's error body: a quotaId with "PerDay" means the daily quota; otherwise RetryInfo's
+// retryDelay ("38s"), kept between 5 s and 2 minutes, or one minute when the body gives none.
+const quotaCooldownMs = (detail) => {
+  let details = [];
+  try {
+    details = JSON.parse(detail)?.error?.details || [];
+  } catch {
+    return QUOTA_MINUTE_COOLDOWN_MS;
+  }
+  const quotaIds = details.flatMap((item) => (item.violations || []).map((violation) => String(violation.quotaId || '')));
+  if (quotaIds.some((id) => /PerDay/i.test(id))) return QUOTA_DAY_COOLDOWN_MS;
+  const seconds = Number.parseFloat(details.map((item) => item.retryDelay).find(Boolean));
+  return Number.isFinite(seconds) ? Math.min(120000, Math.max(5000, Math.ceil(seconds * 1000))) : QUOTA_MINUTE_COOLDOWN_MS;
+};
 // A model that did not start answering within GEMINI_ATTEMPT_TIMEOUT_MS is skipped for a while, so the
 // next customers do not wait for it again (15/12/2026: gemini-3.5-flash took 16-25 s per request).
 const SLOW_COOLDOWN_MS = 5 * 60 * 1000;
@@ -57,7 +74,7 @@ const buildBody = ({ systemInstruction, contents, tools = [], toolMode }, model)
   systemInstruction: { parts: [{ text: systemInstruction }] },
   contents,
   generationConfig: {
-    temperature: 0.4,
+    temperature: 0.2,
     maxOutputTokens: env.gemini.maxOutputTokens,
     ...thinkingConfig(model),
   },
@@ -83,14 +100,16 @@ const post = async (method, payload) => {
   const unreachable = new Set();
   // Slow models are skipped while a faster one is available; when every model is slow they are tried anyway.
   const skipSlow = attempts.some((model) => !isCoolingDown(model) && !isSlow(model));
-  let sentRequest = false;
+  let retryOverload = false;
   for (const model of attempts) {
     if (isCoolingDown(model) || unreachable.has(model) || (skipSlow && isSlow(model))) continue;
     if (remainingTime(payload.deadline) <= 0) break;
-    // Back off only between real requests; skipped (cooling down) models cost no time.
-    if (sentRequest) await wait(env.nodeEnv === 'test' ? 0 : Math.min(RETRY_DELAY_MS, Math.max(0, remainingTime(payload.deadline))));
+    // Only overloads need backoff. A timeout has already cost the customer a full attempt.
+    if (retryOverload) {
+      await wait(env.nodeEnv === 'test' ? 0 : Math.min(RETRY_DELAY_MS, Math.max(0, remainingTime(payload.deadline))));
+    }
     if (remainingTime(payload.deadline) <= 0) break;
-    sentRequest = true;
+    retryOverload = false;
     // The whole request stays within the turn; the answer must also start (response headers, which
     // Gemini sends with the first streamed chunk) within the attempt timeout, or the next model is tried.
     const totalMs = Math.max(1, Math.min(env.gemini.timeoutMs, remainingTime(payload.deadline)));
@@ -125,8 +144,10 @@ const post = async (method, payload) => {
     const detail = await response.text().catch(() => '');
     lastError = new AppError(`Gemini API trả lỗi ${response.status}: ${detail.slice(0, 300)}`, 502);
     if (response.status === 429) {
-      cooldownUntil.set(model, Date.now() + QUOTA_COOLDOWN_MS);
-    } else if (!OVERLOADED_STATUSES.has(response.status)) {
+      cooldownUntil.set(model, Date.now() + quotaCooldownMs(detail));
+    } else if (OVERLOADED_STATUSES.has(response.status)) {
+      retryOverload = true;
+    } else {
       throw lastError;
     }
   }
@@ -198,6 +219,7 @@ const stream = async (payload, onText = () => {}) => {
 };
 
 module.exports = {
+  quotaCooldownMs,
   buildBody,
   generate,
   isConfigured,

@@ -13,6 +13,8 @@ const productCardSchema = new mongoose.Schema(
     image: { type: String, default: '' },
     url: { type: String, default: '' },
     stock: { type: Number, default: 0 },
+    hasVariants: Boolean,
+    variantId: String,
   },
   { _id: false },
 );

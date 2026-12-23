@@ -181,9 +181,9 @@ const env = {
     timeoutMs: Number(process.env.GEMINI_TIMEOUT_MS || 15000),
     // How long one model may take to start answering before the next model is tried. Without it one
     // slow model used up the whole turn budget and the fallback models never ran.
-    attemptTimeoutMs: Number(process.env.GEMINI_ATTEMPT_TIMEOUT_MS || 8000),
+    attemptTimeoutMs: positiveNumber(process.env.GEMINI_ATTEMPT_TIMEOUT_MS, 4000),
     // Whole chat turn (every model and tool step). Past it the shop answers in offline mode.
-    turnBudgetMs: Number(process.env.GEMINI_TURN_BUDGET_MS || 25000),
+    turnBudgetMs: positiveNumber(process.env.GEMINI_TURN_BUDGET_MS, 10000),
   },
   // Firebase Authentication (Google/Facebook): POST /api/auth/social accepts ID tokens issued for this project only.
   firebase: {

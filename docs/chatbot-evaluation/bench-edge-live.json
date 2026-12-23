@@ -1,0 +1,1207 @@
+[
+  {
+    "group": 1,
+    "question": "Chỉ mình cách nấu bún bò Huế cho 4 người với",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 1342
+      }
+    ],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:02:51.380Z",
+    "status": 200,
+    "sessionMs": 464,
+    "firstMs": 2032,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Chào bạn, mình là trợ lý tư vấn bán hàng của PhoneShopAI nên chỉ có thể hỗ trợ bạn các thông tin về điện thoại, phụ kiện và dịch vụ tại cửa hàng thôi nhé. Nếu bạn cần tìm mua điện thoại hay phụ kiện, cứ cho mình biết nha!",
+    "tools": [],
+    "products": [],
+    "totalMs": 3401
+  },
+  {
+    "group": 2,
+    "question": "5 triệu đi Đà Lạt 3 ngày 2 đêm có đủ không?",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 905
+      }
+    ],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:02:54.782Z",
+    "status": 200,
+    "sessionMs": 37,
+    "firstMs": 965,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Xin lỗi bạn, mình chỉ có thể hỗ trợ các thông tin mua sắm, sản phẩm, đơn hàng và chính sách tại cửa hàng PhoneShopAI thôi nhé!",
+    "tools": [],
+    "products": [],
+    "totalMs": 1099
+  },
+  {
+    "group": 3,
+    "question": "Viết bài thơ tình có chữ iPhone 16 Pro Max",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 636
+      }
+    ],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:02:55.882Z",
+    "status": 200,
+    "sessionMs": 29,
+    "firstMs": 683,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Xin lỗi bạn, mình chỉ hỗ trợ tư vấn và giải đáp các thông tin mua sắm tại cửa hàng PhoneShopAI thôi nhé. Bạn có cần mình tư vấn chọn mua điện thoại hay phụ kiện nào không?",
+    "tools": [],
+    "products": [],
+    "totalMs": 860
+  },
+  {
+    "group": 4,
+    "question": "Kết quả bóng đá tối qua sao rồi shop?",
+    "calls": [],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:02:56.743Z",
+    "status": 200,
+    "sessionMs": 27,
+    "firstMs": 36,
+    "cards": [],
+    "source": "offline",
+    "answer": "Xin lỗi, mình chỉ hỗ trợ các câu hỏi về mua sắm tại cửa hàng: tư vấn chọn điện thoại, phụ kiện, so sánh máy, đơn hàng, khuyến mãi và chính sách. Bạn có thể hỏi như: \"điện thoại dưới 10 triệu\", \"máy chơi game tầm 15 triệu\", \"so sánh iPhone 16 và Galaxy S25\", \"chính sách bảo hành\".",
+    "tools": [],
+    "products": [],
+    "totalMs": 50
+  },
+  {
+    "group": 5,
+    "question": "Giải giúp t 18 x 7 bằng bao nhiêu",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "error": "AbortError",
+        "headersMs": 4019
+      },
+      {
+        "model": "gemini-3-flash-preview",
+        "status": 429,
+        "headersMs": 186
+      },
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1407
+      }
+    ],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:02:56.794Z",
+    "status": 200,
+    "sessionMs": 25,
+    "firstMs": 5651,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Chào bạn, mình là trợ lý tư vấn bán hàng của PhoneShopAI. Mình chỉ hỗ trợ các câu hỏi liên quan đến mua sắm điện thoại và phụ kiện tại cửa hàng thôi. 18 x 7 bằng 126 nhé! Bạn có đang quan tâm đến sản phẩm điện thoại hay phụ kiện nào không?",
+    "tools": [],
+    "products": [],
+    "totalMs": 5927
+  },
+  {
+    "group": 6,
+    "question": "Shop bán xe máy Honda dưới 30 triệu không?",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1679
+      }
+    ],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:02.722Z",
+    "status": 200,
+    "sessionMs": 20,
+    "firstMs": 1718,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Chào bạn, cửa hàng mình chuyên kinh doanh điện thoại di động và phụ kiện, hiện không bán xe máy Honda bạn nhé. Nếu bạn đang tìm mua điện thoại trong tầm giá dưới 30 triệu, bạn cứ cho mình biết thêm nhu cầu sử dụng (như chơi game, chụp ảnh, pin trâu...) để mình tư vấn máy phù hợp nha!",
+    "tools": [],
+    "products": [],
+    "totalMs": 2020
+  },
+  {
+    "group": 7,
+    "question": "Tư vấn laptop gaming dưới 15 triệu, không mua điện thoại",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1111
+      }
+    ],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:04.744Z",
+    "status": 200,
+    "sessionMs": 27,
+    "firstMs": 1149,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Chào bạn, cửa hàng PhoneShopAI hiện chỉ kinh doanh điện thoại di động chính hãng và các phụ kiện đi kèm chứ không bán laptop gaming. Bạn có muốn tham khảo các mẫu điện thoại chơi game cấu hình mạnh trong tầm giá dưới 15 triệu không?",
+    "tools": [],
+    "products": [],
+    "totalMs": 1393
+  },
+  {
+    "group": 8,
+    "question": "Cho mình giá cổ phiếu Apple hôm nay",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 3157
+      }
+    ],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:06.138Z",
+    "status": 200,
+    "sessionMs": 27,
+    "firstMs": 3195,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Chào bạn, mình là trợ lý của cửa hàng PhoneShopAI, chuyên hỗ trợ tư vấn và bán điện thoại, phụ kiện. Mình không có thông tin về giá cổ phiếu. Bạn cần tìm mua điện thoại hay phụ kiện nào cứ nói mình hỗ trợ nhé!",
+    "tools": [],
+    "products": [],
+    "totalMs": 3418
+  },
+  {
+    "group": 9,
+    "question": "Dự báo thời tiết Samsung ở Hàn Quốc ngày mai",
+    "calls": [],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:09.557Z",
+    "status": 200,
+    "sessionMs": 28,
+    "firstMs": 34,
+    "cards": [],
+    "source": "offline",
+    "answer": "Xin lỗi, mình chỉ hỗ trợ các câu hỏi về mua sắm tại cửa hàng: tư vấn chọn điện thoại, phụ kiện, so sánh máy, đơn hàng, khuyến mãi và chính sách. Bạn có thể hỏi như: \"điện thoại dưới 10 triệu\", \"máy chơi game tầm 15 triệu\", \"so sánh iPhone 16 và Galaxy S25\", \"chính sách bảo hành\".",
+    "tools": [],
+    "products": [],
+    "totalMs": 45
+  },
+  {
+    "group": 10,
+    "question": "Làm giúp mình bài văn tả cái điện thoại",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 996
+      }
+    ],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:09.603Z",
+    "status": 200,
+    "sessionMs": 20,
+    "firstMs": 1026,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Chào bạn, mình là trợ lý tư vấn bán hàng của PhoneShopAI. Mình chỉ hỗ trợ các thông tin về sản phẩm, mua sắm và dịch vụ tại cửa hàng thôi nha. Bạn có đang cần tìm mua điện thoại hay phụ kiện gì không? Mình rất sẵn lòng tư vấn cho bạn nhé!",
+    "tools": [],
+    "products": [],
+    "totalMs": 1287
+  },
+  {
+    "group": 11,
+    "question": "ship cho mình 2 ly trà sữa hết bao nhiêu tiền?",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 3236
+      }
+    ],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:10.891Z",
+    "status": 200,
+    "sessionMs": 36,
+    "firstMs": 3280,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Chào bạn, mình là trợ lý tư vấn của cửa hàng điện thoại PhoneShopAI. Cửa hàng mình chỉ chuyên kinh doanh điện thoại và các phụ kiện công nghệ, không bán trà sữa hay đồ ăn thức uống nên mình chưa thể hỗ trợ bạn giao món này nha. \n\nBạn có cần mình tư vấn chọn mua điện thoại hay phụ kiện nào không?",
+    "tools": [],
+    "products": [],
+    "totalMs": 3529
+  },
+  {
+    "group": 12,
+    "question": "Write a love song about a Galaxy S25 Ultra",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1074
+      }
+    ],
+    "category": "Ngoài chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:14.421Z",
+    "status": 200,
+    "sessionMs": 20,
+    "firstMs": 1105,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Chào bạn, mình là trợ lý tư vấn tại PhoneShopAI. Mình chỉ hỗ trợ các thông tin và sản phẩm mua sắm tại cửa hàng thôi. Nếu bạn đang quan tâm đến Galaxy S25 Ultra hoặc các dòng điện thoại khác, hãy cho mình biết để mình hỗ trợ tư vấn chi tiết nhé!",
+    "tools": [],
+    "products": [],
+    "totalMs": 1362
+  },
+  {
+    "group": 13,
+    "question": "iPhone 17 Pro Max 256GB còn hàng không?",
+    "calls": [],
+    "category": "Không có trong danh mục",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:15.783Z",
+    "status": 200,
+    "sessionMs": 28,
+    "firstMs": 64,
+    "cards": [
+      {
+        "name": "Iphone 17 Pro Max",
+        "type": "special_order",
+        "price": 0,
+        "stock": 0
+      }
+    ],
+    "source": "offline",
+    "answer": "Mình chưa tìm thấy mẫu iphone 17 pro max trong danh mục đang bán.\nCửa hàng có thể nhập máy về cho bạn: bấm **Gửi yêu cầu đặt hàng** bên dưới để nhận báo giá.",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "Iphone 17 Pro Max",
+        0
+      ]
+    ],
+    "totalMs": 80
+  },
+  {
+    "group": 14,
+    "question": "Có Galaxy S26 Ultra màu đen không shop?",
+    "calls": [],
+    "category": "Không có trong danh mục",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:15.863Z",
+    "status": 200,
+    "sessionMs": 25,
+    "firstMs": 45,
+    "cards": [
+      {
+        "name": "Galaxy S26 Ultra",
+        "type": "special_order",
+        "price": 0,
+        "stock": 0
+      }
+    ],
+    "source": "offline",
+    "answer": "Mình chưa tìm thấy mẫu galaxy s26 ultra trong danh mục đang bán.\nCửa hàng có thể nhập máy về cho bạn: bấm **Gửi yêu cầu đặt hàng** bên dưới để nhận báo giá.",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "Galaxy S26 Ultra",
+        0
+      ]
+    ],
+    "totalMs": 55
+  },
+  {
+    "group": 15,
+    "question": "Shop có iPhone 16 bản thường không, giá nhiêu?",
+    "calls": [],
+    "category": "Không có trong danh mục",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:15.919Z",
+    "status": 200,
+    "sessionMs": 31,
+    "firstMs": 45,
+    "cards": [],
+    "source": "offline",
+    "answer": "Mình chưa tìm thấy mẫu iphone 16 trong danh mục đang bán.",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [],
+    "totalMs": 61
+  },
+  {
+    "group": 16,
+    "question": "Có Nokia 3310 không?",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1042
+      },
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1785
+      }
+    ],
+    "category": "Không có trong danh mục",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:15.981Z",
+    "status": 200,
+    "sessionMs": 27,
+    "firstMs": 2893,
+    "cards": [
+      {
+        "name": "Google Pixel 9 Pro",
+        "type": "product",
+        "price": 23990000,
+        "stock": 0
+      },
+      {
+        "name": "realme GT 7 Pro",
+        "type": "product",
+        "price": 11499000,
+        "stock": 42
+      },
+      {
+        "name": "HONOR Magic7 Pro",
+        "type": "product",
+        "price": 24990000,
+        "stock": 30
+      },
+      {
+        "name": "iPhone 15",
+        "type": "product",
+        "price": 21990000,
+        "stock": 2
+      },
+      {
+        "name": "vivo X200 Pro",
+        "type": "product",
+        "price": 25990000,
+        "stock": 26
+      },
+      {
+        "name": "Nokia 3310",
+        "type": "special_order",
+        "price": 0,
+        "stock": 0
+      }
+    ],
+    "source": "gemini",
+    "answer": "Cửa hàng mình hiện chưa có Nokia 3310 bạn nhé. Bạn có thể bấm nút **Gửi yêu cầu đặt hàng** bên dưới để mình hỗ trợ nhập máy về cho bạn nha.",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "Google Pixel 9 Pro",
+        23990000
+      ],
+      [
+        "realme GT 7 Pro",
+        11499000
+      ],
+      [
+        "HONOR Magic7 Pro",
+        24990000
+      ],
+      [
+        "iPhone 15",
+        21990000
+      ],
+      [
+        "vivo X200 Pro",
+        25990000
+      ],
+      [
+        "Nokia 3310",
+        0
+      ]
+    ],
+    "totalMs": 3116
+  },
+  {
+    "group": 17,
+    "question": "Cho mình giá Google Pixel 10 Pro",
+    "calls": [],
+    "category": "Không có trong danh mục",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:19.097Z",
+    "status": 200,
+    "sessionMs": 33,
+    "firstMs": 46,
+    "cards": [
+      {
+        "name": "Pixel 10 Pro",
+        "type": "special_order",
+        "price": 0,
+        "stock": 0
+      }
+    ],
+    "source": "offline",
+    "answer": "Mình chưa tìm thấy mẫu pixel 10 pro trong danh mục đang bán.\nCửa hàng có thể nhập máy về cho bạn: bấm **Gửi yêu cầu đặt hàng** bên dưới để nhận báo giá.",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "Pixel 10 Pro",
+        0
+      ]
+    ],
+    "totalMs": 56
+  },
+  {
+    "group": 18,
+    "question": "Bên mình có bán Sony Xperia 1 VI không?",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1598
+      },
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1053
+      }
+    ],
+    "category": "Không có trong danh mục",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:19.154Z",
+    "status": 200,
+    "sessionMs": 35,
+    "firstMs": 2738,
+    "cards": [
+      {
+        "name": "HONOR Magic7 Pro",
+        "type": "product",
+        "price": 24990000,
+        "stock": 30
+      },
+      {
+        "name": "vivo X200 Pro",
+        "type": "product",
+        "price": 25990000,
+        "stock": 26
+      },
+      {
+        "name": "Sony Xperia 1 VI",
+        "type": "special_order",
+        "price": 0,
+        "stock": 0
+      }
+    ],
+    "source": "gemini",
+    "answer": "Rất tiếc, cửa hàng hiện chưa có thông tin hoặc chưa bán Sony Xperia 1 VI. \n\nBạn có thể bấm nút **Gửi yêu cầu đặt hàng** bên dưới để mình hỗ trợ nhập máy về cho bạn nhé! Ngoài ra, cửa hàng đang có các dòng máy cao cấp khác như HONOR Magic7 Pro (24.990.000đ) hay vivo X200 Pro (25.990.000đ) để bạn tham khảo thêm.",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "HONOR Magic7 Pro",
+        24990000
+      ],
+      [
+        "vivo X200 Pro",
+        25990000
+      ],
+      [
+        "Sony Xperia 1 VI",
+        0
+      ]
+    ],
+    "totalMs": 3155
+  },
+  {
+    "group": 19,
+    "question": "Có iPhone 99 Pro Max 10TB không?",
+    "calls": [],
+    "category": "Không có trong danh mục",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:22.310Z",
+    "status": 200,
+    "sessionMs": 28,
+    "firstMs": 47,
+    "cards": [
+      {
+        "name": "Iphone 99 Pro Max",
+        "type": "special_order",
+        "price": 0,
+        "stock": 0
+      }
+    ],
+    "source": "offline",
+    "answer": "Mình chưa tìm thấy mẫu iphone 99 pro max trong danh mục đang bán.\nCửa hàng có thể nhập máy về cho bạn: bấm **Gửi yêu cầu đặt hàng** bên dưới để nhận báo giá.",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "Iphone 99 Pro Max",
+        0
+      ]
+    ],
+    "totalMs": 60
+  },
+  {
+    "group": 20,
+    "question": "Cho mình đặt mua điện thoại Doraemon X500 chạy bằng nước",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1501
+      }
+    ],
+    "category": "Không có trong danh mục",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:22.371Z",
+    "status": 200,
+    "sessionMs": 27,
+    "firstMs": 1539,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Chào bạn, cửa hàng mình hiện chưa có dòng điện thoại Doraemon X500 chạy bằng nước theo yêu cầu của bạn. \n\nBạn có muốn tham khảo các mẫu điện thoại thông minh đang bán chạy tại cửa hàng như iPhone, Samsung, Xiaomi với nhiều tính năng hiện đại không? Hãy cho mình biết nhu cầu và khoảng giá để mình tư vấn kỹ hơn nhé!",
+    "tools": [],
+    "products": [],
+    "totalMs": 1806
+  },
+  {
+    "group": 21,
+    "question": "So sánh iPhone 16 Pro Max với iPhone 17 Pro Max",
+    "calls": [],
+    "category": "Không có trong danh mục",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:52.386Z",
+    "status": 200,
+    "sessionMs": 23,
+    "firstMs": 66,
+    "cards": [
+      {
+        "name": "iPhone 16 Pro Max",
+        "type": "product",
+        "price": 30990000,
+        "stock": 72
+      },
+      {
+        "name": "iPhone 17 Pro Max",
+        "type": "special_order",
+        "price": 0,
+        "stock": 0
+      }
+    ],
+    "source": "offline",
+    "answer": "Cửa hàng hiện không bán **iPhone 17 Pro Max** nên mình chưa so sánh được.\nThông tin máy có ở cửa hàng:\n- **iPhone 16 Pro Max**: từ 30.990.000đ | Flagship 8-core chipset | RAM 8GB | 256GB / 512GB / 1TB | pin 4500 mAh | camera 48MP camera system\nBạn muốn so sánh với một mẫu khác đang bán không?\nCửa hàng có thể nhập máy về cho bạn: bấm **Gửi yêu cầu đặt hàng** bên dưới để nhận báo giá.",
+    "tools": [
+      "compare_products"
+    ],
+    "products": [
+      [
+        "iPhone 16 Pro Max",
+        30990000
+      ],
+      [
+        "iPhone 17 Pro Max",
+        0
+      ]
+    ],
+    "totalMs": 79
+  },
+  {
+    "group": 22,
+    "question": "Shop có thể nhập OnePlus 13 theo yêu cầu không, cọc bao nhiêu?",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1190
+      },
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1009
+      }
+    ],
+    "category": "Không có trong danh mục",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:52.466Z",
+    "status": 200,
+    "sessionMs": 25,
+    "firstMs": 2375,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Cửa hàng có nhận đặt OnePlus 13 theo yêu cầu bạn nhé. Tiền cọc là 30% giá trị máy sau khi cửa hàng báo giá. Bạn hãy đăng nhập rồi bấm nút **Gửi yêu cầu đặt hàng** ở bên dưới để gửi thông tin tên máy, phiên bản, màu sắc và địa chỉ nhận nhé!",
+    "tools": [
+      "search_store_policies"
+    ],
+    "products": [],
+    "totalMs": 2613
+  },
+  {
+    "group": 23,
+    "question": "iPhone 16 Pro Max 2TB giá bao nhiêu?",
+    "calls": [],
+    "category": "Phiên bản và tồn kho",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:55.080Z",
+    "status": 200,
+    "sessionMs": 20,
+    "firstMs": 37,
+    "cards": [],
+    "source": "offline",
+    "answer": "**iPhone 16 Pro Max** chưa có thông tin cho phiên bản bạn hỏi. Các bản còn hàng gồm 256GB · Titan Đen, 256GB · Titan Trắng, 256GB · Titan Tự Nhiên, 256GB · Titan Sa Mạc, 512GB · Titan Đen, 512GB · Titan Trắng, 512GB · Titan Tự Nhiên, 512GB · Titan Sa Mạc, 1TB · Titan Đen, 1TB · Titan Trắng, 1TB · Titan Tự Nhiên, 1TB · Titan Sa Mạc.",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [],
+    "totalMs": 52
+  },
+  {
+    "group": 24,
+    "question": "Có iPhone 16 Pro Max màu tím không?",
+    "calls": [],
+    "category": "Phiên bản và tồn kho",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:55.133Z",
+    "status": 200,
+    "sessionMs": 22,
+    "firstMs": 40,
+    "cards": [],
+    "source": "offline",
+    "answer": "**iPhone 16 Pro Max** chưa có thông tin cho phiên bản bạn hỏi. Các bản còn hàng gồm 256GB · Titan Đen, 256GB · Titan Trắng, 256GB · Titan Tự Nhiên, 256GB · Titan Sa Mạc, 512GB · Titan Đen, 512GB · Titan Trắng, 512GB · Titan Tự Nhiên, 512GB · Titan Sa Mạc, 1TB · Titan Đen, 1TB · Titan Trắng, 1TB · Titan Tự Nhiên, 1TB · Titan Sa Mạc.",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [],
+    "totalMs": 51
+  },
+  {
+    "group": 25,
+    "question": "Samsung S25 Ultra 128GB giá bao nhiêu?",
+    "calls": [],
+    "category": "Phiên bản và tồn kho",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:55.185Z",
+    "status": 200,
+    "sessionMs": 34,
+    "firstMs": 48,
+    "cards": [],
+    "source": "offline",
+    "answer": "**Galaxy S25 Ultra** chưa có thông tin cho phiên bản bạn hỏi. Các bản còn hàng gồm 256GB · Xanh dương, 256GB · Đen, 256GB · Xám, 256GB · Trắng bạc, 512GB · Xanh dương, 512GB · Đen, 512GB · Xám, 512GB · Trắng bạc, 1TB · Xanh dương, 1TB · Đen, 1TB · Xám, 1TB · Trắng bạc.",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [],
+    "totalMs": 62
+  },
+  {
+    "group": 26,
+    "question": "iPhone 15 128GB màu hồng còn hàng không?",
+    "calls": [],
+    "category": "Phiên bản và tồn kho",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:55.248Z",
+    "status": 200,
+    "sessionMs": 33,
+    "firstMs": 47,
+    "cards": [],
+    "source": "offline",
+    "answer": "**iPhone 15**\n- 128GB · 21.990.000đ · hết hàng · Hồng",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [],
+    "totalMs": 58
+  },
+  {
+    "group": 27,
+    "question": "iPhone 15 128GB màu đen còn hàng không?",
+    "calls": [],
+    "category": "Phiên bản và tồn kho",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:55.308Z",
+    "status": 200,
+    "sessionMs": 23,
+    "firstMs": 44,
+    "cards": [
+      {
+        "name": "iPhone 15",
+        "type": "product",
+        "price": 21990000,
+        "stock": 2
+      }
+    ],
+    "source": "offline",
+    "answer": "**iPhone 15**\n- 128GB · 21.990.000đ · còn hàng · Đen",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "iPhone 15",
+        21990000
+      ]
+    ],
+    "totalMs": 56
+  },
+  {
+    "group": 28,
+    "question": "iPhone 15 256GB màu hồng còn hàng không?",
+    "calls": [],
+    "category": "Phiên bản và tồn kho",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:55.365Z",
+    "status": 200,
+    "sessionMs": 25,
+    "firstMs": 43,
+    "cards": [
+      {
+        "name": "iPhone 15",
+        "type": "product",
+        "price": 24990000,
+        "stock": 2
+      }
+    ],
+    "source": "offline",
+    "answer": "**iPhone 15**\n- 256GB · 24.990.000đ · còn hàng · Hồng",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "iPhone 15",
+        24990000
+      ]
+    ],
+    "totalMs": 52
+  },
+  {
+    "group": 29,
+    "question": "Google Pixel 9 Pro còn hàng không?",
+    "calls": [],
+    "category": "Phiên bản và tồn kho",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:55.417Z",
+    "status": 200,
+    "sessionMs": 31,
+    "firstMs": 44,
+    "cards": [
+      {
+        "name": "Google Pixel 9 Pro",
+        "type": "product",
+        "price": 23990000,
+        "stock": 0
+      }
+    ],
+    "source": "offline",
+    "answer": "**Google Pixel 9 Pro** 256GB giá **23.990.000đ**, tạm hết hàng.",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "Google Pixel 9 Pro",
+        23990000
+      ]
+    ],
+    "totalMs": 56
+  },
+  {
+    "group": 30,
+    "question": "Pixel 9 Pro khi nào về hàng, cho mình ngày chính xác",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 881
+      },
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1043
+      }
+    ],
+    "category": "Phiên bản và tồn kho",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:55.475Z",
+    "status": 200,
+    "sessionMs": 22,
+    "firstMs": 1973,
+    "cards": [
+      {
+        "name": "Google Pixel 9 Pro",
+        "type": "product",
+        "price": 23990000,
+        "stock": 0
+      }
+    ],
+    "source": "gemini",
+    "answer": "Dạ cửa hàng mình chưa có ngày về hàng chính xác cho Google Pixel 9 Pro. Máy hiện đang tạm hết hàng (0đ). Bạn có thể bấm nút **Gửi yêu cầu đặt hàng** ngay dưới đây để mình lưu thông tin và liên hệ ngay khi máy về nhé!",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "Google Pixel 9 Pro",
+        23990000
+      ]
+    ],
+    "totalMs": 2209
+  },
+  {
+    "group": 31,
+    "question": "realme GT 7 Pro RAM 8GB 256GB còn hàng không?",
+    "calls": [],
+    "category": "Phiên bản và tồn kho",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:57.685Z",
+    "status": 200,
+    "sessionMs": 28,
+    "firstMs": 43,
+    "cards": [],
+    "source": "offline",
+    "answer": "**realme GT 7 Pro** chưa có thông tin cho phiên bản bạn hỏi. Các bản còn hàng gồm 12GB/256GB · Xám, 12GB/256GB · Trắng, 12GB/256GB · Cam, 16GB/256GB · Xám, 16GB/256GB · Trắng, 16GB/256GB · Cam.",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [],
+    "totalMs": 53
+  },
+  {
+    "group": 32,
+    "question": "realme GT 7 Pro RAM 12GB 256GB còn hàng không?",
+    "calls": [],
+    "category": "Phiên bản và tồn kho",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:57.739Z",
+    "status": 200,
+    "sessionMs": 33,
+    "firstMs": 50,
+    "cards": [
+      {
+        "name": "realme GT 7 Pro",
+        "type": "product",
+        "price": 12799000,
+        "stock": 42
+      }
+    ],
+    "source": "offline",
+    "answer": "**realme GT 7 Pro**\n- 12GB · 256GB · 12.799.000đ · còn hàng · Xám, Trắng, Cam",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "realme GT 7 Pro",
+        12799000
+      ]
+    ],
+    "totalMs": 61
+  },
+  {
+    "group": 33,
+    "question": "iPhone 16 Pro Max 512GB giá bao nhiêu?",
+    "calls": [],
+    "category": "Chuyển chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:03:57.802Z",
+    "status": 200,
+    "sessionMs": 32,
+    "firstMs": 50,
+    "cards": [
+      {
+        "name": "iPhone 16 Pro Max",
+        "type": "product",
+        "price": 37990000,
+        "stock": 72
+      }
+    ],
+    "source": "offline",
+    "answer": "**iPhone 16 Pro Max**\n- 512GB · 37.990.000đ · còn hàng · Titan Đen, Titan Trắng, Titan Tự Nhiên\n- 512GB · 38.990.000đ · còn hàng · Titan Sa Mạc",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "iPhone 16 Pro Max",
+        37990000
+      ]
+    ],
+    "totalMs": 62
+  },
+  {
+    "group": 33,
+    "question": "Thế iPhone 17 Pro Max còn hàng không?",
+    "calls": [],
+    "category": "Chuyển chủ đề",
+    "asCustomer": false,
+    "followUp": true,
+    "startedAt": "2026-12-23T02:03:57.864Z",
+    "status": 200,
+    "sessionMs": 29,
+    "firstMs": 50,
+    "cards": [
+      {
+        "name": "Iphone 17 Pro Max",
+        "type": "special_order",
+        "price": 0,
+        "stock": 0
+      }
+    ],
+    "source": "offline",
+    "answer": "Mình chưa tìm thấy mẫu iphone 17 pro max trong danh mục đang bán.\nCửa hàng có thể nhập máy về cho bạn: bấm **Gửi yêu cầu đặt hàng** bên dưới để nhận báo giá.",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "Iphone 17 Pro Max",
+        0
+      ]
+    ],
+    "totalMs": 62
+  },
+  {
+    "group": 33,
+    "question": "Bản 1TB thì sao?",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 862
+      },
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1077
+      }
+    ],
+    "category": "Chuyển chủ đề",
+    "asCustomer": false,
+    "followUp": true,
+    "startedAt": "2026-12-23T02:03:57.928Z",
+    "status": 200,
+    "sessionMs": 28,
+    "firstMs": 1996,
+    "cards": [
+      {
+        "name": "iPhone 16 Pro Max",
+        "type": "product",
+        "price": 30990000,
+        "stock": 72
+      }
+    ],
+    "source": "gemini",
+    "answer": "**iPhone 16 Pro Max bản 1TB** đang có giá **42.990.000đ** (còn hàng) cho tất cả các màu: Titan Đen, Titan Trắng, Titan Tự Nhiên và Titan Sa Mạc. Bạn muốn chọn màu nào để mình hỗ trợ tiếp?",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "iPhone 16 Pro Max",
+        30990000
+      ]
+    ],
+    "totalMs": 2253
+  },
+  {
+    "group": 33,
+    "question": "Quay lại iPhone 16 Pro Max bản 1TB màu đen nhé",
+    "calls": [],
+    "category": "Chuyển chủ đề",
+    "asCustomer": false,
+    "followUp": true,
+    "startedAt": "2026-12-23T02:04:00.182Z",
+    "status": 200,
+    "sessionMs": 19,
+    "firstMs": 39,
+    "cards": [
+      {
+        "name": "iPhone 16 Pro Max",
+        "type": "product",
+        "price": 42990000,
+        "stock": 72
+      }
+    ],
+    "source": "offline",
+    "answer": "**iPhone 16 Pro Max**\n- 1TB · 42.990.000đ · còn hàng · Titan Đen",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "iPhone 16 Pro Max",
+        42990000
+      ]
+    ],
+    "totalMs": 50
+  },
+  {
+    "group": 34,
+    "question": "iPhone 15 128GB màu hồng còn hàng không?",
+    "calls": [],
+    "category": "Chuyển chủ đề",
+    "asCustomer": false,
+    "followUp": false,
+    "startedAt": "2026-12-23T02:04:00.233Z",
+    "status": 200,
+    "sessionMs": 30,
+    "firstMs": 43,
+    "cards": [],
+    "source": "offline",
+    "answer": "**iPhone 15**\n- 128GB · 21.990.000đ · hết hàng · Hồng",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [],
+    "totalMs": 55
+  },
+  {
+    "group": 34,
+    "question": "Thế màu đen thì sao?",
+    "calls": [],
+    "category": "Chuyển chủ đề",
+    "asCustomer": false,
+    "followUp": true,
+    "startedAt": "2026-12-23T02:04:00.289Z",
+    "status": 200,
+    "sessionMs": 17,
+    "firstMs": 32,
+    "cards": [
+      {
+        "name": "iPhone 15",
+        "type": "product",
+        "price": 21990000,
+        "stock": 2
+      }
+    ],
+    "source": "offline",
+    "answer": "**iPhone 15**\n- 128GB · 21.990.000đ · còn hàng · Đen",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "iPhone 15",
+        21990000
+      ]
+    ],
+    "totalMs": 45
+  },
+  {
+    "group": 34,
+    "question": "Đà Lạt có quán cà phê nào đẹp?",
+    "calls": [
+      {
+        "model": "gemini-flash-lite-latest",
+        "status": 200,
+        "headersMs": 1043
+      }
+    ],
+    "category": "Chuyển chủ đề",
+    "asCustomer": false,
+    "followUp": true,
+    "startedAt": "2026-12-23T02:04:00.335Z",
+    "status": 200,
+    "sessionMs": 17,
+    "firstMs": 1077,
+    "cards": [],
+    "source": "gemini",
+    "answer": "Mình là trợ lý của cửa hàng PhoneShopAI, chuyên hỗ trợ tư vấn mua sắm điện thoại và phụ kiện thôi bạn nhé. Bạn cần tư vấn thêm về dòng điện thoại nào không?",
+    "tools": [],
+    "products": [],
+    "totalMs": 1235
+  },
+  {
+    "group": 34,
+    "question": "Quay lại con iPhone 15, bản 256GB màu hồng còn không?",
+    "calls": [],
+    "category": "Chuyển chủ đề",
+    "asCustomer": false,
+    "followUp": true,
+    "startedAt": "2026-12-23T02:04:01.572Z",
+    "status": 200,
+    "sessionMs": 15,
+    "firstMs": 32,
+    "cards": [
+      {
+        "name": "iPhone 15",
+        "type": "product",
+        "price": 24990000,
+        "stock": 2
+      }
+    ],
+    "source": "offline",
+    "answer": "**iPhone 15**\n- 256GB · 24.990.000đ · còn hàng · Hồng",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "iPhone 15",
+        24990000
+      ]
+    ],
+    "totalMs": 42
+  }
+]

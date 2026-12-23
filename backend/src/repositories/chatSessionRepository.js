@@ -7,12 +7,17 @@ class ChatSessionRepository extends BaseRepository {
     super(ChatSession);
   }
 
-  async recordExchange(id, { title } = {}) {
+  async recordExchange(id, { title, criteria } = {}) {
+    const now = new Date();
     const doc = await ChatSession.findOneAndUpdate(
       { _id: id, isDeleted: false },
       {
         $inc: { messageCount: 2 },
-        $set: { lastMessageAt: new Date(), ...(title ? { title } : {}) },
+        $set: {
+          lastMessageAt: now,
+          ...(title ? { title } : {}),
+          ...(criteria ? { context: { ...criteria, updatedAt: now } } : {}),
+        },
       },
       { returnDocument: 'after' },
     );
@@ -25,15 +30,6 @@ class ChatSessionRepository extends BaseRepository {
     const doc = await ChatSession.findOneAndUpdate(
       { _id: id, isDeleted: false, userId: null, visitorId },
       { $set: { userId } },
-      { returnDocument: 'after' },
-    );
-    return doc?.toJSON() || null;
-  }
-
-  async updateContext(id, { minPrice = null, maxPrice = null, brand = '', need = '' } = {}) {
-    const doc = await ChatSession.findOneAndUpdate(
-      { _id: id, isDeleted: false },
-      { $set: { context: { minPrice, maxPrice, brand, need, updatedAt: new Date() } } },
       { returnDocument: 'after' },
     );
     return doc?.toJSON() || null;

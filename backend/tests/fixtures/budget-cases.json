@@ -312,5 +312,23 @@
   {
     "input": "máy nào tốt",
     "expected": {}
+  },
+  {
+    "input": "Ngân sách 22 triệu thôi",
+    "expected": {
+      "maxPrice": 22000000
+    }
+  },
+  {
+    "input": "ngân sách 15tr",
+    "expected": {
+      "maxPrice": 15000000
+    }
+  },
+  {
+    "input": "điện thoại 20 triệu thôi",
+    "expected": {
+      "maxPrice": 20000000
+    }
   }
 ]

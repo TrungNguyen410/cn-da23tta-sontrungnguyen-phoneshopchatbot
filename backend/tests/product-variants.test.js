@@ -203,8 +203,8 @@ describe('chatbot and migration', () => {
 
     expect(result.product).toMatchObject({ price: 30990000, priceFrom: true });
     expect(result.product.variants).toEqual([
-      { label: '256GB · Đen', price: 30990000, oldPrice: 34990000, inStock: true },
-      { label: '512GB · Đen', price: 37990000, oldPrice: 40990000, inStock: true },
+      { label: '256GB · Đen', storage: '256GB', ram: '', color: 'Đen', price: 30990000, oldPrice: 34990000, inStock: true, stock: 2 },
+      { label: '512GB · Đen', storage: '512GB', ram: '', color: 'Đen', price: 37990000, oldPrice: 40990000, inStock: true, stock: 1 },
     ]);
     expect(cards[0]).toMatchObject({ hasVariants: true });
   });

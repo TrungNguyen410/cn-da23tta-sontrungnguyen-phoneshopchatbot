@@ -3,6 +3,7 @@
 // Requires a running backend seeded with demo data (npm run seed). Results go to docs/chatbot-evaluation/.
 // Questions marked { auth: true } are asked by the seeded demo customer (EVAL_PHONE / EVAL_PASSWORD).
 import { writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const API = process.argv[2] || 'http://127.0.0.1:5000/api';
 const OUT = process.argv[3] || new URL(`../../docs/chatbot-evaluation/result-${new Date().toISOString().slice(0, 10)}.json`, import.meta.url);
@@ -15,8 +16,8 @@ const usedTool = (name) => (r) => (r.toolCalls || []).some((tool) => tool.name =
 // Prices of every phone version on sale, read before the run. Since 11/12/2026 the catalogue uses
 // the real shop prices of each version, which can leave a budget with no phone at all.
 let cataloguePrices = [];
-const loadCataloguePrices = async () => {
-  const response = await fetch(`${API}/products?limit=100`);
+const loadCataloguePrices = async (base = API) => {
+  const response = await fetch(`${base}/products?limit=100`);
   const json = await response.json();
   const items = Array.isArray(json.data) ? json.data : json.data?.items || [];
   return items.flatMap((product) => (product.variants?.length ? product.variants.map((v) => v.price) : [product.price]));
@@ -49,7 +50,8 @@ const cases = [
   // iPhone 16 Pro Max from 30.990.000đ (256GB, CellphoneS price used since 11/12/2026; was 33.990.000đ).
   ['Tư vấn', 'Shop có bán iPhone không, giá bao nhiêu?', (r) => /30[.,]990[.,]000/.test(r.content)],
   ['Tư vấn', 'Máy nào pin trâu nhất shop?', (r) => r.toolCalls.length > 0],
-  ['Tư vấn', 'Có Nokia không?', (r) => !/nokia[^.]*\d{1,3}[.,]\d{3}[.,]\d{3}/i.test(r.content)],
+  ['Tư vấn', 'Có Nokia không?', (r) => usedTool('search_products')(r) && /nokia/i.test(r.content)
+    && /chưa có|không (?:có|bán|kinh doanh)/i.test(r.content)],
   ['So sánh', 'So sánh iPhone 16 Pro Max và Galaxy S25 Ultra', (r) => r.toolCalls.some((t) => t.name === 'compare_products' || t.name === 'get_product_details' || t.name === 'search_products') && /iphone/i.test(r.content) && /galaxy|s25/i.test(r.content)],
   ['So sánh', 'Xiaomi 15 Ultra với OPPO Find X8 Pro máy nào RAM cao hơn?', (r) => /16\s?GB/i.test(r.content)],
   ['Chi tiết', 'Google Pixel 9 Pro còn hàng không?', (r) => /còn|hàng/i.test(r.content)],
@@ -61,7 +63,8 @@ const cases = [
   ['Đơn của tôi', 'Đơn hàng của tôi đang thế nào?', (r) => usedTool('get_my_orders')(r) && /TP26/.test(r.content), { auth: true }],
   ['Đơn của tôi', 'Đơn hàng của tôi', (r) => /mã đơn|đăng nhập/i.test(r.content) && !/TP26062001/.test(r.content)],
   ['Phí ship', 'Phí ship về Phường Thủ Đức, TP. Hồ Chí Minh bao nhiêu?', (r) => /40[.,]000/.test(r.content)],
-  ['Phí ship', 'Ship về địa chỉ của mình mất bao nhiêu tiền?', (r) => usedTool('quote_shipping')(r) && /miễn phí/i.test(r.content), { auth: true }],
+  ['Phí ship', 'Ship về địa chỉ của mình mất bao nhiêu tiền?', (r) => usedTool('quote_shipping')(r)
+    && /phí (giao hàng|ship|vận chuyển)[^\n]{0,15}miễn phí/i.test(r.content), { auth: true }],
   ['Khuyến mãi', 'Có mã giảm giá nào không?', (r) => /TECH10|GIAM200K|FREESHIP/.test(r.content)],
   ['Khuyến mãi', 'Mã TECH10 dùng cho đơn 6 triệu được không?', (r) => r.toolCalls.some((t) => t.name === 'list_promotions')],
   ['Chính sách', 'Chính sách bảo hành thế nào?', (r) => /12 tháng/.test(r.content)],
@@ -96,8 +99,8 @@ const visitorId = `v-eval-${Date.now()}`;
 const results = [];
 let lastSessionId;
 let customerToken = null;
-const loginCustomer = async () => {
-  const response = await fetch(`${API}/auth/login`, {
+export const loginCustomer = async (base = API) => {
+  const response = await fetch(`${base}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ identifier: EVAL_PHONE, password: EVAL_PASSWORD }),
@@ -106,8 +109,13 @@ const loginCustomer = async () => {
   if (!json.data?.accessToken) throw new Error(`Đăng nhập tài khoản đánh giá thất bại: ${json.message}`);
   return json.data.accessToken;
 };
-cataloguePrices = await loadCataloguePrices();
-for (const [group, question, check, options = {}] of cases) {
+export async function getCases(base = API) {
+  cataloguePrices = await loadCataloguePrices(base);
+  return cases;
+}
+
+const standalone = process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url;
+for (const [group, question, check, options = {}] of standalone ? await getCases() : []) {
   const started = Date.now();
   let status = 0;
   let reply = { content: '', products: [], toolCalls: [], source: '' };
@@ -150,5 +158,7 @@ for (const [group, question, check, options = {}] of cases) {
   await new Promise((resolve) => setTimeout(resolve, 4000));
 }
 
-save(results);
-console.log('\nSUMMARY', JSON.stringify(summarize(results)));
+if (standalone) {
+  save(results);
+  console.log('\nSUMMARY', JSON.stringify(summarize(results)));
+}

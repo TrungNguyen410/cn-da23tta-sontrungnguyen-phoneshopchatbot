@@ -1,0 +1,521 @@
+[
+  {
+    "_id": "phone-2",
+    "name": "Galaxy S25 Ultra",
+    "price": 25490000,
+    "variants": [
+      {
+        "id": "256gb-xanh-duong",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Xanh dương",
+        "price": 25490000,
+        "oldPrice": 33380000,
+        "stock": 9,
+        "sold": 15
+      },
+      {
+        "id": "256gb-den",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Đen",
+        "price": 25490000,
+        "oldPrice": 33380000,
+        "stock": 5,
+        "sold": 8
+      },
+      {
+        "id": "256gb-xam",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Xám",
+        "price": 25490000,
+        "oldPrice": 33380000,
+        "stock": 10,
+        "sold": 8
+      },
+      {
+        "id": "256gb-trang-bac",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Trắng bạc",
+        "price": 25490000,
+        "oldPrice": 33380000,
+        "stock": 6,
+        "sold": 8
+      },
+      {
+        "id": "512gb-xanh-duong",
+        "ram": "",
+        "storage": "512GB",
+        "color": "Xanh dương",
+        "price": 25990000,
+        "oldPrice": 39490000,
+        "stock": 2,
+        "sold": 8
+      },
+      {
+        "id": "512gb-den",
+        "ram": "",
+        "storage": "512GB",
+        "color": "Đen",
+        "price": 25990000,
+        "oldPrice": 39490000,
+        "stock": 7,
+        "sold": 8
+      },
+      {
+        "id": "512gb-xam",
+        "ram": "",
+        "storage": "512GB",
+        "color": "Xám",
+        "price": 25990000,
+        "oldPrice": 39490000,
+        "stock": 3,
+        "sold": 8
+      },
+      {
+        "id": "512gb-trang-bac",
+        "ram": "",
+        "storage": "512GB",
+        "color": "Trắng bạc",
+        "price": 25990000,
+        "oldPrice": 39490000,
+        "stock": 8,
+        "sold": 8
+      },
+      {
+        "id": "1tb-xanh-duong",
+        "ram": "",
+        "storage": "1TB",
+        "color": "Xanh dương",
+        "price": 35490000,
+        "oldPrice": 43980000,
+        "stock": 4,
+        "sold": 8
+      },
+      {
+        "id": "1tb-den",
+        "ram": "",
+        "storage": "1TB",
+        "color": "Đen",
+        "price": 35490000,
+        "oldPrice": 43980000,
+        "stock": 9,
+        "sold": 8
+      },
+      {
+        "id": "1tb-xam",
+        "ram": "",
+        "storage": "1TB",
+        "color": "Xám",
+        "price": 35490000,
+        "oldPrice": 43980000,
+        "stock": 5,
+        "sold": 8
+      },
+      {
+        "id": "1tb-trang-bac",
+        "ram": "",
+        "storage": "1TB",
+        "color": "Trắng bạc",
+        "price": 35490000,
+        "oldPrice": 43980000,
+        "stock": 10,
+        "sold": 8
+      }
+    ],
+    "stock": 78
+  },
+  {
+    "_id": "phone-8",
+    "name": "Google Pixel 9 Pro",
+    "price": 23990000,
+    "stock": 0,
+    "variants": []
+  },
+  {
+    "_id": "phone-6",
+    "name": "HONOR Magic7 Pro",
+    "price": 24990000,
+    "stock": 30,
+    "variants": []
+  },
+  {
+    "_id": "phone-4",
+    "name": "OPPO Find X8 Pro",
+    "price": 29990000,
+    "variants": [
+      {
+        "id": "16gb-512gb-trang",
+        "ram": "16GB",
+        "storage": "512GB",
+        "color": "Trắng",
+        "price": 29990000,
+        "oldPrice": 0,
+        "stock": 9,
+        "sold": 85
+      },
+      {
+        "id": "16gb-512gb-den",
+        "ram": "16GB",
+        "storage": "512GB",
+        "color": "Đen",
+        "price": 29990000,
+        "oldPrice": 0,
+        "stock": 5,
+        "sold": 84
+      }
+    ],
+    "stock": 14
+  },
+  {
+    "_id": "phone-3",
+    "name": "Xiaomi 15 Ultra",
+    "price": 24990000,
+    "variants": [
+      {
+        "id": "16gb-512gb-bac",
+        "ram": "16GB",
+        "storage": "512GB",
+        "color": "Bạc",
+        "price": 24990000,
+        "oldPrice": 34360000,
+        "stock": 8,
+        "sold": 46
+      },
+      {
+        "id": "16gb-512gb-den",
+        "ram": "16GB",
+        "storage": "512GB",
+        "color": "Đen",
+        "price": 24990000,
+        "oldPrice": 34360000,
+        "stock": 4,
+        "sold": 45
+      },
+      {
+        "id": "16gb-1tb-bac",
+        "ram": "16GB",
+        "storage": "1TB",
+        "color": "Bạc",
+        "price": 26990000,
+        "oldPrice": 38250000,
+        "stock": 9,
+        "sold": 45
+      }
+    ],
+    "stock": 21
+  },
+  {
+    "_id": "phone-9",
+    "name": "iPhone 15",
+    "price": 21990000,
+    "variants": [
+      {
+        "id": "128gb-xanh-duong",
+        "ram": "",
+        "storage": "128GB",
+        "color": "Xanh dương",
+        "price": 21990000,
+        "oldPrice": 22990000,
+        "stock": 0,
+        "sold": 21
+      },
+      {
+        "id": "128gb-xanh-la",
+        "ram": "",
+        "storage": "128GB",
+        "color": "Xanh lá",
+        "price": 21990000,
+        "oldPrice": 22990000,
+        "stock": 0,
+        "sold": 21
+      },
+      {
+        "id": "128gb-hong",
+        "ram": "",
+        "storage": "128GB",
+        "color": "Hồng",
+        "price": 21990000,
+        "oldPrice": 22990000,
+        "stock": 0,
+        "sold": 21
+      },
+      {
+        "id": "128gb-vang",
+        "ram": "",
+        "storage": "128GB",
+        "color": "Vàng",
+        "price": 21990000,
+        "oldPrice": 22990000,
+        "stock": 0,
+        "sold": 21
+      },
+      {
+        "id": "128gb-den",
+        "ram": "",
+        "storage": "128GB",
+        "color": "Đen",
+        "price": 21990000,
+        "oldPrice": 22990000,
+        "stock": 1,
+        "sold": 21
+      },
+      {
+        "id": "256gb-xanh-duong",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Xanh dương",
+        "price": 24990000,
+        "oldPrice": 25990000,
+        "stock": 0,
+        "sold": 21
+      },
+      {
+        "id": "256gb-xanh-la",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Xanh lá",
+        "price": 24990000,
+        "oldPrice": 25990000,
+        "stock": 0,
+        "sold": 21
+      },
+      {
+        "id": "256gb-hong",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Hồng",
+        "price": 24990000,
+        "oldPrice": 25990000,
+        "stock": 1,
+        "sold": 21
+      },
+      {
+        "id": "256gb-vang",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Vàng",
+        "price": 24990000,
+        "oldPrice": 25990000,
+        "stock": 0,
+        "sold": 21
+      },
+      {
+        "id": "256gb-den",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Đen",
+        "price": 24990000,
+        "oldPrice": 25990000,
+        "stock": 0,
+        "sold": 21
+      }
+    ],
+    "stock": 2
+  },
+  {
+    "_id": "phone-1",
+    "name": "iPhone 16 Pro Max",
+    "price": 30990000,
+    "variants": [
+      {
+        "id": "256gb-titan-den",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Titan Đen",
+        "price": 30990000,
+        "oldPrice": 34990000,
+        "stock": 10,
+        "sold": 15
+      },
+      {
+        "id": "256gb-titan-trang",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Titan Trắng",
+        "price": 30990000,
+        "oldPrice": 34990000,
+        "stock": 6,
+        "sold": 5
+      },
+      {
+        "id": "256gb-titan-tu-nhien",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Titan Tự Nhiên",
+        "price": 30990000,
+        "oldPrice": 34990000,
+        "stock": 2,
+        "sold": 5
+      },
+      {
+        "id": "256gb-titan-sa-mac",
+        "ram": "",
+        "storage": "256GB",
+        "color": "Titan Sa Mạc",
+        "price": 30990000,
+        "oldPrice": 34990000,
+        "stock": 7,
+        "sold": 5
+      },
+      {
+        "id": "512gb-titan-den",
+        "ram": "",
+        "storage": "512GB",
+        "color": "Titan Đen",
+        "price": 37990000,
+        "oldPrice": 40990000,
+        "stock": 3,
+        "sold": 5
+      },
+      {
+        "id": "512gb-titan-trang",
+        "ram": "",
+        "storage": "512GB",
+        "color": "Titan Trắng",
+        "price": 37990000,
+        "oldPrice": 40990000,
+        "stock": 8,
+        "sold": 5
+      },
+      {
+        "id": "512gb-titan-tu-nhien",
+        "ram": "",
+        "storage": "512GB",
+        "color": "Titan Tự Nhiên",
+        "price": 37990000,
+        "oldPrice": 40990000,
+        "stock": 4,
+        "sold": 5
+      },
+      {
+        "id": "512gb-titan-sa-mac",
+        "ram": "",
+        "storage": "512GB",
+        "color": "Titan Sa Mạc",
+        "price": 38990000,
+        "oldPrice": 40990000,
+        "stock": 9,
+        "sold": 5
+      },
+      {
+        "id": "1tb-titan-den",
+        "ram": "",
+        "storage": "1TB",
+        "color": "Titan Đen",
+        "price": 42990000,
+        "oldPrice": 46990000,
+        "stock": 5,
+        "sold": 5
+      },
+      {
+        "id": "1tb-titan-trang",
+        "ram": "",
+        "storage": "1TB",
+        "color": "Titan Trắng",
+        "price": 42990000,
+        "oldPrice": 46990000,
+        "stock": 10,
+        "sold": 5
+      },
+      {
+        "id": "1tb-titan-tu-nhien",
+        "ram": "",
+        "storage": "1TB",
+        "color": "Titan Tự Nhiên",
+        "price": 42990000,
+        "oldPrice": 46990000,
+        "stock": 6,
+        "sold": 5
+      },
+      {
+        "id": "1tb-titan-sa-mac",
+        "ram": "",
+        "storage": "1TB",
+        "color": "Titan Sa Mạc",
+        "price": 42990000,
+        "oldPrice": 46990000,
+        "stock": 2,
+        "sold": 5
+      }
+    ],
+    "stock": 72
+  },
+  {
+    "_id": "phone-7",
+    "name": "realme GT 7 Pro",
+    "price": 11499000,
+    "variants": [
+      {
+        "id": "12gb-256gb-xam",
+        "ram": "12GB",
+        "storage": "256GB",
+        "color": "Xám",
+        "price": 12799000,
+        "oldPrice": 0,
+        "stock": 8,
+        "sold": 48
+      },
+      {
+        "id": "12gb-256gb-trang",
+        "ram": "12GB",
+        "storage": "256GB",
+        "color": "Trắng",
+        "price": 12799000,
+        "oldPrice": 0,
+        "stock": 4,
+        "sold": 44
+      },
+      {
+        "id": "12gb-256gb-cam",
+        "ram": "12GB",
+        "storage": "256GB",
+        "color": "Cam",
+        "price": 12799000,
+        "oldPrice": 0,
+        "stock": 9,
+        "sold": 44
+      },
+      {
+        "id": "16gb-256gb-xam",
+        "ram": "16GB",
+        "storage": "256GB",
+        "color": "Xám",
+        "price": 11499000,
+        "oldPrice": 0,
+        "stock": 5,
+        "sold": 44
+      },
+      {
+        "id": "16gb-256gb-trang",
+        "ram": "16GB",
+        "storage": "256GB",
+        "color": "Trắng",
+        "price": 11499000,
+        "oldPrice": 0,
+        "stock": 10,
+        "sold": 44
+      },
+      {
+        "id": "16gb-256gb-cam",
+        "ram": "16GB",
+        "storage": "256GB",
+        "color": "Cam",
+        "price": 11499000,
+        "oldPrice": 0,
+        "stock": 6,
+        "sold": 44
+      }
+    ],
+    "stock": 42
+  },
+  {
+    "_id": "phone-5",
+    "name": "vivo X200 Pro",
+    "price": 25990000,
+    "stock": 26,
+    "variants": []
+  }
+]

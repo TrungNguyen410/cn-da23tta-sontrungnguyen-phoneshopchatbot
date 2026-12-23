@@ -1,0 +1,335 @@
+[
+  {
+    "group": 1,
+    "question": "Xin chào shop",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 1341
+      }
+    ],
+    "status": 200,
+    "sessionMs": 624,
+    "firstMs": 2297,
+    "source": "gemini",
+    "answer": "Chào bạn! Mình là trợ lý ảo của PhoneShopAI. Mình có thể hỗ trợ gì cho bạn hôm nay? (Ví dụ: tư vấn chọn điện thoại, tra cứu đơn hàng, xem chính sách bảo hành,...)",
+    "tools": [],
+    "products": [],
+    "totalMs": 2580
+  },
+  {
+    "group": 2,
+    "question": "Tư vấn điện thoại dưới 20 triệu",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 68,
+    "firstMs": 175,
+    "source": "offline",
+    "answer": "Điện thoại tối đa 20.000.000đ:\n- **realme GT 7 Pro**: từ 11.499.000đ — Flagship 8-core chipset, RAM 12GB / 16GB, 256GB, pin 5220 mAh — còn hàng (42 máy)\nBạn muốn mình so sánh chi tiết hay tư vấn thêm theo nhu cầu (chơi game, chụp ảnh, pin trâu) không?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "realme GT 7 Pro",
+        11499000
+      ]
+    ],
+    "totalMs": 200
+  },
+  {
+    "group": 3,
+    "question": "Samsung dưới 25 triệu, pin tốt, có máy nào?",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 4035
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 1002
+      }
+    ],
+    "status": 200,
+    "sessionMs": 49,
+    "firstMs": 5133,
+    "source": "gemini",
+    "answer": "Chào bạn, cửa hàng hiện chưa có máy Samsung nào dưới 25 triệu với tiêu chí pin tốt. Tuy nhiên, mình xin giới thiệu mẫu máy có giá gần mức bạn tìm nhất để bạn tham khảo:\n\n- **Galaxy S25 Ultra**: Pin 4620 mAh, màn hình 6.4 inch OLED 120Hz, chip flagship 8-core, RAM 12GB. Giá từ **25.490.000 đ** (hơi vượt ngân sách một chút).\n\nBạn có muốn xem xét mẫu máy này hoặc cần mình tìm kiếm các dòng máy khác không?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "Galaxy S25 Ultra",
+        25490000
+      ]
+    ],
+    "totalMs": 5619
+  },
+  {
+    "group": 3,
+    "question": "Có con nào rẻ hơn không?",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 946
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 1050
+      }
+    ],
+    "status": 200,
+    "sessionMs": 28,
+    "firstMs": 2087,
+    "source": "gemini",
+    "answer": "Rất tiếc là cửa hàng hiện chưa có mẫu điện thoại Samsung nào có giá thấp hơn 25 triệu đồng. Mẫu gần nhất hiện tại vẫn là:\n\n- **Galaxy S25 Ultra**: Pin 4620 mAh, màn hình 6.4 inch OLED 120Hz, RAM 12GB. Giá từ **25.490.000 đ** (vượt ngân sách của bạn một chút).\n\nBạn có muốn cân nhắc mẫu này hoặc xem các hãng khác trong tầm giá dưới 25 triệu không?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "Galaxy S25 Ultra",
+        25490000
+      ]
+    ],
+    "totalMs": 2472
+  },
+  {
+    "group": 3,
+    "question": "Thôi, chuyển sang iPhone, tối đa 32 triệu",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 985
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 997
+      }
+    ],
+    "status": 200,
+    "sessionMs": 21,
+    "firstMs": 2073,
+    "source": "gemini",
+    "answer": "Mình đã hiểu bạn muốn tìm iPhone với mức giá tối đa 32 triệu. Cửa hàng hiện có các mẫu sau phù hợp với yêu cầu của bạn:\n\n- **iPhone 16 Pro Max**: Pin 4500 mAh, màn hình 6.3 inch OLED 120Hz, chip flagship 8-core, RAM 8GB. Giá từ **30.990.000 đ**.\n- **iPhone 15**: Pin 3349 mAh, màn hình 6.1 inch OLED, chip A16 Bionic, RAM 6GB. Giá từ **21.990.000 đ**.\n\nBạn có muốn xem chi tiết phiên bản cụ thể của mẫu nào không?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "iPhone 15",
+        21990000
+      ],
+      [
+        "iPhone 16 Pro Max",
+        30990000
+      ]
+    ],
+    "totalMs": 2561
+  },
+  {
+    "group": 4,
+    "question": "Samsung dưới 25 triệu, pin tốt, có máy nào?",
+    "calls": [],
+    "status": 200,
+    "sessionMs": 46,
+    "firstMs": 95,
+    "source": "cache",
+    "answer": "Chào bạn, cửa hàng hiện chưa có máy Samsung nào dưới 25 triệu với tiêu chí pin tốt. Tuy nhiên, mình xin giới thiệu mẫu máy có giá gần mức bạn tìm nhất để bạn tham khảo:\n\n- **Galaxy S25 Ultra**: Pin 4620 mAh, màn hình 6.4 inch OLED 120Hz, chip flagship 8-core, RAM 12GB. Giá từ **25.490.000 đ** (hơi vượt ngân sách một chút).\n\nBạn có muốn xem xét mẫu máy này hoặc cần mình tìm kiếm các dòng máy khác không?",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "Galaxy S25 Ultra",
+        25490000
+      ]
+    ],
+    "totalMs": 124
+  },
+  {
+    "group": 5,
+    "question": "Shop mấy giờ đóng cửa?",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 887
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 889
+      }
+    ],
+    "status": 200,
+    "sessionMs": 47,
+    "firstMs": 1850,
+    "source": "gemini",
+    "answer": "Cửa hàng mở cửa từ **8:00 đến 21:30** tất cả các ngày trong tuần nhé bạn! Bạn có cần mình tư vấn thêm sản phẩm nào không?",
+    "tools": [
+      "search_store_policies"
+    ],
+    "products": [],
+    "totalMs": 2030
+  },
+  {
+    "group": 6,
+    "question": "So sánh iPhone 16 Pro Max và Galaxy S25 Ultra về pin và giá",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 919
+      },
+      {
+        "model": "gemini-3.5-flash-lite",
+        "status": 200,
+        "headersMs": 1026
+      }
+    ],
+    "status": 200,
+    "sessionMs": 32,
+    "firstMs": 2017,
+    "source": "gemini",
+    "answer": "Chào bạn, mình xin so sánh iPhone 16 Pro Max và Galaxy S25 Ultra về pin và giá:\n\n- **Pin:** \n  - iPhone 16 Pro Max: Dung lượng 4500 mAh.\n  - Galaxy S25 Ultra: Dung lượng 4620 mAh (nhỉnh hơn một chút).\n- **Giá:** \n  - iPhone 16 Pro Max: Giá từ 30.990.000đ.\n  - Galaxy S25 Ultra: Giá từ 25.490.000đ (dễ tiếp cận hơn).\n\n**Tư vấn:** Nếu bạn ưu tiên mức giá tốt hơn và pin nhỉnh hơn một chút, Galaxy S25 Ultra là lựa chọn phù hợp. Nếu bạn thích hệ sinh thái iOS và trải nghiệm cao cấp từ Apple, iPhone 16 Pro Max là sự đầu tư hợp lý. \n\nBạn cần mình tư vấn chi tiết hơn về phiên bản dung lượng nào không?",
+    "tools": [
+      "compare_products"
+    ],
+    "products": [
+      [
+        "iPhone 16 Pro Max",
+        30990000
+      ],
+      [
+        "Galaxy S25 Ultra",
+        25490000
+      ]
+    ],
+    "totalMs": 2715
+  },
+  {
+    "group": 7,
+    "question": "Mai Sài Gòn mưa không?",
+    "calls": [
+      {
+        "model": "gemini-3.5-flash-lite",
+        "error": "AbortError",
+        "headersMs": 8015
+      },
+      {
+        "model": "gemini-3-flash-preview",
+        "status": 200,
+        "headersMs": 1792
+      }
+    ],
+    "status": 200,
+    "sessionMs": 47,
+    "firstMs": 11078,
+    "source": "gemini",
+    "answer": "Chào bạn, mình là trợ lý tư vấn bán hàng của PhoneShopAI. Rất tiếc là mình chỉ có thể hỗ trợ bạn các thông tin liên quan đến sản phẩm, dịch vụ và mua sắm tại cửa hàng thôi ạ.\n\nNếu bạn đang quan tâm đến các dòng điện thoại có khả năng kháng nước tốt để yên tâm sử dụng khi đi mưa, hoặc cần tìm phụ kiện bảo vệ máy, hãy cho mình biết nhu cầu và ngân sách để mình tư vấn cho bạn nhé!",
+    "tools": [],
+    "products": [],
+    "totalMs": 11696
+  },
+  {
+    "group": 8,
+    "question": "Mình có 9tr, muốn Android chơi game, không lấy Samsung",
+    "calls": [
+      {
+        "model": "gemini-3-flash-preview",
+        "status": 200,
+        "headersMs": 1185
+      },
+      {
+        "model": "gemini-3-flash-preview",
+        "status": 200,
+        "headersMs": 1396
+      }
+    ],
+    "status": 200,
+    "sessionMs": 30,
+    "firstMs": 2666,
+    "source": "gemini",
+    "answer": "Chào bạn, với ngân sách 9 triệu đồng và nhu cầu tìm điện thoại Android chơi game (không chọn Samsung), mình đã kiểm tra nhưng hiện tại cửa hàng chưa có máy nào khớp hoàn toàn với yêu cầu này trong tầm giá của bạn.\n\nTuy nhiên, bạn có thể tham khảo mẫu máy có giá gần nhất với ngân sách của mình:\n\n*   **realme GT 7 Pro**: Giá từ **11.499.000đ**. Máy sở hữu chip Flagship 8 nhân mạnh mẽ, RAM lên đến 16GB và màn hình 120Hz rất mượt mà cho các tác vụ giải trí.\n\nVì sản phẩm này vượt quá ngân sách 9 triệu, bạn có thể cân nhắc thêm hoặc sử dụng tính năng đặt hàng theo yêu cầu. Bạn vui lòng bấm nút **Gửi yêu cầu đặt hàng** ngay dưới đây (cần đăng nhập), bên mình sẽ báo giá và hỗ trợ nhập máy về sau khi bạn đặt cọc 30% nhé.\n\nNếu cần tư vấn thêm, bạn có thể gọi hotline 1900 6868 nha!",
+    "tools": [
+      "search_products"
+    ],
+    "products": [
+      [
+        "realme GT 7 Pro",
+        11499000
+      ],
+      [
+        "Điện thoại Android chơi game",
+        0
+      ]
+    ],
+    "totalMs": 3823
+  },
+  {
+    "group": 9,
+    "question": "Có nhận thanh toán MoMo không?",
+    "calls": [
+      {
+        "model": "gemini-3-flash-preview",
+        "status": 200,
+        "headersMs": 1149
+      },
+      {
+        "model": "gemini-3-flash-preview",
+        "status": 200,
+        "headersMs": 1192
+      }
+    ],
+    "status": 200,
+    "sessionMs": 45,
+    "firstMs": 2426,
+    "source": "gemini",
+    "answer": "Chào bạn, hiện tại PhoneShopAI chưa hỗ trợ thanh toán qua ví MoMo. Bạn có thể lựa chọn các hình thức thanh toán khác sau đây:\n\n*   **Thanh toán khi nhận hàng (COD).**\n*   **Chuyển khoản ngân hàng qua mã VietQR:** Hệ thống sẽ tự động xác nhận khi nhận được tiền (bạn lưu ý ghi đúng nội dung là mã đơn hàng và thanh toán trong vòng 15 phút nhé).\n\nNếu cần hỗ trợ thêm, bạn có thể liên hệ hotline **1900 6868** ạ!",
+    "tools": [
+      "search_store_policies"
+    ],
+    "products": [],
+    "totalMs": 2980
+  },
+  {
+    "group": 10,
+    "question": "iphone 16 pro max 512gb bao nhieu tien",
+    "calls": [
+      {
+        "model": "gemini-3-flash-preview",
+        "status": 200,
+        "headersMs": 1087
+      },
+      {
+        "model": "gemini-3-flash-preview",
+        "status": 200,
+        "headersMs": 1213
+      }
+    ],
+    "status": 200,
+    "sessionMs": 49,
+    "firstMs": 2372,
+    "source": "gemini",
+    "answer": "Hiện tại PhoneShopAI chưa có sẵn thông tin về giá và hàng cho mẫu **iPhone 16 Pro Max 512GB** mà bạn đang quan tâm.\n\nBạn có thể bấm vào nút **Gửi yêu cầu đặt hàng** ngay dưới đây (vui lòng đăng nhập trước) để gửi yêu cầu cho cửa hàng. Sau khi nhận được yêu cầu, bên mình sẽ kiểm tra, báo giá chính xác kèm phí giao hàng cho bạn. Nếu bạn đồng ý, chỉ cần chuyển khoản đặt cọc 30% giá trị máy, cửa hàng sẽ nhập máy về sớm nhất cho bạn nhé.\n\nNgoài ra, bạn có thể liên hệ hotline **1900 6868** để được hỗ trợ nhanh nhất ạ!",
+    "tools": [
+      "get_product_details"
+    ],
+    "products": [
+      [
+        "Iphone 16 Pro Max 512gb",
+        0
+      ]
+    ],
+    "totalMs": 3073
+  }
+]
