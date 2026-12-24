@@ -39,6 +39,11 @@ describe('rankByNeed', () => {
     expect(ids(rankByNeed(phones, 'compact'))).toEqual(['a', 'c', 'b']);
   });
 
+  it('ranks a battery given only in hours after the capacities in mAh', () => {
+    const withHours = [{ id: 'iphone', battery: 'Hãng không công bố mAh (xem video tới 33 giờ)' }, ...phones, { id: 'dots', battery: '3.349 mAh' }];
+    expect(ids(rankByNeed(withHours, 'battery'))).toEqual(['b', 'c', 'a', 'dots', 'iphone']);
+  });
+
   it('keeps the original order without a need and does not mutate the input', () => {
     expect(ids(rankByNeed(phones, null))).toEqual(['a', 'b', 'c']);
     rankByNeed(phones, 'battery');

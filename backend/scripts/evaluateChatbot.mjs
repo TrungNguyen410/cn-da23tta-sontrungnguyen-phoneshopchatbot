@@ -4,6 +4,9 @@
 // Questions marked { auth: true } are asked by the seeded demo customer (EVAL_PHONE / EVAL_PASSWORD).
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import checks from './evaluationChecks.cjs';
+
+const { quotedShippingFee } = checks;
 
 const API = process.argv[2] || 'http://127.0.0.1:5000/api';
 const OUT = process.argv[3] || new URL(`../../docs/chatbot-evaluation/result-${new Date().toISOString().slice(0, 10)}.json`, import.meta.url);
@@ -63,8 +66,10 @@ const cases = [
   ['Đơn của tôi', 'Đơn hàng của tôi đang thế nào?', (r) => usedTool('get_my_orders')(r) && /TP26/.test(r.content), { auth: true }],
   ['Đơn của tôi', 'Đơn hàng của tôi', (r) => /mã đơn|đăng nhập/i.test(r.content) && !/TP26062001/.test(r.content)],
   ['Phí ship', 'Phí ship về Phường Thủ Đức, TP. Hồ Chí Minh bao nhiêu?', (r) => /40[.,]000/.test(r.content)],
+  // The demo customer's saved address is within 5 km of the shop: the fee given must be 0 (0đ, 0 đồng, miễn phí), not
+  // a fee followed by the free-shipping condition.
   ['Phí ship', 'Ship về địa chỉ của mình mất bao nhiêu tiền?', (r) => usedTool('quote_shipping')(r)
-    && /phí (giao hàng|ship|vận chuyển)[^\n]{0,15}miễn phí/i.test(r.content), { auth: true }],
+    && quotedShippingFee(r.content) === 0, { auth: true }],
   ['Khuyến mãi', 'Có mã giảm giá nào không?', (r) => /TECH10|GIAM200K|FREESHIP/.test(r.content)],
   ['Khuyến mãi', 'Mã TECH10 dùng cho đơn 6 triệu được không?', (r) => r.toolCalls.some((t) => t.name === 'list_promotions')],
   ['Chính sách', 'Chính sách bảo hành thế nào?', (r) => /12 tháng/.test(r.content)],

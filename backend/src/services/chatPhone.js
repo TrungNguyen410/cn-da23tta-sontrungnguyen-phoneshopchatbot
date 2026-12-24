@@ -9,6 +9,14 @@ const joinUnits = value => String(value)
 const clean = value => joinUnits(normalizeVi(value)).replace(/[^a-z0-9]+/g, ' ').trim();
 const storageOf = text => text.match(/\b(?:\d{2,4}\s*gb|\d+\s*tb)\b/g)
   ?.find(value => /tb/.test(value) || parseInt(value, 10) >= 32)?.replace(/\s/g, '').toUpperCase();
+// "256GB đến 1TB", "từ 512GB tới 1TB": every capacity between the two, both included (on 24/12/2026 only the first
+// was listed). prepare() has already read "đến" between two capacities as "tới".
+const gbOf = size => parseInt(size, 10) * (/tb/i.test(size) ? 1024 : 1);
+const storageRangeOf = text => {
+  const found = text.match(/\b(\d+ ?(?:gb|tb)) toi (\d+ ?(?:gb|tb))\b/);
+  return found ? [found[1], found[2]].map(size => size.replace(/\s/g, '').toUpperCase()).sort((a, b) => gbOf(a) - gbOf(b)) : undefined;
+};
+const inStorageRange = (variant, range) => !range || (gbOf(variant.storage) >= gbOf(range[0]) && gbOf(variant.storage) <= gbOf(range[1]));
 const COLOR_NAMES = '(?:titan )?(?:xanh duong|xanh la|xanh|den|trang bac|trang|tu nhien|sa mac|hong|vang|bac|xam|cam|tim|do)';
 const COLOR = new RegExp(`\\b(mau |ban |titan |^)(${COLOR_NAMES})\\b`, 'g');
 // Colours as the customer wrote them, for answers: "tim" → "tím", "titan sa mac" → "titan sa mạc".
@@ -38,7 +46,8 @@ const colorOf = (text, { strict = true, start = true } = {}) => [...text.matchAl
 const FOLLOW_COLOR = new RegExp(`^(?:con |co |lay |chon |the |vay )?(?:mau |ban |titan )?(${COLOR_NAMES})`
   + '(?: (?:thi sao|con khong|con ko|khong|ko|k|nua|a|nhe|nha|duoc khong|thi))*$');
 // "còn mấy máy", "số lượng": the customer wants the number in stock, not only "còn hàng".
-const COUNT = /\b(may may|bao nhieu may|con may|con bao nhieu|so luong|may cai|may chiec|bao nhieu cai|bao nhieu chiec)\b/;
+// "Còn máy nào pin trâu không?" asks for other phones, not a count (on 24/12/2026 it asked which phone was meant).
+const COUNT = /\b(may may|bao nhieu may|con may(?! (?:nao|khac|gi)\b)|con bao nhieu|so luong|may cai|may chiec|bao nhieu cai|bao nhieu chiec)\b/;
 const ASKS_STOCK = /^con (?:khong|ko|k|hong)$|\bcon (?:khong|ko|k|hong)$/;
 const money = n => Number(n).toLocaleString('vi-VN') + 'đ';
 const MODEL = /\b(?:(?:iphone|pixel|xiaomi|redmi note|realme gt|honor magic|oppo find x|vivo x)\s*\d{1,3}|(?:(?:samsung )?galaxy |samsung )?[saz]\d{2})(?: (?:pro max|pro|ultra|plus|mini|fe))?\b/;
@@ -128,6 +137,31 @@ function recentPhones(history) {
   return { phones, details };
 }
 
+// A question about the specifications of a phone: "iPhone 15 pin bao nhiêu mAh?", "Pixel 9 Pro chip gì?", "camera bao
+// nhiêu MP?", "màn hình mấy inch?", "RAM bao nhiêu?", "có 5G không?", "thông số iPhone 15". On 24/12/2026 these were
+// answered with the versions and their prices. A judgement ("pin có trâu không", "camera đẹp không") or a service
+// ("thay pin") is not one. A RAM or a capacity written with its size ("RAM 8GB", "bộ nhớ 256GB") names a version.
+const SPECS = [
+  ['chip', /\b(chip|chipset|cpu|vi xu ly|bo xu ly)\b/],
+  ['ram', /\bram\b(?! ?\d)/],
+  ['storage', /\b(bo nho(?: trong)?|rom)\b(?! ?\d)/],
+  ['screen', /\b(man hinh|\d*inch|tan so quet|\d*hz)\b/],
+  ['camera', /\b(camera|megapixel|\d*mp|ong kinh)\b/],
+  ['battery', /\b(pin|\d*mah)\b/],
+  ['connectivity', /\b(ket noi|wifi|wi fi|bluetooth|5g)\b/],
+];
+const ALL_SPECS = /\b(thong so|cau hinh)\b/;
+const SPEC_ASK = /\b(bao nhieu|bn|gi|nao|la gi|ra sao|the nao|nhu nao|thong so|cau hinh|may (?:inch|mp|gb|hz|mah|camera|ong kinh))\b|\b(?:khong|ko|k|hong|may)$/;
+const SPEC_JUDGED = /\b(tot|dep|xin|ngon|on|manh|yeu|muot|net|trau|kem|du dung|thay|sua|ep kinh)\b/;
+const specAsked = text => {
+  if (SPEC_JUDGED.test(text) || (!ALL_SPECS.test(text) && !SPEC_ASK.test(text))) return undefined;
+  const asked = ALL_SPECS.test(text) ? SPECS.map(([field]) => field) : SPECS.filter(([, words]) => words.test(text)).map(([field]) => field);
+  return asked.length ? asked : undefined;
+};
+// The rest of a spec question that asks for prices or stock too ("iPhone 15 pin bao nhiêu, giá bao nhiêu?").
+const OTHER_FACT = /\b(gia|tien|con hang|het hang|ton kho|mau gi|mau nao|may mau|con mau|phien ban|dung luong(?! pin))\b/;
+const MODELS = new RegExp(MODEL.source, 'g');
+
 function phoneQuestion(normalized, history) {
   const text = prepare(normalized);
   const { phones, details } = recentPhones(history);
@@ -136,27 +170,37 @@ function phoneQuestion(normalized, history) {
     // compared the cheapest versions (500.000đ apart instead of 8.500.000đ).
     return { compare: phones.slice(0, 2).map(shownName) };
   }
-  if (/\b(so sanh|vs|voi|hay|va|duoi|tren|trieu|ngan sach|tu van|doi tra|bao hanh|tra gop|ship|phu kien|op lung|cu sac|tai nghe|cap|sac|chong nuoc|esim|nfc|khong lay|khong thich|khong muon|khong xai|dung lay|dung mua|thi thoi|thi khoi|tru)\b/.test(text)) return null;
+  // "iPhone 15 pin và camera bao nhiêu?" asks two specifications of one phone; it compares nothing.
+  const spec = (text.match(MODELS) || []).length <= 1 && !/\b(so sanh|vs)\b/.test(text) ? specAsked(text) : undefined;
+  if (!spec && /\b(so sanh|vs|voi|hay|va)\b/.test(text)) return null;
+  if (/\b(duoi|tren|trieu|ngan sach|tu van|doi tra|bao hanh|tra gop|ship|phu kien|op lung|cu sac|tai nghe|cap|sac|chong nuoc|esim|nfc|khong lay|khong thich|khong muon|khong xai|dung lay|dung mua|thi thoi|thi khoi|tru)\b/.test(text)) return null;
 
   // Avoid treating numbers in a budget, a voucher or a shipping address as a model.
   const model = text.match(MODEL)?.[0];
   const ram = text.match(/\b(4|6|8|12|16|24)\s*gb\b/)?.[1];
-  const storage = storageOf(text);
+  const storageRange = storageRangeOf(text);
+  const storage = storageRange ? undefined : storageOf(text);
   const count = COUNT.test(text) || undefined;
   // Right after the model name, or after its capacity ("iPhone 15 128GB hồng"), an unaccented
   // colour word is a colour.
   const afterModel = model ? text.slice(text.indexOf(model) + model.length).trim().replace(VERSION_WORDS, '') : '';
   const followColor = !model && text !== 'con hong' ? text.match(FOLLOW_COLOR)?.[1] : undefined;
-  const color = colorOf(text) || (model && colorOf(afterModel, { strict: false })) || followColor;
+  // In a spec question only a colour written as one is read: "độ phân giải" is not "đỏ".
+  const color = spec && !/\b(mau|titan)\b/.test(text) ? undefined
+    : colorOf(text) || (model && colorOf(afterModel, { strict: false })) || followColor;
   const ordinal = text.match(/\b(?:con|mau|may|chiec) (?:thu )?(dau tien|dau|nhat|hai|ba|[123])\b/)?.[1];
   const fact = /\b(gia|bao nhieu|bn|mau|con hang|het hang|dung luong|phien ban|ton kho)\b/.test(text)
     || Boolean(count) || ASKS_STOCK.test(text);
-  if (!model && !ordinal && !storage && !color && !fact) return null;
-  if (!model && !ordinal && !storage && !fact && !followColor && !/^(?:mau |ban |titan )?(?:xanh|den|trang|hong|vang|bac|xam|cam|tim|do)(?: (?:thi sao|con khong))?$/.test(text)) return null;
-  if (model && !(fact || storage || color || text === model)) return null;
-  if (model) return { name: model.replace(/^samsung (?:galaxy )?/, 'galaxy '), storage, ram, color, exact: true, count };
+  // specOnly: the answer is the specifications alone, without the list of versions and prices.
+  const specs = spec ? { spec, specOnly: !OTHER_FACT.test(text) && !count && !ASKS_STOCK.test(text) } : {};
+  if (!model && !ordinal && !storage && !color && !fact && !spec) return null;
+  if (!model && !ordinal && !storage && !fact && !followColor && !spec && !/^(?:mau |ban |titan )?(?:xanh|den|trang|hong|vang|bac|xam|cam|tim|do)(?: (?:thi sao|con khong))?$/.test(text)) return null;
+  if (model && !(fact || storage || storageRange || color || spec || text === model)) return null;
+  if (model) return { name: model.replace(/^samsung (?:galaxy )?/, 'galaxy '), storage, ram, color, exact: true, count, storageRange, ...specs };
   if (!phones.length || /\b(iphone|samsung|galaxy|xiaomi|oppo|pixel|redmi|vivo|realme|honor|apple|hang nao|dien thoai|gia re|re nhat|dat nhat)\b/.test(text)) return null;
-  if (!ordinal && !storage && !color && !count && !ASKS_STOCK.test(text)
+  // "Pin bao nhiêu?" right after one phone is about that phone; "Có máy nào pin 6000mAh không?" asks for others.
+  if (spec && (/\d/.test(text) || /\b(may nao|con nao|co may|may khac|dong nao|loai nao)\b/.test(text))) return null;
+  if (!ordinal && !storage && !storageRange && !color && !count && !spec && !ASKS_STOCK.test(text)
     && !/\b(mau gi|mau nao|may mau|con mau|con hang|het hang|gia sao|gia bao nhieu|gia the nao|dung luong|phien ban)\b/.test(text)) return null;
   const index = ({ hai: 1, 2: 1, ba: 2, 3: 2 })[ordinal] || 0;
   if (!phones[index] || (!ordinal && phones.length > 1)) return { clarify: phones.map(phone => phone.name) };
@@ -165,19 +209,46 @@ function phoneQuestion(normalized, history) {
   return {
     productId: phone.id,
     ram: ram || (!storage ? previous?.ram : undefined),
-    storage: storage || (/\b(dung luong|phien ban nao)\b/.test(text) ? undefined : previous?.storage),
+    storage: storage || (storageRange || /\b(dung luong|phien ban nao)\b/.test(text) ? undefined : previous?.storage),
+    storageRange,
     // Another capacity of the colour being looked at: "Bản 128GB thì sao?" after "iPhone 15 màu hồng" is the pink 128GB
     // (on 24/12/2026 every 128GB colour was listed). A question about colours ("màu nào cũng được", "còn màu gì")
     // drops it.
     color: color || (!text.includes('mau') ? previous?.color : undefined),
     count,
+    ...specs,
   };
 }
 
+// The specifications asked for, as the shop records them. RAM and capacities come from the versions on sale; a value
+// the shop has not recorded is said to be missing, never read as 0. mAh is the battery's capacity, not hours of use.
+const SPEC_LABELS = {
+  chip: 'Chip', ram: 'RAM', storage: 'Bộ nhớ trong', screen: 'Màn hình', camera: 'Camera sau', battery: 'Pin', connectivity: 'Kết nối',
+};
+function describeSpecs(product, asked) {
+  const specifications = product.specifications || {};
+  const versions = product.variants || [];
+  const sizes = field => [...new Set(versions.map(v => v[field]).filter(Boolean).map(v => (/^\d+$/.test(v) ? v + 'GB' : v)))]
+    .sort((a, b) => gbOf(a) - gbOf(b)).join(' / ');
+  const values = {
+    chip: product.chip || specifications.Chip,
+    ram: sizes('ram') || product.ram || specifications.RAM,
+    storage: sizes('storage') || product.storage || specifications.Storage,
+    screen: product.screen || specifications.Display,
+    camera: product.camera || specifications.Camera,
+    battery: specifications.Battery || product.battery,
+    connectivity: specifications.Connectivity,
+  };
+  const lines = asked.map(field => '- ' + SPEC_LABELS[field] + ': ' + (values[field] || 'cửa hàng chưa có thông tin'));
+  const note = asked.includes('battery') && values.battery
+    ? 'Số mAh là dung lượng pin, chưa phải thời gian dùng: thời gian thực tế còn tùy độ sáng màn hình, mạng và ứng dụng bạn dùng.' : '';
+  return ['Thông số **' + product.name + '**:', ...lines, note].filter(Boolean).join('\n');
+}
+
 function describePhone(product, card, query) {
-  const { storage, ram, color, count } = query;
+  const { storage, ram, color, count, storageRange } = query;
   const matchesRam = value => !ram || parseInt(value, 10) === Number(ram);
-  const variants = product.variants.filter(v => fitsVersion(v, { storage, ram, color }, product));
+  const variants = product.variants.filter(v => fitsVersion(v, { storage, ram, color }, product) && inStorageRange(v, storageRange));
   const title = '**' + product.name + '**';
   if (!product.variants.length && !color && matchesRam(product.ram) && (!storage || clean(product.storage) === storage.toLowerCase())) {
     return { text: title + ' ' + product.storage + ' giá **' + money(product.price) + '**, '
@@ -188,7 +259,7 @@ function describePhone(product, card, query) {
     // "iPhone 16 Pro Max chưa có bản 256GB màu Titan Sa Mạc": the version asked, in the shop's own colour name.
     const shade = color && (product.variants.find(v => fitsVersion(v, { color }, product))?.color || colorWords(color));
     const asked = product.variants.length
-      ? [ram && 'RAM ' + ram + 'GB', storage, shade && 'màu ' + shade].filter(Boolean).join(' ') : '';
+      ? [ram && 'RAM ' + ram + 'GB', storage || storageRange?.join(' đến '), shade && 'màu ' + shade].filter(Boolean).join(' ') : '';
     return { text: title + (asked ? ' chưa có bản ' + asked + '.' : ' chưa có thông tin cho phiên bản bạn hỏi.')
       + (options.length ? ' Các bản còn hàng gồm ' + options.join(', ') + '.' : ''), cards: [] };
   }
@@ -218,6 +289,6 @@ function describePhone(product, card, query) {
 }
 
 module.exports = {
-  phoneQuestion, describePhone, recentPhones, namesModel, modelIn, versionOf, storageOf, joinUnits, ramGb, fitsVersion,
+  phoneQuestion, describePhone, describeSpecs, recentPhones, namesModel, modelIn, versionOf, storageOf, joinUnits, ramGb, fitsVersion,
   withoutVersion, withoutModel, shownName, colorWords,
 };

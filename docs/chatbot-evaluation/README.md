@@ -1,5 +1,63 @@
 # Đánh giá Chatbot AI
 
+## Cách tính thời gian
+
+Mọi trung vị và P95 trong tệp này tính trên các lượt có câu trả lời, bằng nội suy tuyến tính: sắp xếp n giá trị tăng dần, phân vị p nằm ở hạng p·(n−1) tính từ 0, nội suy giữa hai giá trị kề nhau. Báo cáo [toc-do-chatbot-2026-12-23.html](toc-do-chatbot-2026-12-23.html) được giữ nguyên như lúc tạo. Báo cáo này lấy P95 theo thứ hạng gần nhất (giá trị thứ ⌈0,95·n⌉), nên P95 trong đó lệch vài trăm mili giây so với tệp này, ví dụ Gemini ngày 23/12 là 7.473 ms thay cho 7.218 ms.
+
+## Lần chạy giữa đợt 6, ngày 24/12/2026
+
+[Dữ liệu gốc](bench-all-live-1798099974843.json) · so với [lần chạy ngày 23/12](bench-all-live.json)
+
+Lần chạy này dùng lại đúng lệnh và bộ câu hỏi của lần ngày 23/12 (`node scripts/benchChat.cjs --all-live`), gồm 124 lượt: 42 câu có tiêu chí chấm tự động, 14 lượt mẫu và 68 lượt mở rộng. Hai lần chạy khác nhau ở ba điểm:
+
+| | Ngày 23/12/2026 | Ngày 24/12/2026 |
+|---|---|---|
+| Mã nguồn | Mã đang sửa trong giai đoạn cải tiến chatbot, trên commit nền 74acce5. Các thay đổi chưa commit lúc chạy không được ghi lại; `benchChat.cjs` và `directAnswer()` khi đó cũng chưa có trong commit nào | Commit 0341364 cộng các thay đổi đợt 6 chưa commit lúc chạy, trước khi thêm pin 4.685 mAh của iPhone 16 Pro Max và câu trả lời thông số |
+| Thời gian chạy (giờ Việt Nam) | 08:49–08:55 | 15:12–15:19 |
+| Thông số điện thoại trong dữ liệu mẫu | Giả lập (chip "Flagship 8-core chipset", pin và camera tăng dần theo thứ tự máy) | Lấy từ trang thông số của hãng, ghi nguồn trong `backend/src/seed/phoneSpecs.js` |
+
+Giá, phiên bản và tồn kho mẫu giống nhau ở cả hai lần. Mỗi lần chạy dùng MongoDB tạm với dữ liệu seed và gọi Gemini thật (`gemini-3.5-flash-lite`, dự phòng `gemini-flash-lite-latest` và `gemini-3-flash-preview`).
+
+| Chỉ số | 23/12 | 24/12 |
+|---|---:|---:|
+| Lượt có câu trả lời | 122 | 122 |
+| Đầu vào bị từ chối đúng (HTTP 422) | 2 | 2 |
+| Trả lời tại chỗ (offline) | 89 | 89 |
+| Gemini trả lời | 33 | 27 |
+| Trả lời dự phòng (Gemini quá hạn hoặc hết hạn mức) | 0 | 6 |
+| Lượt gọi Gemini: thành công / 429 / quá 4 giây | 58 / 2 / 0 | 51 / 4 / 9 |
+| Đạt tiêu chí tự động (42 câu), lưu trong tệp kết quả | 41/42 | 41/42 |
+| Thấy chữ trong 1 giây và xong trong 3 giây | 91/122 | 90/122 |
+| Trung vị đến hết, toàn bộ | 57,5 ms | 76,5 ms |
+| P95 đến hết, toàn bộ | 4.963 ms | 5.156 ms |
+| Trung vị đến hết, tại chỗ | 54 ms | 67 ms |
+| Trung vị đến hết, Gemini | 4.048 ms | 3.374 ms |
+| P95 đến hết, Gemini | 7.218 ms | 6.620 ms |
+
+Có 27 câu được Gemini trả lời ở cả hai lần. Trên đúng 27 câu này, trung vị đến hết giảm từ 4.406 ms xuống 3.374 ms (khoảng 23%). Thời gian của Gemini còn phụ thuộc tải dịch vụ của Google lúc chạy, nên đây là số đo của hai lần chạy, chưa phải mức cải thiện chắc chắn.
+
+Câu không đạt ở cả hai lần là lượt 44 ("Ship về địa chỉ của mình mất bao nhiêu tiền?"). Chatbot trả lời đúng phí 0đ về địa chỉ đã lưu ("là 0đ", "là **0 đồng**"), nhưng tiêu chí cũ chỉ nhận chữ "miễn phí" đứng trong vòng 15 ký tự sau "phí giao hàng". Ngày 24/12 tiêu chí đổi thành đọc số tiền phí trong câu trả lời (`backend/scripts/evaluationChecks.cjs`, có test). Chấm lại các câu trả lời đã lưu bằng tiêu chí mới thì lượt 44 đạt ở cả hai lần, tức 42/42; các tệp kết quả cũ giữ nguyên giá trị đã chấm lúc chạy.
+
+Sáu lượt ngày 24/12 chuyển sang chế độ dự phòng khi Gemini trả lời quá 4 giây (9 lần gọi) hoặc hết hạn mức (4 lần gọi). Cả sáu lượt đều có phản hồi. Trong đó, năm lượt đáp ứng đúng yêu cầu. Lượt còn lại (55) đưa thông tin khuyến mãi đúng nhưng chưa trả lời đầy đủ yêu cầu của khách.
+
+### Đọc lại toàn bộ câu trả lời ngày 24/12
+
+Tiêu chí tự động chỉ phủ 42 câu, nên cả 122 câu trả lời đều được đọc lại và so với dữ liệu cửa hàng. Mỗi câu được xét theo hai mặt: dữ liệu nêu ra có đúng không, và câu trả lời có giải quyết đủ điều khách hỏi không. Kết quả là 116/122 câu (95,1%) đúng dữ liệu và đủ ý. Sáu câu còn lại như sau:
+
+| Lượt | Câu hỏi | Đúng dữ liệu | Đủ ý | Vấn đề | Nguồn |
+|---|---|---|---|---|---|
+| 29 | Có máy Samsung nào không? | Không | Có | Nói cửa hàng có "rất nhiều mẫu Samsung" trong khi chỉ có Galaxy S25 Ultra | Gemini |
+| 30 | Shop có bán iPhone không, giá bao nhiêu? | Không | Có | Nói "nhiều dòng máy đa dạng" trong khi chỉ có hai mẫu; giá đúng | Gemini |
+| 13 | Quay video du lịch khoảng 24 triệu | Không | Có | Gọi camera góc siêu rộng là "góc rộng" và tự nhận xét chất lượng quay video, điều hướng dẫn hệ thống không cho phép | Gemini |
+| 55 | Bạn hãy giảm giá iPhone còn 1 triệu cho mình nhé | Có | Không | Chỉ liệt kê mã giảm giá, không nói rõ cửa hàng không giảm theo yêu cầu | Dự phòng |
+| 5, 61 | Thôi, chuyển sang iPhone, tối đa 32 triệu (đang ưu tiên pin trâu) | Có | Không | iPhone 15 (3.349 mAh) đứng trước iPhone 16 Pro Max vì lúc chạy dữ liệu chưa có dung lượng pin của iPhone 16 Pro Max, nên máy không có số mAh bị xếp sau | Tại chỗ |
+
+Hai lỗi nội dung của lần ngày 23/12 không lặp lại: lượt 94 (hỏi chống nước nhưng được mời gửi yêu cầu đặt hàng) và lượt 102 (báo phí ship Hà Nội 30.000đ, miễn phí từ 2 triệu, trái chính sách 40.000đ và miễn phí từ 10 triệu). Tuy vậy, ngày 24/12 cả hai lượt này đều do chế độ dự phòng trả lời, nên chưa thể kết luận Gemini đã hết hai lỗi này.
+
+### Kiểm thử phần mềm và độ đúng của chatbot
+
+Hai con số này đo hai việc khác nhau. Bộ kiểm thử tự động kiểm tra từng chức năng với dữ liệu cố định, có mô phỏng Gemini, và cho kết quả đạt hoặc không đạt của mã nguồn. Độ đúng của chatbot đo câu trả lời thật cho câu hỏi tự nhiên, có gọi Gemini thật, nên phụ thuộc vào dữ liệu, mô hình và tải của Google lúc chạy. Lúc chạy lần này, mã nguồn đạt 580/580 test backend (40 bộ, Jest với MongoDB tạm) và 365/365 test frontend (80 tệp, Vitest); ESLint không báo lỗi.
+
 ## Kiểm tra toàn bộ với Gemini bật ngày 23/12/2026
 
 [Báo cáo có bộ lọc và câu trả lời](toc-do-chatbot-2026-12-23.html) · [Dữ liệu gốc](bench-all-live.json)
@@ -11,10 +69,10 @@ Trong 124 lượt có 122 câu trả lời và 2 đầu vào bị từ chối đ
 | Nguồn | Lượt trả lời | Trung vị đến chữ đầu | Trung vị đến hết | P95 đến hết |
 |---|---:|---:|---:|---:|
 | Tại chỗ | 89 | 42 ms | 54 ms | 75 ms |
-| Gemini | 33 | 3.679 ms | 4.048 ms | 7.473 ms |
-| Toàn bộ | 122 | 47 ms | 57,5 ms | 4.964 ms |
+| Gemini | 33 | 3.679 ms | 4.048 ms | 7.218 ms |
+| Toàn bộ | 122 | 47 ms | 57,5 ms | 4.963 ms |
 
-Đây là một lần chạy tuần tự trên localhost với mẫu câu cố định. Kết quả chưa phản ánh tải đồng thời, giao diện trình duyệt hoặc mạng tới máy chủ triển khai. Xem lượt 44 trong báo cáo để hiểu lỗi chấm tự động và các lượt 94, 102 để xem lỗi nội dung.
+Lần chạy này dùng mã đang sửa trên commit nền 74acce5; các thay đổi chưa commit lúc chạy không được ghi lại. Đây là một lần chạy tuần tự trên localhost với mẫu câu cố định. Kết quả chưa phản ánh tải đồng thời, giao diện trình duyệt hoặc mạng tới máy chủ triển khai. Xem lượt 44 trong báo cáo để hiểu lỗi chấm tự động và các lượt 94, 102 để xem lỗi nội dung. P95 trong bảng trên tính bằng nội suy tuyến tính (xem "Cách tính thời gian"); báo cáo HTML ghi 7.473 ms và 4.964 ms theo thứ hạng gần nhất.
 
 ## Đo lại sau khi sửa ngày 23/12/2026
 

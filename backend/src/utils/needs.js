@@ -31,9 +31,16 @@ const numberIn = (value) => {
   return match ? Number(match[0]) : 0;
 };
 
+// The capacity in mAh. "Hãng không công bố mAh (xem video tới 33 giờ)" has none: it is ranked after the phones
+// whose capacity is known, not read as 33 mAh.
+const mahIn = (value) => {
+  const match = /(\d[\d.,]*)\s*mah\b/i.exec(String(value || ''));
+  return match ? Number(match[1].replace(/[.,]/g, '')) : 0;
+};
+
 // Higher score = better fit for the need.
 const SCORES = {
-  battery: (phone) => numberIn(phone.battery),
+  battery: (phone) => mahIn(phone.battery),
   camera: (phone) => numberIn(phone.camera),
   gaming: (phone) => numberIn(phone.ram) * 1e9 + Number(phone.price || 0),
   big_screen: (phone) => numberIn(phone.screen),

@@ -1069,7 +1069,8 @@ const handlers = {
         startDate: { $lt: new Date(dayStart.getTime() + DAY_MS) },
         endDate: { $gte: dayStart },
       },
-      { sort: { createdAt: -1 }, limit: 10 },
+      // Codes seeded in the same millisecond came back in a different order from one run to the next.
+      { sort: { createdAt: -1, _id: 1 }, limit: 10 },
     );
     return {
       vouchers: vouchers

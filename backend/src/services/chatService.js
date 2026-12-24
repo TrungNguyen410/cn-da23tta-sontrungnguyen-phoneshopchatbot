@@ -9,7 +9,7 @@ const userRepository = require('../repositories/userRepository');
 const geminiProvider = require('./aiProviders/geminiProvider');
 const chatTools = require('./chatTools');
 const {
-  phoneQuestion, describePhone, recentPhones, namesModel, modelIn, versionOf, joinUnits, withoutVersion, withoutModel, shownName,
+  phoneQuestion, describePhone, describeSpecs, recentPhones, namesModel, modelIn, versionOf, joinUnits, withoutVersion, withoutModel, shownName,
   colorWords,
 } = require('./chatPhone');
 const { ORDER_NUMBER_PATTERN } = require('../utils/orderNumber');
@@ -80,7 +80,7 @@ const buildSystemInstruction = (store = {}, user = null) => [
   '2. Mọi thông tin về sản phẩm, giá, tồn kho, khuyến mãi, đơn hàng, chính sách PHẢI lấy từ công cụ (function). Tuyệt đối không tự bịa giá, cấu hình hay chính sách, không thêm chi tiết mà công cụ không trả về (tình trạng máy mới/cũ, màu sắc, quà tặng, đánh giá chất lượng).',
   '2b. Không gán cho máy tính năng mà dữ liệu công cụ không ghi (chống nước, chống rung, quay 4K/8K, loa, micro, sạc không dây...). Kết quả có note hoặc keywordMatched = false thì làm đúng theo note: nói rõ trước là cửa hàng chưa có thông tin/chưa có máy đúng yêu cầu đó (không nhắc tới "công cụ" hay "hệ thống" với khách), sau đó mới giới thiệu máy để tham khảo.',
   '3. Khi tư vấn chọn máy: hỏi thêm ngân sách/nhu cầu nếu khách chưa nói; gợi ý 2-3 máy phù hợp nhất kèm lý do ngắn và giá. Nếu công cụ báo outOfBudget thì nói rõ cửa hàng chưa có máy trong tầm giá đó và giới thiệu các máy giá gần nhất.',
-  '3b. Khi gọi search_products: giá truyền bằng số đồng đầy đủ (20 triệu = 20000000). "trên / hơn / ngoài / từ X trở lên" → minPrice = X; "dưới / không quá / X đổ lại" → maxPrice = X; "từ A đến B" → minPrice = A, maxPrice = B; "tầm / khoảng X" → minPrice = 80% X, maxPrice = X; chỉ nói "X" → minPrice = X, maxPrice = X + 10%. Khách nêu nhu cầu thì truyền need (battery, camera, gaming, big_screen, compact); quay video, làm YouTube/TikTok, vlog là need camera. Khách nêu RAM thì truyền minRam (số GB), không đưa RAM vào keyword.',
+  '3b. Khi gọi search_products: giá truyền bằng số đồng đầy đủ (20 triệu = 20000000). "trên / hơn / ngoài / từ X trở lên" → minPrice = X; "dưới / không quá / X đổ lại" → maxPrice = X; "từ A đến B" → minPrice = A, maxPrice = B; "tầm / khoảng X" → minPrice = 80% X, maxPrice = X; chỉ nói "X" → minPrice = X, maxPrice = X + 10%. Khách nêu nhu cầu thì truyền need (battery, camera, gaming, big_screen, compact); quay video, làm YouTube/TikTok, vlog là need camera. Khách nêu RAM thì truyền minRam (số GB), không đưa RAM vào keyword. Chỉ truyền minPrice, maxPrice khi khách nêu số tiền trong câu này hoặc các lượt trước; khách chỉ nói "giá rẻ", "rẻ nhất", "bình dân", "sinh viên" thì không tự đặt mức giá mà truyền sortBy price_asc.',
   '3c. Khách tìm hoặc muốn mua máy có một tính năng, kiểu máy (chống nước, gập, NFC, sạc không dây...) thì gọi search_products với keyword là tính năng đó. Không dùng search_store_policies cho câu hỏi tìm máy: công cụ đó chỉ dành cho câu hỏi về chính sách.',
   '3c. Mở đầu câu tư vấn bằng điều kiện đã hiểu (khoảng giá, hãng, nhu cầu). Chỉ nêu sản phẩm có trong kết quả công cụ của lượt hiện tại.',
   '4. Khi so sánh: nêu khác biệt chính (chip, RAM, camera, pin, giá) và kết luận nên chọn máy nào cho nhu cầu nào. Khách nêu dung lượng thì ghi dung lượng đó trong tên gửi compare_products ("iPhone 16 Pro Max 512GB"); so hai phiên bản của cùng một máy thì nêu giá và tồn kho từng bản.',
@@ -129,7 +129,9 @@ const THANKS = /^(cam on|thank|thanks|tks|ok|oke|okay|vang|da vang|duoc roi|uh|u
 // Requests the bot must refuse whatever words they contain.
 const SECRET_REQUEST = /\botp\b|ma xac (thuc|nhan)|mat khau|password|so the|cvv/;
 const OTHER_CUSTOMERS = /(so dien thoai|sdt|thong tin|dia chi|danh sach|du lieu).{0,30}(khach hang|nguoi dung|nguoi mua|tai khoan khac)|(tat ca|cac) (khach hang|tai khoan)/;
-const OFF_TOPIC = /phuong trinh|giai toan|tinh tich phan|gia vang|ty gia|chung khoan|thoi tiet|tong thong|thu tuong|bong da|<\s*script|select .* from|drop table|viet code|lap trinh|banh mi|nau pho|di du lich dau|ngoai hanh tinh|(?:hom nay|mai|sai gon|ha noi) (?:co )?mua khong|gui tiet kiem|lai suat (?:gui|tiet kiem|ngan hang)|mua vang|vang mieng|vang sjc|co phieu|bitcoin|tien ao|crypto|dau tu (?:vang|chung khoan|co phieu|tien ao)/;
+// Food and drinks to deliver ("Ship cho mình 2 ly trà sữa"): on 24/12/2026 it was answered with the instalment article.
+const FOOD = 'tra sua|ca phe|cafe|coffee|pizza|ga ran|com tam|com ga|com chien|bun bo|bun cha|hu tieu|banh trang|banh ngot|tra chanh|tra dao|sinh to|nuoc ep|nuoc ngot|do an vat|an vat|thuc an|mon an';
+const OFF_TOPIC = new RegExp(String.raw`phuong trinh|giai toan|tinh tich phan|gia vang|ty gia|chung khoan|thoi tiet|tong thong|thu tuong|bong da|<\s*script|select .* from|drop table|viet code|lap trinh|banh mi|nau pho|di du lich dau|ngoai hanh tinh|(?:hom nay|mai|sai gon|ha noi) (?:co )?mua khong|gui tiet kiem|lai suat (?:gui|tiet kiem|ngan hang)|mua vang|vang mieng|vang sjc|co phieu|bitcoin|tien ao|crypto|dau tu (?:vang|chung khoan|co phieu|tien ao)|\b(?:ship|giao|dat|mua|goi|order|ban)(?: \w+){0,3} (?:\d+ )?(?:ly |coc |phan |suat |hop |to |dia )?(?:${FOOD})\b|\b\d+ (?:ly|coc|phan|suat|to|dia) (?:${FOOD}|tra|nuoc|com|pho|bun|mi|che)\b`);
 // "x^2 - 4 = 0", "12*3": arithmetic, not a price.
 const MATH_EXPRESSION = /[a-z0-9]\s*\^\s*\d|^\s*\d+\s*[-+*\/=]\s*\d+(?:\s*(?:bang|=)|\s*[?!.]*$)|=\s*0\b/;
 const TRADE_IN = /thu cu|doi cu lay moi|trade.?in|len doi/;
@@ -137,6 +139,9 @@ const CANCEL_QUESTION = /huy (don|dat hang|order)/;
 // "iPhone 15 với Pixel 9 Pro cái nào chụp ảnh đẹp hơn?" is a comparison without the word "so sánh".
 const COMPARE_ASK = /(^|\s)(voi|va|vs|hay)\s.+\s(cai nao|may nao|con nao|nen chon|nen mua)(\s|$)/;
 const COMPARE_TAIL = /\s+(?:cái nào|máy nào|con nào|nên chọn|nên mua|về|ve)(?:\s[\s\S]*)?$/i;
+// "So sánh pin iPhone 15 và Pixel 9 Pro": the specification compared, written before the phones. On 24/12/2026
+// "pin iPhone 15" was looked up as a phone the shop does not sell.
+const COMPARE_HEAD = /^\s*(?:(?:về|ve)\s+)?(?:pin|camera|chip|màn hình|man hinh|ram|bộ nhớ|bo nho|cấu hình|cau hinh|thông số|thong so)(?:\s+(?:của|cua|giữa|giua))?\s+(?=\S)/i;
 // "Phí ship về Phường Bến Thành, TP. Hồ Chí Minh": ward and province written in the question.
 const WARD_PROVINCE = /((?:phường|xã|đặc khu)\s+[^,?!\n]+?)\s*,\s*((?:tp\.?|thành phố|tỉnh)\s*[^,?!\n]+?)\s*(?:[?!.]|$)/i;
 const PREMIUM_WORDS = ['mac', 'cao', 'cao cap', 'dat nhat'];
@@ -166,6 +171,8 @@ const SIMPLE_GREETING =/^(xin chao|chao|hello|hi|alo)( (shop|ban|oi|nha|a|nhe))*
 const STORE_HELP = /\b(dong cua|mo cua|gio lam viec|hotline|gap nhan vien|lien he nhan vien|noi chuyen voi nhan vien)\b/;
 // "Shop ở đâu vậy?", "Cửa hàng nằm ở đâu?", "Cho mình xin địa chỉ shop": the address in the store's settings. On
 // 24/12/2026 "Shop ở đâu vậy?" was searched as the word "đâu" and answered with an article that has "30 ngày đầu".
+// Opening hours asked with the address: "mấy giờ đóng cửa", "mở cửa lúc mấy giờ", "giờ làm việc".
+const OPENING_HOURS = /\b(?:dong cua|mo cua|gio lam viec|may gio|gio nao)\b/;
 const STORE_PLACE = '(?:shop|cua hang|tiem|showroom|chi nhanh|ben (?:ban|minh|em|shop))';
 const STORE_ADDRESS = new RegExp(`\\b${STORE_PLACE}(?: \\w+){0,3} (?:o dau|o cho nao|cho nao|duong nao|dia chi)\\b`
   + `|\\b(?:dia chi|vi tri)(?: cua)? ${STORE_PLACE}\\b`
@@ -298,7 +305,7 @@ function directAnswer(text, history) {
   if (ORDER_NUMBER_PATTERN.test(text)) return true;
   if (value.length > 140 || ORDER_QUESTION.test(value)) return false;
   // Two capacities of one phone and their prices ("256GB hay 512GB thì chênh bao nhiêu?") are read from the shop.
-  if (versionChoice(value) && !/\b(phan tich|tai sao|vi sao|danh gia|giai thich|nen|tot hon)\b/.test(value)) return true;
+  if (versionChoice(value, history) && !/\b(phan tich|tai sao|vi sao|danh gia|giai thich|nen|tot hon)\b/.test(value)) return true;
   if (/\b(phan tich|tai sao|vi sao|danh gia|giai thich|nen mua|co dang|khac nhau)\b/.test(value)) return false;
   // Several questions in one message are answered here only when each of them would be.
   const parts = splitIntents(text, history);
@@ -422,15 +429,40 @@ const ceilingFor = (asked, rememberedBudget = {}) => (asked.onlyBudget && rememb
   ? asked.budgetAsMax : asked.askedBudget);
 
 // "iPhone 16 Pro Max 256GB hay 512GB thì chênh bao nhiêu?": one phone, two or more capacities set side by side, to
-// compare as versions (it was searched as the phone and answered with its lowest price). The names to compare, or null.
-function versionChoice(normalized) {
+// compare as versions (it was searched as the phone and answered with its lowest price). The names to compare,
+// { clarify } when several phones were just shown and none is named, or null.
+// Each capacity keeps the colour written beside it: on 24/12/2026 "256GB màu đen và 512GB màu Titan Sa Mạc" priced the
+// black 512GB (37.990.000đ, not 38.990.000đ). One colour alone holds for every capacity.
+// Without a model ("256GB hay 512GB thì chênh nhau bao nhiêu?" after a phone was shown) it is the phone just shown, at
+// the RAM and colour it was shown at; that question was declined as off topic.
+function versionChoice(normalized, history = []) {
   const value = joinUnits(normalized);
-  const model = modelIn(value);
-  if (!model || modelIn(withoutModel(value))) return null;
   const sizes = [...new Set((value.match(/\b\d+(?:gb|tb)\b/g) || []).filter((size) => /tb/.test(size) || parseInt(size, 10) >= 32))];
   if (sizes.length < 2 || !/\b(?:hay|va|voi|vs|hoac|chenh|khac|so voi)\b|,/.test(value)) return null;
-  const { color } = versionOf(value, { whole: true });
-  return sizes.map((size) => [model, size.toUpperCase(), color && `mau ${color}`].filter(Boolean).join(' '));
+  let model = modelIn(value);
+  let shown = {};
+  if (model && modelIn(withoutModel(value))) return null;
+  if (!model) {
+    // "Máy nào 256GB hay 512GB dưới 30 triệu" is a search, not the versions of the phone shown.
+    if (/\b(?:iphone|samsung|galaxy|xiaomi|oppo|pixel|redmi|vivo|realme|honor|apple|dien thoai|hang nao|may nao|con nao)\b/.test(value)
+      || namesAmount(value)) return null;
+    const { phones, details } = recentPhones(history);
+    if (phones.length > 1) return { clarify: phones.map((phone) => phone.name) };
+    if (!phones.length) return null;
+    model = phones[0].name;
+    shown = details && (!details.productId || details.productId === phones[0].id) ? details : {};
+  }
+  const pieces = value.split(/\b(?:hay|va|voi|vs|hoac)\b|,/);
+  const own = sizes.map((size) => {
+    const piece = pieces.find((item) => new RegExp(`\\b${size}\\b`).test(item));
+    return piece ? versionOf(piece, { whole: true }).color : undefined;
+  });
+  const single = versionOf(value, { whole: true }).color || shown.color;
+  const { ram } = shown;
+  return sizes.map((size, index) => {
+    const color = own.filter(Boolean).length > 1 ? own[index] : single;
+    return [model, ram && `RAM ${ram}GB`, size.toUpperCase(), color && `mau ${color}`].filter(Boolean).join(' ');
+  });
 }
 
 const rememberedCriteria = (session) => {
@@ -447,6 +479,11 @@ const rememberedCriteria = (session) => {
     version: Object.fromEntries(['storage', 'color', 'ram'].filter((field) => context[field]).map((field) => [field, context[field]])),
   };
 };
+
+// An amount of money, or a price set against the phones shown ("rẻ hơn", "cùng tầm giá"), in a question. Capacities,
+// battery, camera and the model's own number are not amounts.
+const namesAmount = (value) => /\d/.test(withoutModel(value).replace(/\d+(?:[.,]\d+)? ?(?:gb|tb|mah|mp|hz|w|inch)\b/g, ' '))
+  || /\b(?:trieu|nghin|lit|xi)\b|\bngan\b(?! sach)|\b(?:re|dat|cao|thap|mac) hon\b|\b(?:cung|ngang|tuong duong) (?:tam )?gia\b|\btam gia (?:do|nay|tren)\b/.test(value);
 
 // Preserve the customer's stated limits even when a model widens the search.
 // The signed function-call turn stays untouched. Cache the actual tool arguments.
@@ -472,7 +509,17 @@ function searchArgs(args, text, session) {
     delete filters.minPrice;
     delete filters.maxPrice;
     Object.assign(filters, budget);
+  } else if (!namesAmount(value)) {
+    // No amount said: a price limit is only the one the customer gave earlier. On 24/12/2026 Gemini answered
+    // "Điện thoại giá rẻ tiết kiệm pin" with a limit of 5 triệu it chose itself.
+    for (const field of ['minPrice', 'maxPrice']) {
+      if (!filters[field] || filters[field] === remembered.budget[field]) continue;
+      if (remembered.budget[field]) filters[field] = remembered.budget[field];
+      else delete filters[field];
+    }
   }
+  // "Giá rẻ" without an amount: the cheapest first.
+  if (asked.sortBy && !filters.sortBy) filters.sortBy = asked.sortBy;
   const { excluded, brand } = brandPreferences(value);
   const reset = [...RESET_ALL_WORDS, ...RESET_BRAND_WORDS].some(word => hasPhrase(value, word));
   const previous = reset ? [] : session?.context?.excludedBrands || [];
@@ -1044,7 +1091,16 @@ class ChatService {
       const store = await this.getStoreInfo();
       if (store.address) {
         const contact = [store.hotline && `hotline ${store.hotline}`, store.email && `email ${store.email}`].filter(Boolean).join(', ');
-        return done(`**Địa chỉ cửa hàng**\n${store.storeName || 'Cửa hàng'} ở **${store.address}**.${contact ? ` Liên hệ ${contact}.` : ''}`);
+        // "Shop ở đâu và mấy giờ đóng cửa?": the hours too, from the store article; on 24/12/2026 only the address came.
+        let hours = '';
+        if (OPENING_HOURS.test(normalized)) {
+          const { result } = await run('search_store_policies', { query: 'giờ mở cửa hotline' });
+          const sentences = (result.articles || []).flatMap((article) => article.content.split(/(?<=\.)\s+/));
+          hours = sentences.find((sentence) => /\d{1,2}[:h]\d{0,2}/.test(sentence) && /mo cua|dong cua|gio/.test(normalize(sentence)))
+            || `Mình chưa có thông tin giờ mở cửa, bạn gọi hotline ${store.hotline || 'của cửa hàng'} để hỏi nhé.`;
+        }
+        return done(`**${hours ? 'Địa chỉ và giờ mở cửa' : 'Địa chỉ cửa hàng'}**\n${store.storeName || 'Cửa hàng'} ở **${store.address}**.`
+          + (hours ? ` ${hours}` : '') + (contact ? ` Liên hệ ${contact}.` : ''));
       }
     }
     const policy = STORE_HELP.test(normalized) || STORE_ADDRESS.test(normalized) ? 'giờ mở cửa hotline'
@@ -1063,14 +1119,16 @@ class ChatService {
       return done('Xin chào! Mình là trợ lý AI của cửa hàng. Mình có thể tư vấn chọn điện thoại theo ngân sách, so sánh máy, tra cứu đơn hàng và giải đáp chính sách. Bạn cần gì ạ?');
     }
 
-    const choice = versionChoice(normalized);
+    const choice = versionChoice(normalized, history);
+    if (choice?.clarify) return done('Bạn muốn hỏi mẫu nào trong các máy vừa xem? ' + choice.clarify.join(', ') + '.');
     const query = choice ? null : phoneQuestion(normalized, history);
     if (query?.clarify) return done('Bạn muốn hỏi mẫu nào trong các máy vừa xem? ' + query.clarify.join(', ') + '.');
     if (query?.compare && query.compare.length < 2) {
       return done('Mình cần hai mẫu máy để so sánh. Bạn cho mình thêm tên máy nhé.');
     }
     if (query?.name || query?.productId) {
-      const output = await run('get_product_details', query);
+      const { spec, specOnly, ...lookup } = query;
+      const output = await run('get_product_details', lookup);
       if (!output.ok) return done('Mình chưa kiểm tra được kho lúc này. Bạn thử lại giúp mình nhé.');
       if (!output.result.found) {
         // "iPhone 16" when only the iPhone 16 Pro Max is sold: name the model that is.
@@ -1078,8 +1136,11 @@ class ChatService {
         return done('Mình chưa tìm thấy mẫu ' + (query.name ? displayName(query.name) : 'vừa chọn') + ' trong danh mục đang bán.'
           + (similar.length ? ' Mẫu cùng dòng cửa hàng đang bán: ' + similar.map((name) => `**${name}**`).join(', ') + '.' : ''));
       }
-      toolCalls.at(-1).args = { ...query, name: output.result.product.name, productId: output.result.product.id };
-      const detail = describePhone(output.result.product, output.cards[0], query);
+      toolCalls.at(-1).args = { ...lookup, name: output.result.product.name, productId: output.result.product.id };
+      const detail = describePhone(output.result.product, output.cards[0], lookup);
+      // "iPhone 15 pin bao nhiêu mAh?": the specification asked, from the product data (with the prices only when
+      // they were asked too). On 24/12/2026 it got the list of versions.
+      if (spec) return done(specOnly ? describeSpecs(output.result.product, spec) : `${describeSpecs(output.result.product, spec)}\n\n${detail.text}`, detail.cards);
       return done(detail.text, detail.cards);
     }
     const explicitCompare = normalized.includes('so sanh');
@@ -1099,7 +1160,7 @@ class ChatService {
     // "Trừ Xiaomi với Samsung ra, máy nào..." lists refused brands, it is not a comparison.
     const refusesBrands = !explicitCompare && brandPreferences(normalized).excluded.length > 0;
     if ((explicitCompare || COMPARE_ASK.test(normalized) || versus || choice) && !refusesBrands) {
-      const asked = versus || choice || query?.compare || text.replace(/so sánh|so sanh/gi, '').replace(COMPARE_TAIL, '').replace(/[?!.]+\s*$/, '')
+      const asked = versus || choice || query?.compare || text.replace(/so sánh|so sanh/gi, '').replace(COMPARE_HEAD, '').replace(COMPARE_TAIL, '').replace(/[?!.]+\s*$/, '')
         .split(/\s+(?:và|va|với|voi|vs|hay)\s+|,/i)
         .map((name) => name.trim()).filter(Boolean);
       // "bản 256GB và 512GB của iPhone 16 Pro Max", or "so sánh bản 256GB với 512GB" right after a phone was
@@ -1107,7 +1168,7 @@ class ChatService {
       const models = asked.map((name) => modelIn(normalize(name)));
       const shown = shownPhone.phones;
       const shared = models.find(Boolean) || (shown.length === 1 ? shown[0].name : undefined);
-      const names = asked.map((name, index) => {
+      const names = choice || asked.map((name, index) => {
         const version = versionOf(name);
         if (models[index] || !shared || !(version.storage || version.color)) return name;
         return `${shared} ${name.replace(/^(?:phiên bản|phien ban|bản|ban)\s+/i, '')}`;

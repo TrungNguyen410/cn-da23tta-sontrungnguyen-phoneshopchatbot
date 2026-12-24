@@ -21,6 +21,7 @@ const VerificationCode = require('../models/VerificationCode');
 const { resolveSeedPassword } = require('../utils/seedCredentials');
 const { normalizeVariants, variantTotals } = require('../utils/productVariants');
 const { variantsFor } = require('./variantPrices');
+const { specsFor } = require('./phoneSpecs');
 const { categoryLabels, categoryName, reviewerNames, sampleReviewComments } = require('./vietnameseLabels');
 const { recalculateRatings } = require('../scripts/migrateReviewRatings');
 
@@ -72,6 +73,9 @@ const products = [
   ['phone-8', 'Google Pixel 9 Pro', 'Google', 23990000, 26990000, '16GB', '256GB', '3b82f6'],
 ].map(([id, name, brand, price, oldPrice, ram, storage, color], index) => {
   const image = imageFor(name, color);
+  // Chip, screen, battery, camera and RAM from the makers' spec pages (phoneSpecs.js); until 24/12/2026 they were
+  // made up from the phone's position in this list.
+  const specs = specsFor(name);
   return {
     _id: id,
     name,
@@ -82,20 +86,14 @@ const products = [
     discountPercent: Math.round(((oldPrice - price) / oldPrice) * 100),
     image,
     images: [image, imageFor(`${brand} back`, '0f172a')],
-    ram,
+    ram: specs.ram || ram,
     storage,
-    screen: `${(6.3 + index * 0.1).toFixed(1)} inch OLED, 120Hz`,
-    battery: `${4500 + index * 120} mAh`,
-    camera: `${48 + index * 4}MP camera system`,
-    chip: 'Flagship 8-core chipset',
+    screen: specs.screen,
+    battery: specs.battery,
+    camera: specs.camera,
+    chip: specs.chip,
     description: `${name} is a premium smartphone with strong performance, bright display, and official PhoneShopAI warranty.`,
-    specifications: {
-      Display: `${(6.3 + index * 0.1).toFixed(1)} inch OLED`,
-      RAM: ram,
-      Storage: storage,
-      Battery: `${4500 + index * 120} mAh`,
-      Connectivity: '5G, Wi-Fi 6, Bluetooth 5.3',
-    },
+    specifications: { ...specs.specifications, Storage: storage },
     stock: 10 + index * 4,
     sold: 70 + index * 33,
     status: 'active',
@@ -267,14 +265,10 @@ const run = async () => {
       discountPercent: 15,
       image: imageFor('iPhone 15', '0284c7'),
       images: [imageFor('iPhone 15', '0284c7')],
-      ram: '6GB',
+      ...specsFor('iPhone 15'),
       storage: '128GB',
-      screen: '6.1 inch OLED',
-      battery: '3349 mAh',
-      camera: '48MP dual camera',
-      chip: 'A16 Bionic',
       description: 'A compact iPhone option for catalog filtering and low-stock checks.',
-      specifications: { Display: '6.1 inch OLED', RAM: '6GB', Storage: '128GB', Warranty: '12 months' },
+      specifications: { ...specsFor('iPhone 15').specifications, Storage: '128GB', Warranty: '12 months' },
       stock: 2,
       sold: 210,
       status: 'active',

@@ -1423,6 +1423,182 @@ describe('AI chatbot', () => {
       const folding = await chatTools.execute('search_products', { keyword: 'gap' });
       expect(folding.result.orderRequest).toMatchObject({ productName: 'Điện thoại gap' });
     });
+
+    // Review of 24/12/2026 (round 6): "256GB màu đen và 512GB màu Titan Sa Mạc" priced the black 512GB.
+    it('compares two versions at the colour written beside each capacity', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      const iphone = (await ask('iPhone 16 Pro Max 256GB màu đen và 512GB màu Titan Sa Mạc chênh bao nhiêu?')).message;
+      expect(iphone.toolCalls[0]).toMatchObject({ name: 'compare_products', args: { names: ['iphone 16 pro max 256GB mau den', 'iphone 16 pro max 512GB mau titan sa mac'] } });
+      expect(iphone.content).toBe('So sánh các phiên bản **iPhone 16 Pro Max**:\n'
+        + '- **256GB Titan Đen**: 30.990.000đ, còn hàng (3 máy)\n'
+        + '- **512GB Titan Sa Mạc**: 38.990.000đ, còn hàng (1 máy)\n'
+        + 'Chênh nhau 8.000.000đ.');
+      expect(iphone.products).toEqual([expect.objectContaining({ id: 'p-iphone', price: 30990000, stock: 3, versionLabel: '256GB Titan Đen' })]);
+
+      const iphone15 = (await ask('iPhone 15 128GB màu đen và 256GB màu hồng còn hàng không?')).message;
+      expect(iphone15.content).toContain('- **128GB Đen**: 21.990.000đ, còn hàng (1 máy)');
+      expect(iphone15.content).toContain('- **256GB Hồng**: 24.990.000đ, còn hàng (1 máy)');
+      expect(iphone15.content).not.toContain('tạm hết hàng');
+
+      // One colour holds for both capacities.
+      const black = (await ask('iPhone 16 Pro Max 256GB và 512GB màu đen chênh bao nhiêu?')).message;
+      expect(black.content).toContain('- **512GB Titan Đen**: 37.990.000đ, còn hàng (2 máy)');
+      expect(black.content).toContain('Chênh nhau 7.000.000đ.');
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+    });
+
+    it('compares two capacities of the phone just shown when the question names no phone', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      const s25 = await ask('Galaxy S25 Ultra giá bao nhiêu?');
+      const gap = (await ask('Bản 512GB với 1TB chênh bao nhiêu?', s25.sessionId)).message;
+      expect(gap.toolCalls[0]).toMatchObject({ name: 'compare_products', args: { names: ['Galaxy S25 Ultra 512GB', 'Galaxy S25 Ultra 1TB'] } });
+      expect(gap.content).toBe('So sánh các phiên bản **Galaxy S25 Ultra**:\n'
+        + '- **512GB**: 25.990.000đ, còn hàng (4 máy)\n'
+        + '- **1TB**: 35.490.000đ, còn hàng (2 máy)\n'
+        + 'Chênh nhau 9.500.000đ.');
+      expect(gap.products).toEqual([expect.objectContaining({ id: 'p-s25', price: 25990000, stock: 4, versionLabel: '512GB' })]);
+
+      // At the colour being looked at: this shop has no 256GB Titan Sa Mạc.
+      const desert = await ask('iPhone 16 Pro Max 512GB màu Titan Sa Mạc giá bao nhiêu?');
+      const choice = (await ask('256GB hay 512GB thì chênh nhau bao nhiêu?', desert.sessionId)).message;
+      expect(choice.toolCalls[0].args.names).toEqual(['iPhone 16 Pro Max 256GB mau titan sa mac', 'iPhone 16 Pro Max 512GB mau titan sa mac']);
+      expect(choice.content).toContain('**512GB Titan Sa Mạc**: 38.990.000đ, còn hàng (1 máy)');
+      expect(choice.content).not.toContain('chỉ hỗ trợ');
+
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+
+      // Several phones shown: which one.
+      geminiProvider.isConfigured.mockReturnValue(false);
+      const list = await ask('Điện thoại 512GB dưới 40 triệu');
+      geminiProvider.isConfigured.mockReturnValue(true);
+      const which = (await ask('256GB hay 512GB thì chênh nhau bao nhiêu?', list.sessionId)).message;
+      expect(which.content).toMatch(/^Bạn muốn hỏi mẫu nào trong các máy vừa xem\? .*iPhone 16 Pro Max/);
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+
+      // With a budget it is a search again.
+      geminiProvider.isConfigured.mockReturnValue(false);
+      const search = (await ask('Máy 256GB hay 512GB dưới 30 triệu', s25.sessionId)).message;
+      expect(search.toolCalls[0].name).toBe('search_products');
+    });
+
+    it('answers the opening hours asked with the address, and every capacity of a range', async () => {
+      await Setting.insertMany([
+        { _id: 'set-name', key: 'storeName', value: 'PhoneShopAI', group: 'general' },
+        { _id: 'set-address', key: 'address', value: '123 Nguyễn Huệ, Phường Sài Gòn, TP. Hồ Chí Minh', group: 'general' },
+        { _id: 'set-hotline', key: 'hotline', value: '1900 6868', group: 'general' },
+      ]);
+      await KnowledgeArticle.create({
+        title: 'Thông tin cửa hàng', category: 'store', keywords: ['giờ mở cửa', 'hotline'],
+        content: 'Cửa hàng mở cửa 8:00-21:30 tất cả các ngày trong tuần. Hotline 1900 6868.',
+      });
+      geminiProvider.isConfigured.mockReturnValue(true);
+      for (const question of ['Shop ở đâu và mấy giờ đóng cửa?', 'Cửa hàng ở đâu, mở cửa lúc mấy giờ?']) {
+        expect((await ask(question)).message.content).toBe('**Địa chỉ và giờ mở cửa**\nPhoneShopAI ở **123 Nguyễn Huệ, Phường Sài Gòn, TP. Hồ Chí Minh**.'
+          + ' Cửa hàng mở cửa 8:00-21:30 tất cả các ngày trong tuần. Liên hệ hotline 1900 6868.');
+      }
+      expect((await ask('Shop ở đâu vậy?')).message.content).not.toContain('8:00');
+
+      const range = (await ask('Galaxy S25 Ultra từ 512GB đến 1TB giá sao?')).message;
+      expect(range.content).toBe('**Galaxy S25 Ultra**\n- 512GB · 25.990.000đ · còn hàng · Đen\n- 1TB · 35.490.000đ · còn hàng · Đen');
+      expect(range.products).toEqual([expect.objectContaining({ id: 'p-s25', price: 25990000 })]);
+      const iphone = (await ask('iPhone 16 Pro Max 256GB đến 1TB giá bao nhiêu?')).message;
+      expect(iphone.content).toContain('- 256GB · 30.990.000đ');
+      expect(iphone.content).toContain('- 512GB · 37.990.000đ');
+      expect(iphone.content).toContain('- 512GB · 38.990.000đ');
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+    });
+
+    it('declines food to deliver but still answers shipping questions', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      for (const question of ['Ship cho mình 2 ly trà sữa', 'ship cho mình 2 ly trà sữa hết bao nhiêu tiền?', 'Giao giúp mình phần cơm tấm về quận 1']) {
+        const message = (await ask(question)).message;
+        expect(message.content).toContain('chỉ hỗ trợ các câu hỏi về mua sắm');
+        expect(message.toolCalls).toEqual([]);
+        expect(message.products).toEqual([]);
+      }
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+      await KnowledgeArticle.create({ title: 'Giao hàng', category: 'shipping', keywords: ['giao hàng', 'ship'], content: 'Phí giao hàng 40.000đ, 3-4 ngày.' });
+      geminiProvider.isConfigured.mockReturnValue(false);
+      for (const question of ['Phí ship bao nhiêu?', 'Mua trả góp iPhone 16 được không?']) {
+        expect((await ask(question)).message.content).not.toContain('chỉ hỗ trợ các câu hỏi về mua sắm');
+      }
+    });
+
+    // Gemini answered "Điện thoại giá rẻ tiết kiệm pin" with a limit of 5 triệu nobody asked for.
+    it('keeps only the price limits the customer gave when Gemini adds its own', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      const search = (args) => ({ content: { role: 'model', parts: [{ functionCall: { name: 'search_products', args } }] } });
+      const text = (value) => ({ content: { role: 'model', parts: [{ text: value }] } });
+      geminiProvider.generate
+        .mockResolvedValueOnce(search({ need: 'battery', maxPrice: 5000000 }))
+        .mockResolvedValueOnce(text('Các máy giá dễ chịu nhất.'))
+        .mockResolvedValueOnce(search({ need: 'battery', maxPrice: 20000000 }))
+        .mockResolvedValueOnce(text('Máy pin trâu dưới 20 triệu.'))
+        .mockResolvedValueOnce(search({ need: 'battery', maxPrice: 5000000 }))
+        .mockResolvedValueOnce(text('Máy pin trâu.'));
+      const cheap = (await send({ message: 'Điện thoại giá rẻ tiết kiệm pin', visitorId: VISITOR }).expect(201)).body.data;
+      expect(cheap.message.toolCalls[0].args).toEqual({ need: 'battery', sortBy: 'price_asc' });
+      expect(ids(cheap.message)).toEqual(expect.arrayContaining(['p-realme']));
+
+      const budget = (await ask('Dưới 20 triệu thì sao?', cheap.sessionId)).message;
+      expect(budget.toolCalls[0].args).toMatchObject({ need: 'battery', maxPrice: 20000000 });
+      // A later question without an amount keeps the 20 triệu said before, not the model's 5 triệu.
+      const later = (await ask('Còn máy nào pin trâu không?', cheap.sessionId)).message;
+      expect(later.toolCalls[0].args).toMatchObject({ need: 'battery', maxPrice: 20000000 });
+    });
+
+    const recordSpecs = async () => {
+      await Product.updateOne({ _id: 'p-iphone15' }, { $set: {
+        chip: 'Apple A16 Bionic', ram: '6GB', battery: '3349 mAh', camera: '48MP chính + 12MP góc siêu rộng',
+        specifications: { Connectivity: '5G, Wi-Fi 6, Bluetooth 5.3' },
+      } });
+      await Product.updateOne({ _id: 'p-iphone' }, { $set: {
+        battery: '4685 mAh',
+        specifications: { Battery: '4685 mAh (dung lượng định mức của model A3296; Apple công bố xem video tới 33 giờ)' },
+      } });
+    };
+
+    // 24/12/2026: "iPhone 15 pin bao nhiêu mAh?" was answered with the versions and their prices.
+    it('answers a question about a specification from the product data, without Gemini', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      await recordSpecs();
+      const battery = (await ask('iPhone 15 pin bao nhiêu mAh?')).message;
+      expect(battery.content).toBe('Thông số **iPhone 15**:\n- Pin: 3349 mAh\nSố mAh là dung lượng pin, chưa phải thời gian dùng: '
+        + 'thời gian thực tế còn tùy độ sáng màn hình, mạng và ứng dụng bạn dùng.');
+      expect(toolNames(battery)).toEqual(['get_product_details']);
+      expect(ids(battery)).toEqual(['p-iphone15']);
+
+      const rated = (await ask('iPhone 16 Pro Max pin bao nhiêu mAh?')).message;
+      expect(rated.content).toContain('- Pin: 4685 mAh (dung lượng định mức của model A3296; Apple công bố xem video tới 33 giờ)');
+      // RAM from the versions on sale; a value the shop has not recorded is said to be missing, not 0.
+      expect((await ask('realme GT 7 Pro RAM bao nhiêu?')).message.content).toBe('Thông số **realme GT 7 Pro**:\n- RAM: 12GB / 16GB');
+      expect((await ask('iPhone 15 có 5G không?')).message.content).toBe('Thông số **iPhone 15**:\n- Kết nối: 5G, Wi-Fi 6, Bluetooth 5.3');
+      expect((await ask('Màn hình iPhone 15 mấy inch?')).message.content).toBe('Thông số **iPhone 15**:\n- Màn hình: cửa hàng chưa có thông tin');
+      const two = (await ask('iPhone 15 pin và camera thế nào?')).message.content;
+      expect(two).toContain('- Camera sau: 48MP chính + 12MP góc siêu rộng\n- Pin: 3349 mAh');
+      expect(two).not.toContain('21.990.000đ');
+      // Prices too when they are asked as well.
+      const both = (await ask('iPhone 15 pin bao nhiêu, giá bao nhiêu?')).message.content;
+      expect(both).toContain('- Pin: 3349 mAh');
+      expect(both).toContain('- 128GB · 21.990.000đ · còn hàng · Đen');
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+    });
+
+    it('answers a specification of the phone just shown, and keeps judgements, searches and comparisons as they were', async () => {
+      await recordSpecs();
+      const shown = await ask('iPhone 15 còn hàng không?');
+      expect((await ask('Pin bao nhiêu?', shown.sessionId)).message.content).toContain('Thông số **iPhone 15**:\n- Pin: 3349 mAh');
+      expect((await ask('Chip gì?', shown.sessionId)).message.content).toBe('Thông số **iPhone 15**:\n- Chip: Apple A16 Bionic');
+      // Other phones, a judgement and a comparison are not a specification of this phone.
+      const others = (await ask('Còn máy nào pin trâu không?', shown.sessionId)).message;
+      expect(toolNames(others)).toEqual(['search_products']);
+      expect((await ask('Camera iPhone 15 có đẹp không?')).message.content).not.toContain('Thông số');
+      // "pin iPhone 15" was looked up as a phone the shop does not sell.
+      const compared = (await ask('So sánh pin iPhone 15 và Galaxy S25 Ultra')).message;
+      expect(compared.toolCalls[0]).toMatchObject({ name: 'compare_products', args: { names: ['iPhone 15', 'Galaxy S25 Ultra'] } });
+      expect(compared.content).toContain('pin 3349 mAh');
+      expect(types(compared)).not.toContain('special_order');
+    });
   });
 
   describe('Gemini mode', () => {
