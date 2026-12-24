@@ -178,6 +178,39 @@ describe('ChatWidget', () => {
     expect(screen.queryByRole('button', { name: /vào giỏ/ })).not.toBeInTheDocument();
   });
 
+  it('names the version a card is priced at and writes "Từ" only for several prices', async () => {
+    const card = (id, name, extra) => ({
+      id, type: 'product', name, price: 37990000, oldPrice: 0, url: `/products/${id}`, stock: 2, hasVariants: true, ...extra,
+    });
+    const versions = {
+      sessionId: 'session-1',
+      message: {
+        id: 'msg-3',
+        role: 'assistant',
+        source: 'offline',
+        content: 'Các bản 512GB:',
+        feedback: null,
+        products: [
+          card('p-desert', 'iPhone 16 Pro Max', { versionLabel: '512GB Titan Sa Mạc', priceFrom: false }),
+          card('p-s25', 'Galaxy S25 Ultra', { priceFrom: true }),
+          // Saved before priceFrom existed: several versions still read as a "from" price.
+          card('p-old', 'Xiaomi 15 Ultra', {}),
+        ],
+      },
+    };
+    chatApi.streamMessage.mockImplementation(async (_payload, onEvent) => {
+      onEvent({ type: 'done', ...versions });
+      return versions;
+    });
+    renderWidget();
+    await openWidget();
+    fireEvent.click(screen.getByRole('button', { name: 'Máy nào pin trâu?' }));
+
+    expect(await screen.findByText('Bản 512GB Titan Sa Mạc')).toBeInTheDocument();
+    const prices = screen.getAllByText(/37\.990\.000/).map((element) => element.textContent.trim());
+    expect(prices).toEqual([expect.not.stringMatching(/^Từ/), expect.stringMatching(/^Từ/), expect.stringMatching(/^Từ/)]);
+  });
+
   it('restores the previous session history when reopened', async () => {
     localStorage.setItem(CHAT_STORAGE_KEYS.sessionId, JSON.stringify('session-9'));
     localStorage.setItem(CHAT_STORAGE_KEYS.visitorId, JSON.stringify('v-existing-visitor'));

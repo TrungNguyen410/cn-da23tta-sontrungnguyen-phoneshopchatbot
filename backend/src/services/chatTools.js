@@ -18,7 +18,7 @@ const { buildRegex } = require('../utils/query');
 const { normalizeVi } = require('../utils/vietnamese');
 const { depositPercentFrom } = require('../utils/specialOrder');
 const { variantLabel } = require('../utils/productVariants');
-const { modelIn, versionOf, storageOf, joinUnits } = require('./chatPhone');
+const { modelIn, versionOf, storageOf, joinUnits, ramGb, fitsVersion } = require('./chatPhone');
 const { RETURN_STATUS_LABELS, returnDeadlines } = require('../utils/returnPolicy');
 const returnRequestRepository = require('../repositories/returnRequestRepository');
 
@@ -191,6 +191,12 @@ const toProductCard = (item, type = 'product') => ({
   // Several versions: the chat card sends the customer to the product page to pick one.
   hasVariants: Array.isArray(item.variants) && item.variants.length > 1,
   variantId: Array.isArray(item.variants) && item.variants.length === 1 ? item.variants[0].id : undefined,
+  // "Từ ..." only when the versions the card stands for have different prices.
+  priceFrom: item.versionVariants ? Boolean(item.versionPriceFrom)
+    : new Set((item.variants || []).map((variant) => variant.price)).size > 1,
+  // The version the card is priced at ("1TB", "512GB Titan Sa Mạc"): shown under the name, and read by a follow-up
+  // ("so sánh 2 máy đầu", "màu đen còn mấy máy?") so it stays on that version.
+  ...(item.version && item.versionParts ? { version: item.versionParts, versionLabel: item.version } : {}),
 });
 
 const productSummary = (product, brandNames = {}) => ({
@@ -241,12 +247,13 @@ const wantedVersion = (args = {}, text = '', { ram: withRam = true } = {}) => {
   return { ...(storage ? { storage } : {}), ...(color ? { color } : {}), ...(ram ? { ram } : {}) };
 };
 const hasWanted = (wanted = {}) => Boolean(wanted.storage || wanted.color || wanted.ram);
-const fitsVersion = (variant, { storage, color, ram }, product = {}) => (!storage || compact(variant.storage) === storage.toLowerCase())
-  && (!color || ` ${plain(variant.color)} `.includes(` ${color} `))
-  && (!ram || parseInt(variant.ram || product.ram, 10) === Number(ram));
-// The words of a version, as written in answers: "12GB/256GB Đen", "512GB Titan Sa Mạc".
+const versionParts = ({ storage, color, ram } = {}) => ({
+  ...(storage ? { storage } : {}), ...(color ? { color } : {}), ...(ram ? { ram: String(ram) } : {}),
+});
+// The words of a version, as written in answers: "12GB/256GB Đen", "512GB Titan Sa Mạc", "RAM 16GB" (a lone "16GB"
+// reads as a capacity).
 const versionLabel = (wanted, colors) => [
-  wanted.ram && wanted.storage ? `${wanted.ram}GB/${wanted.storage}` : wanted.ram ? `${wanted.ram}GB` : wanted.storage,
+  wanted.ram && wanted.storage ? `${wanted.ram}GB/${wanted.storage}` : wanted.ram ? `RAM ${wanted.ram}GB` : wanted.storage,
   wanted.color && colors,
 ].filter(Boolean).join(' ');
 // A phone narrowed to the version the customer named ("iPhone 16 Pro Max 512GB") and to the versions inside the
@@ -254,15 +261,18 @@ const versionLabel = (wanted, colors) => [
 // right price (23/12/2026 the 512GB was offered "từ 30.990.000đ", the price of the 256GB). The price is the
 // cheapest version in stock when one is, and the stock counts only those versions: on 24/12/2026 "iPhone 15
 // màu hồng dưới 23 triệu" showed the sold-out 128GB's price with the 256GB's stock. null when no version fits.
-// A phone without versions has no colour data, so only its storage, RAM and price are checked.
+// A phone without versions has no colour data: it fits no colour asked for (on 24/12/2026 "điện thoại màu hồng" offered
+// phones whose colours are not recorded), and otherwise only its storage, RAM and price are checked.
+// wanted.minRam keeps the versions with at least that much RAM, checked with the budget on the same version.
 const narrowToVersion = (product, wanted = {}, budget = {}) => {
   const byBudget = Boolean(budget.minPrice || budget.maxPrice);
-  if (!product || (!hasWanted(wanted) && !byBudget)) return product;
+  if (!product || (!hasWanted(wanted) && !wanted.minRam && !byBudget)) return product;
   const variants = product.variants || [];
   if (!variants.length) {
     const storages = compact(product.storage).split('/');
-    return (!wanted.storage || storages.includes(wanted.storage.toLowerCase()))
+    return !wanted.color && (!wanted.storage || storages.includes(wanted.storage.toLowerCase()))
       && (!wanted.ram || parseInt(product.ram, 10) === Number(wanted.ram))
+      && (!wanted.minRam || ramGb(product.ram) >= wanted.minRam)
       && inBudget(product.price, budget) ? product : null;
   }
   const matching = variants.filter((variant) => fitsVersion(variant, wanted, product) && inBudget(variant.price, budget));
@@ -271,6 +281,17 @@ const narrowToVersion = (product, wanted = {}, budget = {}) => {
   const priced = available.length ? available : matching;
   const cheapest = priced.reduce((low, variant) => (variant.price < low.price ? variant : low), priced[0]);
   const distinct = (field) => [...new Set(matching.map((variant) => variant[field]).filter(Boolean))].join(' / ');
+  // The capacity or RAM every remaining version shares, when the phone has others: "Điện thoại 1TB dưới 36 triệu"
+  // shows the Galaxy S25 Ultra 1TB, "RAM 16GB" the realme GT 7 Pro 16GB, and a follow-up keeps that version.
+  const shared = (field) => {
+    const kept = new Set(matching.map((variant) => variant[field]).filter(Boolean));
+    return kept.size === 1 && new Set(variants.map((variant) => variant[field]).filter(Boolean)).size > 1 ? [...kept][0] : undefined;
+  };
+  const shown = versionParts({
+    storage: wanted.storage || (shared('storage') && compact(shared('storage')).toUpperCase()),
+    color: wanted.color,
+    ram: wanted.ram || shared('ram')?.match(/\d+/)?.[0],
+  });
   return {
     ...product,
     price: cheapest.price,
@@ -278,7 +299,7 @@ const narrowToVersion = (product, wanted = {}, budget = {}) => {
     stock: matching.reduce((sum, variant) => sum + (variant.stock || 0), 0),
     storage: distinct('storage') || product.storage,
     ram: distinct('ram') || product.ram,
-    ...(hasWanted(wanted) ? { version: versionLabel(wanted, distinct('color')) } : {}),
+    ...(hasWanted(shown) ? { version: versionLabel(shown, distinct('color')), versionParts: shown } : {}),
     versionVariants: matching,
     versionPriceFrom: new Set(priced.map((variant) => variant.price)).size > 1,
   };
@@ -317,7 +338,10 @@ const cardsForVersion = (cards = [], results = [], text = '') => {
   return cards.map((card) => {
     const item = variantsById.get(card.id);
     if (card.type !== 'product' || !item || !sameModel(card.name)) return card;
-    const matching = item.variants.filter((variant) => fitsVersion(variant, wanted, item));
+    // The version the tool narrowed the card to stays, under what the question names: "iPhone 15 hồng dưới 23 triệu"
+    // keeps its "128GB Hồng" (the only pink version in the budget), not just "Hồng".
+    const parts = { ...(card.version || {}), ...versionParts(wanted) };
+    const matching = item.variants.filter((variant) => fitsVersion(variant, parts, item));
     if (!matching.length) return card;
     const available = matching.filter((variant) => variant.inStock);
     const priced = available.length ? available : matching;
@@ -327,6 +351,9 @@ const cardsForVersion = (cards = [], results = [], text = '') => {
       price: cheapest.price,
       oldPrice: cheapest.oldPrice > cheapest.price ? cheapest.oldPrice : 0,
       stock: matching.reduce((sum, variant) => sum + (variant.stock || 0), 0),
+      priceFrom: new Set(priced.map((variant) => variant.price)).size > 1,
+      version: versionParts(parts),
+      versionLabel: versionLabel(parts, [...new Set(matching.map((variant) => variant.color).filter(Boolean))].join(' / ')),
     };
   });
 };
@@ -411,14 +438,17 @@ const priceFilter = ({ minPrice, maxPrice }) => {
 
 const inBudget = (price, { minPrice, maxPrice }) => (!minPrice || price >= minPrice) && (!maxPrice || price <= maxPrice);
 
-// The most RAM any version has: "12GB / 16GB" or versions with their own RAM → 16; "Hãng không công bố" → 0.
-// Reading only the first number left the 16GB realme GT 7 Pro out of "RAM 16GB" searches.
-const maxRamGb = (product) => Math.max(0, ...[product.ram, ...(product.variants || []).map((variant) => variant.ram)]
-  .flatMap((value) => [...String(value || '').matchAll(/(\d+)\s*gb/gi)].map((match) => Number(match[1]))));
+// The most RAM a version kept by the budget and the version asked has ("12GB / 16GB" → 16; "Hãng không công bố" → 0).
+// Reading only the first number left the 16GB realme GT 7 Pro out of "RAM 16GB" searches; reading every version
+// put it in "RAM 16GB từ 12 đến 13 triệu", where only its 12GB fits (24/12/2026).
+const maxRamGb = (product) => Math.max(0, ...[product.ram, ...(product.versionVariants || product.variants || [])
+  .map((variant) => variant.ram)].map(ramGb));
 // "RAM 32GB" / "32gb ram" written in the keyword is a RAM requirement, not words to search for.
 const RAM_IN_KEYWORD = /\bram\s*(\d{1,2})\s*gb\b|\b(\d{1,2})\s*gb\s*ram\b/i;
 const splitRam = (args) => {
-  const keyword = String(args.keyword || '');
+  // Gemini sometimes puts the phone in "name" ("iPhone 16 Pro Max dưới 40 triệu" was searched without it, and the
+  // answer said the shop had no iPhone 16 Pro Max under 40 triệu).
+  const keyword = String(args.keyword || args.name || '');
   const match = RAM_IN_KEYWORD.exec(keyword);
   const minRam = Math.max(0, Math.floor(Number(args.minRam) || Number(match?.[1] || match?.[2]) || 0));
   return { minRam, keyword: match ? keyword.replace(match[0], ' ').replace(/\s+/g, ' ').trim() : keyword };
@@ -444,6 +474,21 @@ const requestedPhone = (brand, keyword) => {
   const text = String(keyword || '').trim();
   if (looksLikeModel(text)) return withBrand(brand, text);
   return ['Điện thoại', brand && !normalizeVi(text).includes(normalizeVi(brand)) ? brand : '', text].filter(Boolean).join(' ');
+};
+
+// The order-in button is offered only for a phone the customer identified: a model ("Nokia 3310") or a kind of
+// phone ("điện thoại gập"). Words left over from another question ("nên vàng gửi" from "nên mua vàng hay gửi tiết
+// kiệm", "thêm" from "có thêm máy nào") are not a phone to order (24/12/2026).
+const PHONE_KINDS = /\b(gap|nap gap|man hinh gap|flip|fold|foldable|folding|cuon|man hinh cuon|phim bam|ban phim|nguoi gia|cuc gach|ve tinh|chong soc|sieu ben|rugged)\b/;
+const identifiesPhone = (keyword) => looksLikeModel(keyword) || PHONE_KINDS.test(plain(keyword));
+// "galaxy s25" in "Galaxy S25 Ultra" → "Galaxy S25": the model as the store writes it, for the answer and the order form.
+const modelNameFrom = (model, name) => {
+  const words = String(name).split(/\s+/);
+  const target = compact(model).replace(/^galaxy/, '');
+  for (let size = 1; size <= words.length; size += 1) {
+    if (compact(words.slice(0, size).join(' ')).endsWith(target)) return words.slice(0, size).join(' ');
+  }
+  return model;
 };
 
 // Product data has only name, chip, RAM, storage, screen, battery, camera and description.
@@ -540,6 +585,9 @@ const handlers = {
       ...(args.brand ? { brand: args.brand } : {}),
       ...(need ? { need } : {}),
       ...(minRam ? { minRam } : {}),
+      // The phone and version searched: a question that only changes the budget ("tăng lên 36 triệu") keeps them.
+      ...(keyword.trim() ? { keyword: keyword.trim() } : {}),
+      ...versionParts(wanted),
     };
     const [brandIds, excluded] = await Promise.all([
       findBrandIds(args.brand),
@@ -554,10 +602,20 @@ const handlers = {
         cards: [],
       };
     }
+    // The model can stand in the middle of the words ("you have s25 ultra in black"); "chip A16" names a chip.
+    const model = /\bchip\b/.test(plain(keyword)) ? undefined : modelIn(keyword);
+    // "Galaxy S25" is not the S25 Ultra and "iPhone 16" neither the iPhone 16 Pro Max nor the iPhone 15 with its A16
+    // chip: with a model named, only phones of that model count, by the rule details and comparisons use. On
+    // 24/12/2026 "Samsung Galaxy S25 512GB dưới 30 triệu" answered with the S25 Ultra.
+    const ofModel = (product) => !model || (model.split(/\s+/).every((word) => plain(product.name).includes(word))
+      && !otherModel(model, product));
     // Last check before answering: whatever the query returned, only products matching the budget,
-    // brand and RAM are kept.
-    const ofBrandInBudget = (product) => inBudget(product.price, budget) && (!brandIds || brandIds.includes(product.brandId));
+    // brand, model and RAM are kept.
+    const inBrandBudget = (product) => inBudget(product.price, budget) && (!brandIds || brandIds.includes(product.brandId));
+    const ofBrandInBudget = (product) => inBrandBudget(product) && ofModel(product);
     const matches = (product) => ofBrandInBudget(product) && (!minRam || maxRamGb(product) >= minRam);
+    // A phone with enough RAM is priced and counted on its versions with that RAM inside the budget.
+    const withRam = (product) => (minRam ? narrowToVersion(product, { ...wanted, minRam }, budget) : product);
 
     const base = {
       status: 'active',
@@ -580,8 +638,6 @@ const handlers = {
     const find = narrowed(true);
     const findAny = narrowed(false);
     const keywordWords = keyword.trim().split(/\s+/).filter((word) => word.length > 1);
-    // The model can stand in the middle of the words ("you have s25 ultra in black").
-    const model = modelIn(keyword);
     // "16 pro max gia bao" matches nothing as a whole: retry with fewer trailing words, so the model
     // name at the start of the question still finds the phone ("16 pro max"), then with the model alone.
     const findByName = async (filter, keep, lookup = find, fromSize = keywordWords.length) => {
@@ -601,14 +657,17 @@ const handlers = {
       { sort, limit },
     )).filter(ofBrandInBudget);
     if (!keywordHits.length && keywordWords.length) keywordHits = await findByName(base, ofBrandInBudget, find, keywordWords.length - 1);
-    let products = keywordHits.filter(matches);
+    let products = keywordHits.filter(matches).map(withRam).filter(Boolean);
     // Each fallback below adds what the model must tell the customer.
     const notes = [];
     let outOfBudget = false;
     let keywordMatched = true;
     let ramUnavailable = false;
+    let ramOutsideBudget = [];
     let versionUnavailable = false;
     let soldOutsideBudget = false;
+    let modelUnavailable = false;
+    let modelAsked = '';
     let fitting = [];
     const { price: _price, ...anyPrice } = base;
     const label = (product) => `${product.name}${product.version ? ` ${product.version}` : ''}`;
@@ -617,7 +676,7 @@ const handlers = {
     // versions fit. On 23/12/2026 such a search told the customer the shop did not sell it and offered to
     // order it in, and the 512GB was offered at the 256GB price.
     if (!keywordHits.length && keywordWords.length && (budget.minPrice || budget.maxPrice)) {
-      keywordHits = await findByName(anyPrice, () => true, findAny);
+      keywordHits = await findByName(anyPrice, ofModel, findAny);
       if (keywordHits.length) {
         products = keywordHits.slice(0, MAX_RESULTS);
         outOfBudget = true;
@@ -633,7 +692,7 @@ const handlers = {
     // "iPhone 15 1TB": the phone is sold, only not in that version. Its versions are listed instead of
     // calling the phone unavailable or offering to order it in.
     if (!keywordHits.length && keywordWords.length && hasVersion) {
-      keywordHits = await findByName(anyPrice, () => true, (filter, options) => productRepository.findAll(filter, options));
+      keywordHits = await findByName(anyPrice, ofModel, (filter, options) => productRepository.findAll(filter, options));
       if (keywordHits.length) {
         products = keywordHits.slice(0, MAX_RESULTS);
         versionUnavailable = true;
@@ -642,13 +701,30 @@ const handlers = {
           + 'không mời đặt hàng theo yêu cầu.');
       }
     }
+    // The model named is not sold, another of its line is ("Galaxy S25" → Galaxy S25 Ultra): say so and show that one,
+    // at the version asked when it has it; ordering the model named in stays possible.
+    if (!keywordHits.length && model) {
+      const sameLine = (await productRepository.findAll({ ...anyPrice, ...keywordFilter(model, ['name']) }, { sort }))
+        .filter((product) => !ofModel(product));
+      if (sameLine.length) {
+        products = sameLine.slice(0, MAX_RESULTS).map((product) => narrowToVersion(product, wanted) || product);
+        keywordHits = products;
+        modelUnavailable = true;
+        modelAsked = [modelNameFrom(model, sameLine[0].name), versionLabel({ storage: wanted.storage, ram: wanted.ram })]
+          .filter(Boolean).join(' ');
+        notes.push(`Cửa hàng không bán ${modelAsked}; mẫu cùng dòng đang bán: ${products.map(label).join(', ')}. `
+          + `Nói rõ đây là mẫu khác, không dùng giá hay cấu hình của mẫu khác cho ${modelAsked}, và mời khách đặt hàng theo `
+          + 'yêu cầu nếu muốn đúng mẫu đó.');
+      }
+    }
     // The words asked for ("chống nước", "quay 8K") are in no phone's data: the phones below only fit
     // the other criteria, and the model must not present them as having that feature (15/12/2026 it
     // called the Galaxy S25 Ultra waterproof from such a list).
     if (!keywordHits.length && keyword) {
       keywordMatched = false;
-      keywordHits = (await find(base, { sort, limit })).filter(ofBrandInBudget);
-      products = keywordHits.filter(matches);
+      // Phones of the price and brand asked, whatever their name ("iPhone 17": no model of its line is sold).
+      keywordHits = (await find(base, { sort, limit })).filter(inBrandBudget);
+      products = keywordHits.filter((product) => !minRam || maxRamGb(product) >= minRam).map(withRam).filter(Boolean);
       notes.push(`Không máy nào có dữ liệu khớp "${keyword}" (dữ liệu chỉ gồm ${SEARCHED_FIELDS}). `
         + `Phải nói rõ với khách là cửa hàng chưa có thông tin hoặc chưa có máy đúng yêu cầu "${keyword}"; `
         + 'không được nói các máy dưới đây có tính năng đó. Các máy dưới đây chỉ để tham khảo theo giá/hãng/nhu cầu.');
@@ -669,6 +745,18 @@ const handlers = {
         criteria.maxRamAvailable = maxRam;
         notes.push(`Cửa hàng chưa có điện thoại RAM từ ${minRam}GB${brandIds || budget.minPrice || budget.maxPrice ? ' trong tiêu chí khách hỏi' : ''}. `
           + `RAM cao nhất hiện có là ${maxRam}GB — phải nói rõ với khách, rồi giới thiệu các máy dưới đây.`);
+        // The RAM is sold, only outside the budget ("RAM 16GB từ 12 đến 13 triệu": the realme GT 7 Pro 16GB costs
+        // 11.499.000đ): those versions are named, and no phone is offered to be ordered in.
+        if (budget.minPrice || budget.maxPrice) {
+          ramOutsideBudget = (await productRepository.findAll(anyPrice, { sort })).filter(ofModel)
+            .map((product) => narrowToVersion(product, { ...wanted, minRam })).filter(Boolean)
+            .sort((a, b) => budgetDistance(a.price, budget) - budgetDistance(b.price, budget)).slice(0, 3)
+            .map((product) => ({ name: product.name, version: product.version || '', price: product.price, inStock: product.stock > 0 }));
+          if (ramOutsideBudget.length) {
+            notes.push(`Có RAM từ ${minRam}GB nhưng ngoài mức giá khách nói: ${ramOutsideBudget.map((item) => `${item.name}${item.version
+              ? ` ${item.version}` : ''} ${item.price.toLocaleString('vi-VN')}đ`).join(', ')}. Không mời đặt hàng theo yêu cầu.`);
+          }
+        }
       }
     }
     // Nothing in the budget: offer the phones priced closest to the asked range, never simply the cheapest ones.
@@ -701,8 +789,11 @@ const handlers = {
     }
     const names = await brandNameMap();
     let orderRequest;
-    if (ramUnavailable) orderRequest = await orderRequestFor(`Điện thoại ${args.brand ? `${args.brand} ` : ''}RAM ${minRam}GB`);
-    else if (!keywordMatched && keyword) orderRequest = await orderRequestFor(requestedPhone(args.brand, keyword), keyword);
+    if (ramUnavailable && !ramOutsideBudget.length) orderRequest = await orderRequestFor(`Điện thoại ${args.brand ? `${args.brand} ` : ''}RAM ${minRam}GB`);
+    else if (modelUnavailable) orderRequest = await orderRequestFor(modelAsked);
+    // A model named is ordered as named, in lower case so the chat writes it "iPhone 17 256GB".
+    else if (!keywordMatched && model) orderRequest = await orderRequestFor([model, wanted.storage?.toLowerCase()].filter(Boolean).join(' '));
+    else if (!keywordMatched && identifiesPhone(keyword)) orderRequest = await orderRequestFor(requestedPhone(args.brand, keyword), keyword);
     return {
       products: products.map((product) => productSummary(product, names)),
       criteria,
@@ -711,8 +802,10 @@ const handlers = {
       ...(keywordMatched ? {} : { keywordMatched }),
       ...(outOfBudget ? { outOfBudget } : {}),
       ...(ramUnavailable ? { ramUnavailable } : {}),
+      ...(ramOutsideBudget.length ? { ramOutsideBudget } : {}),
       ...(versionUnavailable ? { versionUnavailable, versionAsked: versionLabel(wanted, wanted.color) } : {}),
       ...(soldOutsideBudget ? { soldOutsideBudget } : {}),
+      ...(modelUnavailable ? { modelUnavailable, modelAsked } : {}),
       ...(fitting.length ? { versionsInBudget: fitting } : {}),
       ...(soldOutVersions.length ? { soldOutVersions } : {}),
       cards: products.map((product) => toProductCard(product)),
@@ -750,7 +843,8 @@ const handlers = {
     // of every version.
     const wanted = wantedVersion(args, args.name);
     const asked = narrowToVersion(product, wanted);
-    const versionAsked = [wanted.storage, wanted.color].filter(Boolean).join(' ');
+    // RAM too: "realme GT 7 Pro 16GB" is carded at the 16GB's price and stock (it showed every version's stock).
+    const versionAsked = [wanted.ram && `RAM ${wanted.ram}GB`, wanted.storage, wanted.color].filter(Boolean).join(' ');
     return {
       found: true,
       product: {

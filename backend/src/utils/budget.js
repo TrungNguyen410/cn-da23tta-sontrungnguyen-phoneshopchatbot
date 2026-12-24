@@ -21,6 +21,8 @@ const BEFORE = [
   ['ngan sach', 'max'],
   ['khong vuot qua', 'max'], ['khong qua', 'max'], ['toi da', 'max'], ['it hon', 'max'], ['nho hon', 'max'],
   ['be hon', 'max'], ['thap hon', 'max'], ['re hon', 'max'], ['duoi', 'max'],
+  // "điện thoại đến 20 triệu": up to (it read as 20–22 triệu); "từ 15 đến 20 triệu" is a range, read before.
+  ['den', 'max'], ['toi', 'max'],
   ['lon hon', 'min'], ['cao hon', 'min'], ['nhieu hon', 'min'], ['it nhat', 'min'], ['toi thieu', 'min'],
   ['tren', 'min'], ['ngoai', 'min'], ['hon', 'min'], ['tu', 'min'],
   ['xap xi', 'approx'], ['khoang', 'approx'], ['quanh', 'approx'], ['tam', 'approx'], ['chung', 'approx'], ['co', 'approx'],
@@ -78,7 +80,9 @@ const directionAfter = (suffix) => {
   return hit ? hit[1] : null;
 };
 
-const parseBudget = (normalizedText) => {
+// bare: 'max' reads an amount without a direction word as the most to spend; a follow-up that only moves the
+// ceiling ("thế 36 triệu thì sao?" after "dưới 30 triệu") means that.
+const parseBudget = (normalizedText, { bare } = {}) => {
   const text = prepare(normalizedText);
   const money = findMoney(text);
   if (!money) return {};
@@ -89,6 +93,7 @@ const parseBudget = (normalizedText) => {
   if (direction === 'min') return { minPrice: money.value };
   if (direction === 'max') return { maxPrice: money.value };
   if (direction === 'approx') return { minPrice: Math.round(money.value * 0.8), maxPrice: money.value };
+  if (bare === 'max') return { maxPrice: money.value };
   return { minPrice: money.value, maxPrice: Math.round(money.value * 1.1) };
 };
 

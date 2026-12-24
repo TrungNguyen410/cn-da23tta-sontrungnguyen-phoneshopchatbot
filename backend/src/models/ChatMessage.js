@@ -15,6 +15,15 @@ const productCardSchema = new mongoose.Schema(
     stock: { type: Number, default: 0 },
     hasVariants: Boolean,
     variantId: String,
+    // "Từ ..." before the price: the versions the card stands for have different prices.
+    priceFrom: Boolean,
+    // The version the card is priced at, shown under the name ("1TB", "512GB Titan Sa Mạc") and read by follow-ups.
+    versionLabel: String,
+    version: {
+      _id: false,
+      type: new mongoose.Schema({ storage: String, color: String, ram: String }, { _id: false }),
+      default: undefined,
+    },
   },
   { _id: false },
 );

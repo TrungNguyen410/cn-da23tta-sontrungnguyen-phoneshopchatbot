@@ -18,6 +18,11 @@ const chatSessionSchema = new mongoose.Schema(
       excludedBrands: { type: [String], default: [] },
       minRam: { type: Number, default: null },
       need: { type: String, default: '' },
+      // The phone and version of the last search or lookup, kept when the customer only changes the budget.
+      keyword: { type: String, default: '' },
+      storage: { type: String, default: '' },
+      color: { type: String, default: '' },
+      ram: { type: String, default: '' },
       updatedAt: { type: Date, default: null },
     },
   },

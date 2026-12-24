@@ -54,7 +54,10 @@ function ProductCard({ product, onAdd }) {
       {product.image && <img src={product.image} alt="" loading="lazy" />}
       <div>
         <Link to={product.url}>{product.name}</Link>
-        <strong>{product.hasVariants ? 'Từ ' : ''}{formatCurrency(product.price)}</strong>
+        {/* The version the card is priced at ("1TB", "512GB Titan Sa Mạc"). */}
+        {product.versionLabel && <small className="chat-product-version">Bản {product.versionLabel}</small>}
+        {/* Cards saved before priceFrom existed fall back to "several versions". */}
+        <strong>{(product.priceFrom ?? product.hasVariants) ? 'Từ ' : ''}{formatCurrency(product.price)}</strong>
         {product.oldPrice > product.price && <del>{formatCurrency(product.oldPrice)}</del>}
       </div>
       {product.hasVariants ? (

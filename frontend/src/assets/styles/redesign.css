@@ -1315,6 +1315,13 @@ h4,
   color: var(--color-accent);
 }
 
+.chat-product-card .chat-product-version {
+  overflow: hidden;
+  color: var(--color-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .chat-product-card del {
   color: var(--color-ink-subtle);
 }

@@ -15,6 +15,7 @@ const Category = require('../src/models/Category');
 const ChatAnswer = require('../src/models/ChatAnswer');
 const ChatMessage = require('../src/models/ChatMessage');
 const ChatSession = require('../src/models/ChatSession');
+const Setting = require('../src/models/Setting');
 const KnowledgeArticle = require('../src/models/KnowledgeArticle');
 const Order = require('../src/models/Order');
 const Product = require('../src/models/Product');
@@ -1034,7 +1035,8 @@ describe('AI chatbot', () => {
     it('quotes the price and stock of the same versions, inside the budget', async () => {
       const soldOut = (await ask('iPhone 15 màu hồng dưới 23 triệu còn hàng không?')).message;
       expect(soldOut.content).toContain('Điện thoại hãng Apple, tối đa 23.000.000đ:');
-      expect(soldOut.content).toContain('**iPhone 15 Hồng**: 21.990.000đ');
+      // The only pink version under 23 triệu is the 128GB, so the line names it.
+      expect(soldOut.content).toContain('**iPhone 15 128GB Hồng**: 21.990.000đ');
       expect(soldOut.content).toContain('(tạm hết hàng)');
       expect(soldOut.content).toContain('Bản còn hàng: iPhone 15 256GB · Hồng 24.990.000đ (còn 1 máy, ngoài mức giá bạn đưa ra).');
       expect(soldOut.content).not.toContain('còn hàng (1 máy)');
@@ -1080,7 +1082,8 @@ describe('AI chatbot', () => {
 
     it('reads "1 TB" and "512 GB" like "1TB" and "512GB"', async () => {
       const search = (await ask('Điện thoại 1 TB dưới 40 triệu')).message;
-      expect(search.toolCalls[0].args).toMatchObject({ keyword: '1tb', maxPrice: 40000000 });
+      // The capacity is read from the whole question and searched as the version, not as a word.
+      expect(search.toolCalls[0].args).toMatchObject({ storage: '1TB', maxPrice: 40000000 });
       expect(search.content).toContain('**Galaxy S25 Ultra 1TB**: 35.490.000đ');
       expect(ids(search)).toEqual(['p-s25']);
       const detail = (await ask('Galaxy S25 Ultra 512 GB giá bao nhiêu?')).message;
@@ -1143,6 +1146,282 @@ describe('AI chatbot', () => {
       const again = (await send({ message: question, visitorId: 'visitor-card-0002' }).expect(201)).body.data.message;
       expect(again.source).toBe('cache');
       expect(again.products).toEqual([expect.objectContaining({ id: 'p-iphone', price: 37990000 })]);
+    });
+
+    // Review of 24/12/2026 (round 4): the version asked had to hold through budgets, follow-ups and comparisons.
+    it('compares the phones just suggested at the version they were suggested at, and names it on the cards', async () => {
+      const list = await ask('Điện thoại 512GB dưới 40 triệu');
+      expect(list.message.products).toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: 'p-iphone', price: 37990000, priceFrom: true, versionLabel: '512GB', version: { storage: '512GB' } }),
+        expect.objectContaining({ id: 'p-s25', price: 25990000, priceFrom: false, versionLabel: '512GB' }),
+      ]));
+      const compared = (await ask('So sánh 2 máy đầu', list.sessionId)).message;
+      expect(compared.toolCalls[0].args).toEqual({ names: list.message.products.slice(0, 2).map((card) => `${card.name} 512GB`) });
+      // 37.990.000đ − 25.990.000đ; the cheapest versions (30.990.000đ, 25.490.000đ) are 5.500.000đ apart.
+      expect(compared.content).toContain('Chênh nhau 12.000.000đ');
+    });
+
+    it('keeps the phone and version asked when the customer only changes the budget', async () => {
+      const first = await ask('Tư vấn điện thoại 1TB dưới 30 triệu');
+      const raised = (await ask('Tăng lên 36 triệu', first.sessionId)).message;
+      expect(raised.toolCalls[0].args).toEqual({ maxPrice: 36000000, storage: '1TB' });
+      expect(raised.content).toContain('**Galaxy S25 Ultra 1TB**: 35.490.000đ');
+      expect(ids(raised)).toEqual(['p-s25']);
+      const more = (await ask('Tăng lên 40 triệu thì có thêm máy nào?', first.sessionId)).message;
+      expect(more.toolCalls[0].args).toEqual({ maxPrice: 40000000, storage: '1TB' });
+      expect(types(more)).not.toContain('special_order');
+      // A new request is not a budget change.
+      const game = (await ask('Điện thoại chơi game dưới 20 triệu', first.sessionId)).message;
+      expect(game.toolCalls[0].args).not.toHaveProperty('storage');
+
+      const pink = await ask('iPhone 15 màu hồng dưới 23 triệu');
+      const pinkRaised = (await ask('Tăng lên 25 triệu', pink.sessionId)).message;
+      expect(pinkRaised.toolCalls[0].args).toMatchObject({ keyword: 'iphone 15', color: 'hong', maxPrice: 25000000 });
+      expect(pinkRaised.content).toContain('**iPhone 15 Hồng**: 24.990.000đ');
+      expect(pinkRaised.content).toContain('còn hàng (1 máy)');
+    });
+
+    it('checks RAM on the versions inside the budget', async () => {
+      const range = (await ask('Tư vấn điện thoại RAM 16GB từ 12 triệu đến 13 triệu')).message;
+      expect(range.content).toContain('Trong mức 12.000.000đ – 13.000.000đ chưa có điện thoại RAM 16GB.');
+      expect(range.content).toContain('Có RAM 16GB nhưng ngoài mức giá: realme GT 7 Pro RAM 16GB 11.499.000đ.');
+      expect(range.content).not.toContain('Điện thoại RAM từ 16GB, 12.000.000đ');
+      // A 16GB phone is sold, so none is offered to be ordered in.
+      expect(types(range)).not.toContain('special_order');
+      const under = (await ask('Điện thoại RAM 16GB dưới 20 triệu')).message;
+      expect(under.products).toEqual([expect.objectContaining({ id: 'p-realme', price: 11499000, stock: 4, versionLabel: 'RAM 16GB' })]);
+    });
+
+    it('keeps the colour of a question that leaves out "màu" or names a budget', async () => {
+      const pink = (await ask('iPhone 15 hồng dưới 23 triệu còn hàng không?')).message;
+      expect(pink.toolCalls[0].args).toMatchObject({ keyword: 'iphone 15', color: 'hong' });
+      expect(pink.content).toContain('**iPhone 15 128GB Hồng**: 21.990.000đ');
+      expect(pink.content).not.toContain('còn hàng (1 máy)');
+      const desert = (await ask('iPhone 16 Pro Max 512GB Titan Sa Mạc dưới 38 triệu')).message;
+      // "mạc" is not "mắc" (expensive): no price order, and the Titan Sa Mạc's own price.
+      expect(desert.toolCalls[0].args).toMatchObject({ storage: '512GB', color: 'sa mac' });
+      expect(desert.toolCalls[0].args).not.toHaveProperty('sortBy');
+      expect(desert.content).toContain('giá ngoài mức tối đa 38.000.000đ');
+      expect(desert.products).toEqual([expect.objectContaining({ id: 'p-iphone', price: 38990000, stock: 1, versionLabel: '512GB Titan Sa Mạc' })]);
+      // A first word or a word before an amount is not a colour: "tìm" (tím), "đến" (đen), "vâng" (vàng).
+      for (const question of ['Tìm điện thoại dưới 10 triệu', 'Đến 20 triệu có máy nào chụp ảnh đẹp?', 'iPhone 15 đến 22 triệu được không?']) {
+        const message = (await ask(question)).message;
+        expect(message.toolCalls[0].args).not.toHaveProperty('color');
+      }
+    });
+
+    it('does not offer another model of the line as the one asked in a budget search', async () => {
+      const s25 = (await ask('Samsung Galaxy S25 512GB dưới 30 triệu')).message;
+      expect(s25.content).toContain('Cửa hàng chưa bán **Galaxy S25 512GB**. Mẫu cùng dòng đang bán:');
+      expect(s25.content).toContain('**Galaxy S25 Ultra 512GB**: 25.990.000đ');
+      expect(ids(s25)).toEqual(['p-s25', 'special-order-galaxy-s25-512gb']);
+      const iphone = (await ask('iPhone 16 dưới 40 triệu')).message;
+      expect(iphone.content).toContain('Cửa hàng chưa bán **iPhone 16**.');
+      expect(ids(iphone)).toEqual(['p-iphone', 'special-order-iphone-16']);
+      const ultra = (await ask('Galaxy S25 Ultra 512GB dưới 30 triệu')).message;
+      expect(ids(ultra)).toEqual(['p-s25']);
+      const { result } = await chatTools.execute('search_products', { keyword: 'Galaxy S25', maxPrice: 30000000 });
+      expect(result).toMatchObject({ modelUnavailable: true, modelAsked: 'Galaxy S25', orderRequest: { productName: 'Galaxy S25' } });
+    });
+
+    it('keeps the version Gemini quoted for a follow-up, whether the answer was new or stored', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      const lookup = { content: { role: 'model', parts: [{ functionCall: { name: 'get_product_details', args: { name: 'iPhone 16 Pro Max' } } }] } };
+      const answer = { content: { role: 'model', parts: [{ text: 'iPhone 16 Pro Max bản 512GB giá 37.990.000đ, còn hàng.' }] } };
+      geminiProvider.generate.mockResolvedValueOnce(lookup).mockResolvedValueOnce(answer);
+      const question = 'Tư vấn giúp mình iPhone 16 Pro Max 512GB';
+      for (const [visitorId, source] of [['visitor-ver-00001', 'gemini'], ['visitor-ver-00002', 'cache']]) {
+        const first = (await send({ message: question, visitorId }).expect(201)).body.data;
+        expect(first.message.source).toBe(source);
+        expect(first.message.products).toEqual([expect.objectContaining({ id: 'p-iphone', versionLabel: '512GB', version: { storage: '512GB' } })]);
+        const black = (await send({ message: 'Màu đen còn mấy máy?', sessionId: first.sessionId, visitorId }).expect(201)).body.data.message;
+        expect(black.toolCalls[0].args).toMatchObject({ storage: '512GB', color: 'den' });
+        expect(black.content).toContain('512GB · 37.990.000đ · còn 2 máy · Titan Đen');
+        expect(black.content).not.toContain('256GB');
+      }
+    });
+
+    it('keeps the capacity a search narrowed a card to when Gemini answers a question naming only the colour', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'search_products', args: { keyword: 'iPhone 15', color: 'hồng', maxPrice: 23000000 } } }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Bản 128GB màu hồng đang tạm hết hàng.' }] } });
+      const { message } = await ask('iPhone 15 hồng dưới 23 triệu');
+      expect(message.source).toBe('gemini');
+      expect(message.products).toEqual([expect.objectContaining({
+        id: 'p-iphone15', price: 21990000, stock: 0, versionLabel: '128GB Hồng', version: { storage: '128GB', color: 'hong' },
+      })]);
+    });
+
+    it('searches for the phone Gemini put in "name" instead of "keyword"', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'search_products', args: { name: 'iPhone 16 Pro Max', maxPrice: 40000000 } } }] } })
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'iPhone 16 Pro Max giá từ 30.990.000đ.' }] } });
+      const { message } = await ask('iPhone 16 Pro Max dưới 40 triệu');
+      expect(message.toolCalls[0].args).toEqual({ keyword: 'iPhone 16 Pro Max', maxPrice: 40000000 });
+      expect(ids(message)).toEqual(['p-iphone']);
+      const result = geminiProvider.generate.mock.calls[1][0].contents.at(-1).parts[0].functionResponse.response;
+      expect(result.products.map((item) => item.name)).toEqual(['iPhone 16 Pro Max']);
+    });
+
+    it('keeps the version of the last search when Gemini searches again with a new budget only', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      const search = (args) => ({ content: { role: 'model', parts: [{ functionCall: { name: 'search_products', args } }] } });
+      const text = (value) => ({ content: { role: 'model', parts: [{ text: value }] } });
+      geminiProvider.generate
+        .mockResolvedValueOnce(search({ storage: '1TB', maxPrice: 30000000 }))
+        .mockResolvedValueOnce(text('Chưa có máy 1TB dưới 30 triệu.'))
+        .mockResolvedValueOnce(search({ maxPrice: 36000000 }))
+        .mockResolvedValueOnce(text('Galaxy S25 Ultra 1TB giá 35.490.000đ.'));
+      const first = (await send({ message: 'Có máy nào 1TB tầm 30 triệu không?', visitorId: VISITOR }).expect(201)).body.data;
+      const raised = (await send({ message: 'Nâng ngân sách lên 36 triệu thì sao?', sessionId: first.sessionId, visitorId: VISITOR }).expect(201)).body.data.message;
+      expect(raised.toolCalls[0].args).toMatchObject({ maxPrice: 36000000, storage: '1TB' });
+      expect(raised.products).toEqual([expect.objectContaining({ id: 'p-s25', price: 35490000, versionLabel: '1TB' })]);
+    });
+
+    it('treats two capacities as a choice, "rẻ hơn" as another phone, and a model of no line sold as not sold', async () => {
+      const choice = (await ask('iPhone 16 Pro Max 256GB hay 512GB')).message;
+      expect(choice.toolCalls[0]).toMatchObject({ name: 'compare_products', args: { names: ['iphone 16 pro max 256GB', 'iphone 16 pro max 512GB'] } });
+
+      const first = await ask('iPhone 16 Pro Max 512GB dưới 40 triệu');
+      const cheaper = (await ask('Có máy nào rẻ hơn không?', first.sessionId)).message;
+      // The brand is remembered as before; no other Apple phone has a 512GB.
+      expect(cheaper.toolCalls[0].args).toEqual({ maxPrice: 37989999, storage: '512GB', sortBy: 'price_asc', brand: 'Apple' });
+      expect(cheaper.content).toContain('Chưa có máy rẻ hơn đáp ứng các điều kiện trên');
+
+      const unsold = (await ask('iPhone 17 dưới 30 triệu')).message;
+      expect(ids(unsold)).toEqual(['p-iphone15', 'special-order-iphone-17']);
+      expect(unsold.products.at(-1)).toMatchObject({ name: 'iPhone 17' });
+      const unsoldVersion = (await ask('iPhone 17 256GB dưới 30 triệu')).message;
+      expect(unsoldVersion.products.at(-1)).toMatchObject({ type: 'special_order', name: 'iPhone 17 256GB' });
+    });
+
+    it('reads a colour written before the capacity, and "đến" between capacities as a range', async () => {
+      const pink = (await ask('iPhone 15 màu hồng 128GB còn hàng không?')).message;
+      expect(pink.toolCalls[0].args).toMatchObject({ productId: 'p-iphone15', storage: '128GB', color: 'hong' });
+      expect(pink.content).toContain('- 128GB · 21.990.000đ · hết hàng · Hồng');
+      expect(pink.content).toContain('Các bản còn hàng: 256GB · Hồng, 128GB · Đen.');
+      expect(pink.content).not.toContain('128GB · 21.990.000đ · còn hàng');
+      expect(pink.products).toEqual([]);
+
+      const black = (await ask('iPhone 16 Pro Max màu đen 512GB còn mấy máy?')).message;
+      expect(black.toolCalls[0].args).toMatchObject({ storage: '512GB', color: 'den', count: true });
+      expect(black.content).toBe('**iPhone 16 Pro Max**\n- 512GB · 37.990.000đ · còn 2 máy · Titan Đen');
+      expect(black.products).toEqual([expect.objectContaining({ id: 'p-iphone', price: 37990000, stock: 2, versionLabel: '512GB Titan Đen' })]);
+
+      const range = (await ask('Galaxy S25 Ultra 256GB đến 1TB giá bao nhiêu?')).message;
+      expect(range.toolCalls[0].args).not.toHaveProperty('color');
+    });
+
+    it('keeps the last search when a follow-up adds fillers or names an amount alone', async () => {
+      const pink = await ask('iPhone 15 hồng dưới 23 triệu');
+      const raised = (await ask('Vậy tăng lên 25 triệu thì sao?', pink.sessionId)).message;
+      expect(raised.toolCalls[0].args).toMatchObject({ keyword: 'iphone 15', color: 'hong', maxPrice: 25000000 });
+      expect(raised.content).toContain('**iPhone 15 Hồng**: 24.990.000đ');
+      expect(raised.content).toContain('còn hàng (1 máy)');
+      expect(raised.products).toEqual([expect.objectContaining({ id: 'p-iphone15', price: 24990000, stock: 1 })]);
+
+      for (const followUp of ['Vậy tăng lên 36 triệu thì sao?', 'Thế 36 triệu thì sao?', 'Ừ vậy 36 triệu nhé']) {
+        const first = await ask('Tư vấn điện thoại 1TB dưới 30 triệu');
+        const next = (await ask(followUp, first.sessionId)).message;
+        expect(next.toolCalls[0].args).toEqual({ maxPrice: 36000000, storage: '1TB' });
+        expect(next.content).toContain('**Galaxy S25 Ultra 1TB**: 35.490.000đ');
+        expect(next.products).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'p-s25', price: 35490000, stock: 2, versionLabel: '1TB' })]));
+      }
+
+      const upTo = (await ask('Điện thoại đến 20 triệu chụp ảnh đẹp')).message;
+      expect(upTo.toolCalls[0].args).toMatchObject({ maxPrice: 20000000, need: 'camera' });
+      expect(upTo.toolCalls[0].args).not.toHaveProperty('minPrice');
+      expect(upTo.toolCalls[0].args).not.toHaveProperty('color');
+    });
+
+    it('compares two capacities of one phone with their prices, stock and the gap', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      const choice = (await ask('iPhone 16 Pro Max 256GB hay 512GB thì chênh nhau bao nhiêu?')).message;
+      expect(choice.toolCalls[0]).toMatchObject({ name: 'compare_products', args: { names: ['iphone 16 pro max 256GB', 'iphone 16 pro max 512GB'] } });
+      expect(choice.content).toBe([
+        'So sánh các phiên bản **iPhone 16 Pro Max**:',
+        '- **256GB**: 30.990.000đ, còn hàng (3 máy)',
+        '- **512GB**: từ 37.990.000đ, còn hàng (3 máy)',
+        'Chênh nhau 7.000.000đ (theo giá thấp nhất của mỗi bản).',
+      ].join('\n'));
+      expect(choice.products[0]).toMatchObject({ id: 'p-iphone', price: 30990000, stock: 3 });
+
+      const samsung = (await ask('Galaxy S25 Ultra 512GB với 1TB khác nhau bao nhiêu tiền?')).message;
+      expect(samsung.content).toContain('- **512GB**: 25.990.000đ, còn hàng (4 máy)');
+      expect(samsung.content).toContain('- **1TB**: 35.490.000đ, còn hàng (2 máy)');
+      expect(samsung.content).toContain('Chênh nhau 9.500.000đ.');
+      // Prices read from the shop, not left to Gemini.
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+    });
+
+    it('keeps the colour being looked at when only the capacity changes', async () => {
+      const pink = await ask('iPhone 15 màu hồng giá bao nhiêu?');
+      const smaller = (await ask('Bản 128GB thì sao?', pink.sessionId)).message;
+      expect(smaller.toolCalls[0].args).toMatchObject({ productId: 'p-iphone15', storage: '128GB', color: 'hong' });
+      expect(smaller.content).toContain('- 128GB · 21.990.000đ · hết hàng · Hồng');
+      expect(smaller.content).not.toContain('128GB · 21.990.000đ · còn hàng');
+      expect(smaller.products).toEqual([]);
+      // A question about colours drops the colour.
+      const anyColour = (await ask('Bản 128GB màu nào cũng được, còn không?', pink.sessionId)).message;
+      expect(anyColour.toolCalls[0].args).not.toHaveProperty('color');
+      expect(anyColour.content).toContain('- 128GB · 21.990.000đ · còn hàng · Đen');
+      expect(anyColour.products).toEqual([expect.objectContaining({ id: 'p-iphone15', price: 21990000 })]);
+
+      const desert = await ask('iPhone 16 Pro Max 512GB Titan Sa Mạc giá bao nhiêu?');
+      const other = (await ask('Đổi sang 256GB thì sao?', desert.sessionId)).message;
+      expect(other.toolCalls[0].args).toMatchObject({ storage: '256GB', color: 'sa mac' });
+      expect(other.content).toContain('**iPhone 16 Pro Max** chưa có bản 256GB màu Titan Sa Mạc.');
+      expect(other.content).toContain('Các bản còn hàng gồm');
+      expect(other.products).toEqual([]);
+    });
+
+    it('offers no phone in a colour its data does not record', async () => {
+      const pink = (await ask('Tư vấn điện thoại màu hồng dưới 26 triệu')).message;
+      expect(ids(pink)).toEqual(['p-iphone15']);
+      expect(pink.content).toContain('**iPhone 15 Hồng**: 24.990.000đ');
+      expect(pink.products[0]).toMatchObject({ price: 24990000, stock: 1 });
+
+      const purple = (await ask('Điện thoại màu tím')).message;
+      expect(purple.content).toBe('Hiện cửa hàng chưa có điện thoại màu tím. Bạn muốn xem màu khác không?');
+      expect(purple.products).toEqual([]);
+    });
+
+    it('answers where the store is from its settings, and labels a RAM version as RAM', async () => {
+      await Setting.insertMany([
+        { _id: 'set-name', key: 'storeName', value: 'PhoneShopAI', group: 'general' },
+        { _id: 'set-address', key: 'address', value: '123 Nguyễn Huệ, Phường Sài Gòn, TP. Hồ Chí Minh', group: 'general' },
+        { _id: 'set-hotline', key: 'hotline', value: '1900 6868', group: 'general' },
+      ]);
+      const warranty = (await ask('Bảo hành ở đâu?')).message;
+      expect(warranty.content).toContain('Chính sách bảo hành');
+      geminiProvider.isConfigured.mockReturnValue(true);
+      for (const question of ['Shop ở đâu vậy?', 'shop o dau', 'Shop nằm ở đâu thế?', 'Cho mình xin địa chỉ shop', 'Cửa hàng ở đâu?']) {
+        const message = (await ask(question)).message;
+        expect(message.content).toBe('**Địa chỉ cửa hàng**\nPhoneShopAI ở **123 Nguyễn Huệ, Phường Sài Gòn, TP. Hồ Chí Minh**. Liên hệ hotline 1900 6868.');
+      }
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+      geminiProvider.isConfigured.mockReturnValue(false);
+
+      const realme = (await ask('realme GT 7 Pro 16GB giá bao nhiêu?')).message;
+      expect(realme.products).toEqual([expect.objectContaining({ id: 'p-realme', price: 11499000, stock: 4, versionLabel: 'RAM 16GB' })]);
+      const cheapest = (await ask('Điện thoại RAM 16GB nào rẻ nhất?')).message;
+      expect(cheapest.content).toContain('**realme GT 7 Pro RAM 16GB**: 11.499.000đ');
+    });
+
+    it('declines money questions and offers no order-in button for words that name no phone', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      for (const question of ['Có 15 triệu nên mua vàng hay gửi tiết kiệm?', 'Lãi suất gửi tiết kiệm bây giờ bao nhiêu?']) {
+        const message = (await ask(question)).message;
+        expect(message.content).toContain('chỉ hỗ trợ các câu hỏi về mua sắm');
+        expect(message.products).toEqual([]);
+      }
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+      const leftover = await chatTools.execute('search_products', { keyword: 'nen vang gui', maxPrice: 15000000 });
+      expect(leftover.result).not.toHaveProperty('orderRequest');
+      const folding = await chatTools.execute('search_products', { keyword: 'gap' });
+      expect(folding.result.orderRequest).toMatchObject({ productName: 'Điện thoại gap' });
     });
   });
 
@@ -1449,7 +1728,7 @@ describe('AI chatbot', () => {
       geminiProvider.generate
         .mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Mình chỉ tư vấn điện thoại, bạn muốn xem máy tầm 15 triệu không?' }] } });
 
-      const { message } = (await send({ message: 'Có 15 triệu nên mua vàng hay gửi tiết kiệm?', visitorId: VISITOR }).expect(201)).body.data;
+      const { message } = (await send({ message: 'Có 15 triệu nên đi Đà Lạt hay Nha Trang?', visitorId: VISITOR }).expect(201)).body.data;
 
       expect(message.content).toContain('tầm 15 triệu');
       expect(geminiProvider.generate).toHaveBeenCalledTimes(1);

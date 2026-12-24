@@ -15,7 +15,9 @@ class KnowledgeArticleRepository extends BaseRepository {
 
   async search(query, { limit = 3, category } = {}) {
     const filter = { active: true, ...(category ? { category } : {}) };
-    const articles = await this.findAll(filter, { sort: { updatedAt: -1 } });
+    // _id breaks ties of articles saved together (seeded in one batch), so the same question always gets the same
+    // article: "Shop ở đâu vậy?" got the warranty or the order-in article depending on the run.
+    const articles = await this.findAll(filter, { sort: { updatedAt: -1, _id: 1 } });
     const terms = new Set(tokenize(query).filter((term) => !QUESTION_WORDS.has(term)));
     const plainQuery = tokenize(query).join(' ');
     if (!terms.size) return articles.slice(0, limit);
