@@ -8,7 +8,7 @@ seed.js (nguồn chính hãng; CellphoneS/TGDĐ cho thông số hãng không cô
 lưu kết quả kèm mã commit cho báo cáo.
 
 ## Next Step
-Phase 8: commit A (code), rồi benchChat --all-live trên commit A.
+Push c6c1982 và commit B lên main, kiểm tra CI.
 
 ## Current Phase
 Phase 8
@@ -59,9 +59,12 @@ Phase 8
 
 ### Phase 8: Kiểm tra, commit, đánh giá lại, push
 - [x] npm test 585/585 (41 bộ), vitest 365/365 (Checkout "sends cart items" chập chờn khi chạy riêng: 2/3 đạt), lint 0
-- [ ] Commit A: code + test + phoneSpecs + kế hoạch đợt 6 (không CLAUDE.md, không 3 thư mục kế hoạch báo cáo)
-- [ ] benchChat --all-live trên commit A (cây mã sạch), lưu JSON mới, giữ các tệp cũ
-- [ ] Commit B: kết quả + README ghi mã commit A; push main; Jira
+- [x] Commit A c6c1982: code + test + phoneSpecs + kế hoạch đợt 6 (không CLAUDE.md, không 3 thư mục kế hoạch báo cáo)
+- [x] benchChat --all-live trên c6c1982 (backend sạch): bench-all-live-1798127955521.json, 42/42; các tệp cũ giữ nguyên
+- [x] Đọc lại 122 câu trả lời: sai dữ liệu 0, đúng và đủ ý 119/122, đạt cả ba tiêu chí 115/122
+- [x] README: mục "Đánh giá bản cuối, commit c6c1982"
+- [ ] Commit B: kết quả + README + kế hoạch; push main; CI
+- [x] Jira: không có issue SCRUM khớp, không kéo
 - **Status:** in_progress
 
 ## Decisions Made

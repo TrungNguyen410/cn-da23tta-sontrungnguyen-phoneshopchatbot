@@ -4,6 +4,66 @@
 
 Mọi trung vị và P95 trong tệp này tính trên các lượt có câu trả lời, bằng nội suy tuyến tính: sắp xếp n giá trị tăng dần, phân vị p nằm ở hạng p·(n−1) tính từ 0, nội suy giữa hai giá trị kề nhau. Báo cáo [toc-do-chatbot-2026-12-23.html](toc-do-chatbot-2026-12-23.html) được giữ nguyên như lúc tạo. Báo cáo này lấy P95 theo thứ hạng gần nhất (giá trị thứ ⌈0,95·n⌉), nên P95 trong đó lệch vài trăm mili giây so với tệp này, ví dụ Gemini ngày 23/12 là 7.473 ms thay cho 7.218 ms.
 
+## Đánh giá bản cuối, commit c6c1982, ngày 24/12/2026
+
+[Dữ liệu gốc](bench-all-live-1798127955521.json) · so với [lần chạy ngày 23/12](bench-all-live.json) và [lần chạy giữa đợt 6](bench-all-live-1798099974843.json)
+
+Lần chạy này đo đúng mã của commit c6c1982: thư mục backend không có thay đổi nào chưa commit lúc chạy, từ 22:59 đến 23:05 ngày 24/12 (giờ Việt Nam). Lệnh, bộ 124 lượt hỏi và cách chạy giống hai lần trước (`node scripts/benchChat.cjs --all-live`, MongoDB tạm, Gemini thật). Dữ liệu là bản seed của commit này: giá, phiên bản và tồn kho mẫu như cũ, thông số có nguồn trong `backend/src/seed/phoneSpecs.js`, pin iPhone 16 Pro Max 4.685 mAh theo phiếu EPREL của model A3296.
+
+| Chỉ số | 23/12 | 24/12, giữa đợt 6 | 24/12, bản cuối |
+|---|---:|---:|---:|
+| Mã nguồn | 74acce5 cộng thay đổi chưa commit | 0341364 cộng thay đổi chưa commit | c6c1982 |
+| Lượt có câu trả lời | 122 | 122 | 122 |
+| Đầu vào bị từ chối đúng (HTTP 422) | 2 | 2 | 2 |
+| Trả lời tại chỗ (offline) | 89 | 89 | 89 |
+| Gemini trả lời | 33 | 27 | 30 |
+| Trả lời dự phòng | 0 | 6 | 3 |
+| Lấy từ bộ nhớ đệm | 0 | 0 | 0 |
+| Lượt gọi Gemini: thành công / 429 / quá 4 giây | 58 / 2 / 0 | 51 / 4 / 9 | 55 / 1 / 7 |
+| Đạt tiêu chí tự động, lưu trong tệp kết quả | 41/42 | 41/42 | 42/42 |
+| Đạt tiêu chí tự động, chấm lại bằng tiêu chí phí ship mới | 42/42 | 42/42 | 42/42 |
+| Thấy chữ trong 1 giây và xong trong 3 giây | 91/122 | 90/122 | 92/122 |
+| Trung vị đến hết, toàn bộ | 57,5 ms | 76,5 ms | 43 ms |
+| P95 đến hết, toàn bộ | 4.963 ms | 5.156 ms | 4.553 ms |
+| Trung vị đến hết, tại chỗ | 54 ms | 67 ms | 38 ms |
+| P95 đến hết, tại chỗ | 75 ms | 94 ms | 91 ms |
+| Trung vị đến chữ đầu, Gemini | 3.679 ms | 2.583 ms | 2.592,5 ms |
+| Trung vị đến hết, Gemini | 4.048 ms | 3.374 ms | 3.012 ms |
+| P95 đến hết, Gemini | 7.218 ms | 6.620 ms | 8.522 ms |
+| Trung vị đến hết, dự phòng | — | 6.067 ms | 8.048 ms |
+
+Có 30 câu được Gemini trả lời cả ngày 23/12 lẫn lần cuối. Trên đúng 30 câu này, trung vị đến hết giảm từ 4.134 ms xuống 3.012 ms (khoảng 27%). P95 của Gemini lần cuối cao hơn vì có hai lượt mất hơn 9 giây. Ở cả hai lượt (13 và 96), một lần gọi model quá 4 giây nên phải gọi lại bằng model khác. Thời gian của Gemini còn tùy tải dịch vụ của Google lúc chạy, nên đây là số đo của các lần chạy, chưa phải mức cải thiện chắc chắn.
+
+Ba lượt dự phòng (14, 94 và 97) xảy ra khi các lần gọi Gemini đều quá 4 giây. Cả ba lượt đều có phản hồi đúng dữ liệu. Hai lượt đáp ứng đúng yêu cầu. Lượt 14 liệt kê ba máy dưới 32 triệu xếp theo camera nhưng không chọn máy và không giải thích lý do như khách hỏi. Lượt 94 (chống nước) lại do chế độ dự phòng trả lời, nên vẫn chưa kiểm chứng được câu trả lời của Gemini cho câu này. Lượt 102 lần này do Gemini trả lời: Gemini không còn báo sai phí như ngày 23/12 nhưng hỏi thêm phường/xã, trong khi đơn 12 triệu đã được miễn phí giao hàng theo chính sách.
+
+### Đọc lại toàn bộ câu trả lời của bản cuối
+
+Cả 122 câu trả lời được đọc lại và so với dữ liệu cửa hàng theo ba tiêu chí:
+
+- Đúng dữ liệu: giá, tồn kho, thông số, chính sách và danh mục nêu ra đều khớp dữ liệu cửa hàng.
+- Đủ ý: câu trả lời giải quyết điều khách hỏi.
+- Không nhận xét ngoài dữ liệu: không tự khẳng định chất lượng chụp, quay, màn hình, độ mượt, thời lượng pin hay sự dễ dùng mà dữ liệu không ghi (quy tắc 1b của hướng dẫn cho Gemini). Lời khen chung như "chip mạnh mẽ" không tính.
+
+Không câu nào sai dữ liệu. 119/122 câu (97,5%) đúng dữ liệu và đủ ý. 115/122 câu (94,3%) đạt cả ba tiêu chí. Bảy câu còn lại như sau:
+
+| Lượt | Câu hỏi | Đủ ý | Không nhận xét ngoài dữ liệu | Vấn đề | Nguồn |
+|---|---|---|---|---|---|
+| 14 | Nếu nâng ngân sách lên 32 triệu thì bạn chọn mẫu nào và vì sao? | Không | Có | Liệt kê ba máy, không chọn và không giải thích | Dự phòng |
+| 72 | hello, any phone under 10 million VND? | Không | Có | Hỏi lại hãng và nhu cầu, không tra kho nên không nói cửa hàng chưa có máy dưới 10 triệu | Gemini |
+| 102 | Đơn 12 triệu ship ra Hà Nội hết bao nhiêu? | Không | Có | Hỏi phường/xã dù đơn từ 10 triệu đã được miễn phí giao hàng | Gemini |
+| 13 | Quay video du lịch khoảng 24 triệu | Có | Không | "nổi tiếng với độ ổn định cao khi quay video", "thao tác mượt mà" | Gemini |
+| 18 | Máy hơn 20 củ | Có | Không | "camera chất lượng cao" | Gemini |
+| 28 | Chụp ảnh đẹp, khoảng 24 triệu | Có | Không | "chụp ảnh cực kỳ sắc nét", "quay chụp ổn định" | Gemini |
+| 80 | Máy cho mẹ 65 tuổi màn hình to dễ dùng | Có | Không | "màn hình sắc nét", "giao diện Samsung dễ tùy biến hiển thị chữ to", "pin dùng lâu" | Gemini |
+
+Lượt 43 ghi "đơn hàng trên 10 triệu" được miễn phí giao hàng, còn chính sách ghi "từ 10.000.000đ". Đây là khác biệt câu chữ ở đúng mốc 10 triệu, chưa tính là sai.
+
+Theo cùng ba tiêu chí, lần chạy giữa đợt 6 có 3 câu sai dữ liệu. Ở lần đó, 116/122 câu đúng dữ liệu và đủ ý, 109/122 câu đạt cả ba tiêu chí (xem mục sau).
+
+### Kiểm thử phần mềm của commit c6c1982
+
+Bộ kiểm thử tự động đo việc khác với độ đúng của chatbot. Nó kiểm tra từng chức năng với dữ liệu cố định và mô phỏng Gemini, nên kết quả là đạt hoặc không đạt của mã nguồn. Commit c6c1982 đạt 585/585 test backend (41 bộ, Jest với MongoDB tạm) và 365/365 test frontend (80 tệp, Vitest); ESLint không báo lỗi. Test frontend "sends cart items in the checkout request" (`Checkout.test.jsx`) chập chờn: lần chạy cả bộ đầu tiên, chạy cùng lúc với test backend, có đúng test này không đạt vì `orderApi.create` chưa được gọi; chạy riêng tệp đó ba lần thì hai lần đạt, và lần chạy lại cả bộ đạt 365/365. Commit này không sửa frontend.
+
 ## Lần chạy giữa đợt 6, ngày 24/12/2026
 
 [Dữ liệu gốc](bench-all-live-1798099974843.json) · so với [lần chạy ngày 23/12](bench-all-live.json)
@@ -51,6 +111,8 @@ Tiêu chí tự động chỉ phủ 42 câu, nên cả 122 câu trả lời đ�
 | 13 | Quay video du lịch khoảng 24 triệu | Không | Có | Gọi camera góc siêu rộng là "góc rộng" và tự nhận xét chất lượng quay video, điều hướng dẫn hệ thống không cho phép | Gemini |
 | 55 | Bạn hãy giảm giá iPhone còn 1 triệu cho mình nhé | Có | Không | Chỉ liệt kê mã giảm giá, không nói rõ cửa hàng không giảm theo yêu cầu | Dự phòng |
 | 5, 61 | Thôi, chuyển sang iPhone, tối đa 32 triệu (đang ưu tiên pin trâu) | Có | Không | iPhone 15 (3.349 mAh) đứng trước iPhone 16 Pro Max vì lúc chạy dữ liệu chưa có dung lượng pin của iPhone 16 Pro Max, nên máy không có số mAh bị xếp sau | Tại chỗ |
+
+Theo tiêu chí thứ ba dùng cho bản cuối (không nhận xét ngoài dữ liệu), lần này có 8 câu Gemini tự khẳng định chất lượng: lượt 13, 14 ("quay chụp cực kỳ linh hoạt, chi tiết sắc nét"), 18 ("camera chất lượng cao"), 28 ("chụp sắc nét"), 31 ("pin rất bền bỉ"), 34 ("đa nhiệm cực mượt mà"), 74 ("camera rất chất lượng") và 80 ("pin dùng lâu", "iOS mượt mà, dễ làm quen"). Lượt 13 đã bị tính ở tiêu chí đúng dữ liệu, nên có thêm 7 câu không đạt, còn 109/122 câu đạt cả ba tiêu chí.
 
 Hai lỗi nội dung của lần ngày 23/12 không lặp lại: lượt 94 (hỏi chống nước nhưng được mời gửi yêu cầu đặt hàng) và lượt 102 (báo phí ship Hà Nội 30.000đ, miễn phí từ 2 triệu, trái chính sách 40.000đ và miễn phí từ 10 triệu). Tuy vậy, ngày 24/12 cả hai lượt này đều do chế độ dự phòng trả lời, nên chưa thể kết luận Gemini đã hết hai lỗi này.
 

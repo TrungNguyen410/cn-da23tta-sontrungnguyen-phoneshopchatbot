@@ -13,3 +13,5 @@
 - Nhận xét lần 7: pin iPhone 16 Pro Max 4685 mAh (EPREL, đã đọc phiếu PDF), câu hỏi thông số trả lời tại chỗ, tiêu chí phí ship mới, README theo nhận xét.
 - Harness specAnswer (28 lượt) đúng; review3–6 không đổi ngoài giá trị thông số; bộ 169 câu chỉ đổi thứ hạng theo thông số thật và thứ tự mã giảm giá.
 - npm test 585/585, vitest 365/365 (1 test Checkout chập chờn khi chạy riêng, không liên quan), lint 0.
+- Commit A c6c1982 (chưa push). benchChat --all-live trên c6c1982, 22:59–23:05: 122 trả lời + 2 từ chối, offline 89 / gemini 30 / dự phòng 3, 42/42; trung vị 43 ms, P95 4.553 ms (nội suy tuyến tính).
+- Đọc lại 122 câu: không sai dữ liệu; chưa đủ ý #14, #72, #102; nhận xét ngoài dữ liệu #13, #18, #28, #80. README thêm mục bản cuối và tiêu chí thứ ba cho lần giữa đợt (109/122).

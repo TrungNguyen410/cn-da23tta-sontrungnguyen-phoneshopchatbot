@@ -45,3 +45,11 @@
 - support.apple.com/en-us/108044 và /vi-vn/108044: iPhone 16 Pro Max "A3296 (các quốc gia và vùng khác)" (cùng A3084, A3295, A3297).
 - Trang EPREL screen/product/... là ứng dụng JS, tải về không có nội dung.
 - Kết luận: dùng 4685 mAh là dung lượng định mức của model A3296; giữ ghi chú Apple công bố xem video tới 33 giờ.
+
+## Đánh giá cuối trên commit c6c1982 (bench-all-live-1798127955521.json, 24/12 22:59–23:05 giờ VN)
+- 122 trả lời + 2 từ chối 422; offline 89, gemini 30, fallback 3 (#14, #94, #97); 42/42 tự động.
+- Gọi Gemini 63: 55×200, 1×429, 7 quá 4 giây; 3.5-flash-lite 56, flash-lite-latest 6, 3-flash-preview 1.
+- Trung vị/P95 (nội suy tuyến tính): toàn bộ 43 / 4.553 ms; tại chỗ 38 / 91; Gemini 3.012 / 8.522; dự phòng 8.048 / 8.993. 92/122 dưới 1 s chữ đầu và 3 s xong.
+- Chấm tay 3 tiêu chí: sai dữ liệu 0; chưa đủ ý #14 (dự phòng không chọn máy), #72 (không tra kho, không nói chưa có máy dưới 10 triệu), #102 (hỏi phường dù đơn 12 triệu đã miễn phí ship); nhận xét ngoài dữ liệu #13, #18, #28, #80. Đúng dữ liệu và đủ ý 119/122; đạt cả ba 115/122.
+- Cùng thước đo cho lần giữa đợt: sai dữ liệu #13, #29, #30; chưa đủ ý #5, #61, #55; nhận xét ngoài dữ liệu #13, #14, #18, #28, #31, #34, #74, #80. Đúng dữ liệu và đủ ý 116/122; đạt cả ba 109/122.
+- #43 cuối ghi "trên 10 triệu" thay "từ 10 triệu": chưa tính sai.
