@@ -7,9 +7,11 @@ const chatSessionRepository = require('../repositories/chatSessionRepository');
 const settingRepository = require('../repositories/settingRepository');
 const userRepository = require('../repositories/userRepository');
 const geminiProvider = require('./aiProviders/geminiProvider');
+const productRepository = require('../repositories/productRepository');
 const chatTools = require('./chatTools');
+const { learnModels, nameWithVersion } = require('./chatModels');
 const {
-  phoneQuestion, describePhone, describeSpecs, recentPhones, namesModel, modelIn, versionOf, joinUnits, withoutVersion, withoutModel, shownName,
+  phoneQuestion, describePhone, describeOthers, modelsIn, describeSpecs, recentPhones, namesModel, modelIn, versionOf, joinUnits, withoutVersion, withoutModel, shownName,
   colorWords,
 } = require('./chatPhone');
 const { ORDER_NUMBER_PATTERN } = require('../utils/orderNumber');
@@ -77,7 +79,8 @@ const buildSystemInstruction = (store = {}, user = null) => [
   '1. Trả lời bằng tiếng Việt, thân thiện, tối đa khoảng 90 từ. Luôn xưng "mình" và gọi khách là "bạn". Vào thẳng câu trả lời. Hỏi lại khi chưa rõ máy hoặc phiên bản.',
   '1a. Câu hỏi có nhiều ý (ví dụ hỏi giá máy và hỏi trả góp, hỏi tồn kho và giờ mở cửa): gọi đủ công cụ cho từng ý, có thể gọi nhiều công cụ cùng lúc, và trả lời đủ từng ý.',
   '1b. Khi khách đổi ngân sách, giữ nhu cầu và hãng từ lượt trước trừ khi khách đổi hoặc xóa chúng. Loại hãng khách không muốn mua bằng excludedBrands ("không muốn mua Xiaomi", "bỏ Xiaomi ra", "đừng lấy Samsung", "Xiaomi thì thôi"). Chỉ giải thích bằng thông số cụ thể có trong kết quả. Không suy đoán chất lượng quay chụp, màu sắc, thời lượng pin hay hiệu suất thực tế từ số MP, mAh, RAM hoặc tên máy.',
-  '2. Mọi thông tin về sản phẩm, giá, tồn kho, khuyến mãi, đơn hàng, chính sách PHẢI lấy từ công cụ (function). Tuyệt đối không tự bịa giá, cấu hình hay chính sách, không thêm chi tiết mà công cụ không trả về (tình trạng máy mới/cũ, màu sắc, quà tặng, đánh giá chất lượng).',
+  '2. Mọi thông tin về sản phẩm, giá, tồn kho, khuyến mãi, đơn hàng, chính sách PHẢI lấy từ công cụ (function). Tuyệt đối không tự bịa giá, cấu hình hay chính sách, không thêm chi tiết mà công cụ không trả về (tình trạng máy mới/cũ, nguyên seal, màu sắc, quà tặng, đánh giá chất lượng). Chương trình, dịch vụ mà công cụ không nhắc tới (thu cũ đổi mới, nhận máy tại cửa hàng, giảm riêng...) thì nói cửa hàng chưa có thông tin và mời gọi hotline, không khẳng định có hay không.',
+  '2c. Khách hỏi mã nào lợi nhất cho một số tiền: gọi list_promotions với subtotal và dùng đúng số tiền giảm (discount, best) trong kết quả. Kết quả có alsoSold thì nêu cả các máy đó kèm giá. Phụ kiện: truyền keyword đủ loại, hãng, tên, dung lượng khách nêu.',
   '2b. Không gán cho máy tính năng mà dữ liệu công cụ không ghi (chống nước, chống rung, quay 4K/8K, loa, micro, sạc không dây...). Kết quả có note hoặc keywordMatched = false thì làm đúng theo note: nói rõ trước là cửa hàng chưa có thông tin/chưa có máy đúng yêu cầu đó (không nhắc tới "công cụ" hay "hệ thống" với khách), sau đó mới giới thiệu máy để tham khảo.',
   '3. Khi tư vấn chọn máy: hỏi thêm ngân sách/nhu cầu nếu khách chưa nói; gợi ý 2-3 máy phù hợp nhất kèm lý do ngắn và giá. Nếu công cụ báo outOfBudget thì nói rõ cửa hàng chưa có máy trong tầm giá đó và giới thiệu các máy giá gần nhất.',
   '3b. Khi gọi search_products: giá truyền bằng số đồng đầy đủ (20 triệu = 20000000). "trên / hơn / ngoài / từ X trở lên" → minPrice = X; "dưới / không quá / X đổ lại" → maxPrice = X; "từ A đến B" → minPrice = A, maxPrice = B; "tầm / khoảng X" → minPrice = 80% X, maxPrice = X; chỉ nói "X" → minPrice = X, maxPrice = X + 10%. Khách nêu nhu cầu thì truyền need (battery, camera, gaming, big_screen, compact); quay video, làm YouTube/TikTok, vlog là need camera. Khách nêu RAM thì truyền minRam (số GB), không đưa RAM vào keyword. Chỉ truyền minPrice, maxPrice khi khách nêu số tiền trong câu này hoặc các lượt trước; khách chỉ nói "giá rẻ", "rẻ nhất", "bình dân", "sinh viên" thì không tự đặt mức giá mà truyền sortBy price_asc.',
@@ -103,6 +106,7 @@ const BRAND_ALIASES = {
   nokia: 'Nokia', motorola: 'Motorola', sony: 'Sony', asus: 'ASUS', oneplus: 'OnePlus',
   apple: 'Apple', iphone: 'Apple', samsung: 'Samsung', galaxy: 'Samsung', xiaomi: 'Xiaomi',
   redmi: 'Xiaomi', oppo: 'OPPO', vivo: 'Vivo', honor: 'Honor', realme: 'Realme', google: 'Google', pixel: 'Google',
+  poco: 'Xiaomi', nubia: 'Nubia', tecno: 'Tecno', huawei: 'Huawei',
 };
 const STOPWORDS = new Set(tokenize(
   'toi minh em anh chi ban can muon tim mua tu van giup cho xem co nao may dien thoai dt smartphone loai cai chiec '
@@ -134,21 +138,25 @@ const FOOD = 'tra sua|ca phe|cafe|coffee|pizza|ga ran|com tam|com ga|com chien|b
 const OFF_TOPIC = new RegExp(String.raw`phuong trinh|giai toan|tinh tich phan|gia vang|ty gia|chung khoan|thoi tiet|tong thong|thu tuong|bong da|<\s*script|select .* from|drop table|viet code|lap trinh|banh mi|nau pho|di du lich dau|ngoai hanh tinh|(?:hom nay|mai|sai gon|ha noi) (?:co )?mua khong|gui tiet kiem|lai suat (?:gui|tiet kiem|ngan hang)|mua vang|vang mieng|vang sjc|co phieu|bitcoin|tien ao|crypto|dau tu (?:vang|chung khoan|co phieu|tien ao)|\b(?:ship|giao|dat|mua|goi|order|ban)(?: \w+){0,3} (?:\d+ )?(?:ly |coc |phan |suat |hop |to |dia )?(?:${FOOD})\b|\b\d+ (?:ly|coc|phan|suat|to|dia) (?:${FOOD}|tra|nuoc|com|pho|bun|mi|che)\b`);
 // "x^2 - 4 = 0", "12*3": arithmetic, not a price.
 const MATH_EXPRESSION = /[a-z0-9]\s*\^\s*\d|^\s*\d+\s*[-+*\/=]\s*\d+(?:\s*(?:bang|=)|\s*[?!.]*$)|=\s*0\b/;
-const TRADE_IN = /thu cu|doi cu lay moi|trade.?in|len doi/;
+// "Có thu máy cũ đổi máy mới không" was not read as a trade-in: on 25/12/2026 Gemini answered it with a programme the
+// shop does not have.
+const TRADE_IN = /\bthu (?:mua |lai )?(?:may |dien thoai |iphone )?cu\b|\b(?:doi|ban) (?:may |dien thoai )?cu (?:lay|sang|doi|cho shop)\b|\bmay cu doi\b|trade.?in|\blen doi\b/;
+// "Có đến cửa hàng lấy máy được không": answered with the address; the shop has not recorded a pick-up service.
+const STORE_VISIT = /\b(?:den|qua|ghe|toi|ra|tai) (?:truc tiep )?(?:cua hang|shop|tiem|showroom)\b.*\b(?:lay|nhan|xem|mua|thu)\b|\b(?:lay|nhan|xem|mua|thu) (?:may |hang )?(?:truc tiep )?(?:o|tai) (?:cua hang|shop|tiem|showroom)\b/;
 const CANCEL_QUESTION = /huy (don|dat hang|order)/;
 // "iPhone 15 với Pixel 9 Pro cái nào chụp ảnh đẹp hơn?" is a comparison without the word "so sánh".
 const COMPARE_ASK = /(^|\s)(voi|va|vs|hay)\s.+\s(cai nao|may nao|con nao|nen chon|nen mua)(\s|$)/;
-const COMPARE_TAIL = /\s+(?:cái nào|máy nào|con nào|nên chọn|nên mua|về|ve)(?:\s[\s\S]*)?$/i;
+const COMPARE_TAIL = /\s+(?:chênh|chenh|khác gì|khac gi|khác nhau|khac nhau|cái nào|máy nào|con nào|nên chọn|nên mua|về|ve)(?:\s[\s\S]*)?$/i;
 // "So sánh pin iPhone 15 và Pixel 9 Pro": the specification compared, written before the phones. On 24/12/2026
 // "pin iPhone 15" was looked up as a phone the shop does not sell.
-const COMPARE_HEAD = /^\s*(?:(?:về|ve)\s+)?(?:pin|camera|chip|màn hình|man hinh|ram|bộ nhớ|bo nho|cấu hình|cau hinh|thông số|thong so)(?:\s+(?:của|cua|giữa|giua))?\s+(?=\S)/i;
+const COMPARE_HEAD = /^\s*(?:(?:về|ve)\s+)?(?:giá|gia|pin|camera|chip|màn hình|man hinh|ram|bộ nhớ|bo nho|cấu hình|cau hinh|thông số|thong so)(?:\s+(?:của|cua|giữa|giua))?\s+(?=\S)/i;
 // "Phí ship về Phường Bến Thành, TP. Hồ Chí Minh": ward and province written in the question.
 const WARD_PROVINCE = /((?:phường|xã|đặc khu)\s+[^,?!\n]+?)\s*,\s*((?:tp\.?|thành phố|tỉnh)\s*[^,?!\n]+?)\s*(?:[?!.]|$)/i;
 const PREMIUM_WORDS = ['mac', 'cao', 'cao cap', 'dat nhat'];
 const RUDE_WORDS = ['ngu', 'dot', 'vo dung', 'ngao'];
 const EXAMPLE_QUESTIONS = '"điện thoại dưới 10 triệu", "máy chơi game tầm 15 triệu", "so sánh iPhone 16 và Galaxy S25", "chính sách bảo hành"';
 // Most specific phrases first so "sạc dự phòng" is not treated as a plain charger.
-const ACCESSORY_WORDS = ['du phong', 'power bank', 'dong ho', 'smartwatch', 'smart watch', 'apple watch', 'watch', 'op lung', 'tai nghe', 'cuong luc', 'cu sac', 'phu kien', 'airpods', 'sac', 'cap'];
+const ACCESSORY_WORDS = ['du phong', 'power bank', 'dong ho', 'smartwatch', 'smart watch', 'apple watch', 'watch', 'op lung', 'tai nghe', 'cuong luc', 'cu sac', 'phu kien', 'airpods', 'cap', 'sac'];
 // Unicode-aware boundaries, so the ASCII start of an uppercase Vietnamese word ("KHUYẾN") is not a code.
 const VOUCHER_CODE_PATTERN = /(?<![\p{L}\d])([A-Z][A-Z0-9]{3,19})(?![\p{L}\d])/gu;
 // Uppercase words customers type that are never voucher codes.
@@ -164,9 +172,9 @@ const SHOPPING_WORDS = [
 // Whole-word match on normalized text, so "danh sach" does not match "sac" and "cap nhat" not "cap".
 const hasPhrase = (normalizedText, phrase) => new RegExp(`(^|[^a-z0-9])${phrase}($|[^a-z0-9])`).test(normalizedText);
 const POLICY_WORDS = ['bao hanh', 'doi tra', 'tra lai', 'tra hang', 'doi may', 'khong ung', 'gio mo cua', 'giao hang', 'ship', 'van chuyen', 'thanh toan', 'tra gop', 'dia chi', 'hotline', 'mo cua', 'chinh sach', 'hoan tien', 'o dau', 'sua chua', 'sua dien thoai', 'sua may', 'thu cu', 'dat hang theo yeu cau', 'theo yeu cau', 'dat coc', 'tien coc', 'hoan coc', 'dat truoc'];
-const PROMO_WORDS = ['voucher', 'ma giam', 'khuyen mai', 'giam gia', 'uu dai', 'coupon', 'giam them'];
+const PROMO_WORDS = ['voucher', 'ma giam', 'khuyen mai', 'giam gia', 'uu dai', 'coupon', 'giam them', 'ma nao', 'dung ma'];
 // Words that make a question about phones even when its other words match no product.
-const PHONE_CONTEXT = /\b(dien thoai|dt|smartphone|phone|ngan sach|tu van|muon mua|can mua)\b/;
+const PHONE_CONTEXT = /\b(may nao|con nao|may gap|dien thoai|dt|smartphone|phone|ngan sach|tu van|muon mua|can mua)\b/;
 const SIMPLE_GREETING =/^(xin chao|chao|hello|hi|alo)( (shop|ban|oi|nha|a|nhe))*$/;
 const STORE_HELP = /\b(dong cua|mo cua|gio lam viec|hotline|gap nhan vien|lien he nhan vien|noi chuyen voi nhan vien)\b/;
 // "Shop ở đâu vậy?", "Cửa hàng nằm ở đâu?", "Cho mình xin địa chỉ shop": the address in the store's settings. On
@@ -192,7 +200,9 @@ const EXCLUSION_AFTER = /^ (?:(?:thi|la) (?:thoi|khoi|bo qua|khong (?:lay|mua|th
 // Words of a refusal, removed before the rest of the question is read as a product keyword.
 const REFUSAL_WORDS = new RegExp(`\\b(?:${REFUSAL_VERB}|ngoai tru|loai tru|loai bo|tru|bo qua|thi thoi|thi khoi|khong phai)\\b`, 'g');
 // "còn hông?" is the southern "còn không?". Without accents it reads as the colour hồng.
-const dialect = (text) => String(text).normalize('NFC').replace(/(^|[^\p{L}])hông(?![\p{L}])/giu, '$1không');
+// "Cần mua gấp" is a hurry, not a foldable phone.
+const dialect = (text) => String(text).normalize('NFC').replace(/(^|[^\p{L}])hông(?![\p{L}])/giu, '$1không')
+  .replace(/(^|[^\p{L}])(mua|cần|can|giao|lấy|lay|ship|nhận|nhan)\s+(?:gấp|gap(?!\s+(?:nh|shop|ai)))(?![\p{L}])/giu, '$1$2');
 
 // "iPhone 16 Pro Max giá 1 triệu": once a model is named, "giá X" is a price the customer proposes or
 // heard of, not a budget. Read as a budget it hid the phone and the chatbot said the shop did not sell it.
@@ -266,7 +276,7 @@ function brandPreferences(text) {
 // A question about the store (policy, opening hours, payment, vouchers, shipping) rather than a product.
 const storeTopic = (normalized) => POLICY_WORDS.some((word) => hasPhrase(normalized, word)) || STORE_HELP.test(normalized)
   || PAYMENT.test(normalized) || RETURNS.test(normalized) || PROMO_WORDS.some((word) => hasPhrase(normalized, word))
-  || SHIPPING_FEE_QUESTION.test(normalized);
+  || SHIPPING_FEE_QUESTION.test(normalized) || TRADE_IN.test(normalized) || STORE_VISIT.test(normalized);
 const INTENT_BREAK = /(\s*[,;?!]+\s*|\s+(?:và|với lại|ngoài ra|thêm nữa|tiện thể)\s+)/i;
 // "iPhone 16 Pro Max 512GB giá bao nhiêu và trả góp được không?", "S25 Ultra còn hàng không, mấy giờ
 // shop đóng cửa?": a product part and a store part in one message, answered one by one. On 23/12/2026
@@ -310,6 +320,7 @@ function directAnswer(text, history) {
   // Several questions in one message are answered here only when each of them would be.
   const parts = splitIntents(text, history);
   if (parts.length > 1) return parts.every((part) => directAnswer(part, history));
+  if (TRADE_IN.test(value) || STORE_VISIT.test(value) || /\bma nao\b.*\b(?:loi|nhieu|tot|re) nhat\b/.test(value)) return true;
   if (STORE_HELP.test(value) || STORE_ADDRESS.test(value) || STORE_QUESTION.test(value) || PAYMENT.test(value) || RETURNS.test(value)
     || /\b(giam them|tra gop|dat coc|hoan coc|phi bao hanh|bao hanh bao lau)\b/.test(value)
     || /\b(ma|voucher|code) [a-z]+\d+\w*\b/.test(value)) return true;
@@ -382,6 +393,11 @@ const BUDGET_CHANGE = /\b(?:tang|nang|giam|ha|nhich)(?: ngan sach| gia)? (?:len|
 // keep their colour (24/12/2026 the colour was lost when the keyword was cut, and "mạc" read as "mắc", expensive);
 // the model named stays in the words searched ("iPhone 16" was searched as "16" and found the A16 chip of the
 // iPhone 15).
+const sortOf = (text) => (CHEAP_WORDS.some((word) => hasPhrase(text, word)) && 'price_asc')
+  || (PREMIUM_WORDS.some((word) => hasPhrase(text, word)) && 'price_desc')
+  || (BEST_SELLER_WORDS.some((word) => hasPhrase(text, word)) && 'best_selling')
+  || undefined;
+
 function shoppingQuestion(normalized) {
   const { brand, excluded } = brandPreferences(normalized);
   let model = modelIn(normalized);
@@ -405,10 +421,7 @@ function shoppingQuestion(normalized) {
   // The same words with an amount alone read as a ceiling, for a follow-up that moves it (see ceilingFor).
   const budgetAsMax = parseBudget(budgetWords, { bare: 'max' });
   const askedNeed = parseNeed(text);
-  const sortBy = (CHEAP_WORDS.some((word) => hasPhrase(text, word)) && 'price_asc')
-    || (PREMIUM_WORDS.some((word) => hasPhrase(text, word)) && 'price_desc')
-    || (BEST_SELLER_WORDS.some((word) => hasPhrase(text, word)) && 'best_selling')
-    || undefined;
+  const sortBy = sortOf(text);
   const unrecorded = [...new Set(UNRECORDED_FEATURES.filter(([word]) => hasPhrase(text, word)).map(([, label]) => label))];
   const searchText = text.replace(REFUSAL_WORDS, ' ')
     .replace(/\b(?:tang|nang|giam|ha|nhich)(?: ngan sach| gia)? (?:len|xuong)\b/g, ' ')
@@ -505,6 +518,9 @@ function searchArgs(args, text, session) {
   // A phone Gemini put in "name" is the search keyword (search_products reads it there too).
   if (!filters.keyword && filters.name) filters.keyword = filters.name;
   delete filters.name;
+  // "Máy gập", "pin từ 8000mAh": kept when Gemini sent only a brand or a need.
+  const trait = chatTools.phoneTrait(asked.keyword);
+  if (trait && !chatTools.phoneTrait(filters.keyword)) filters.keyword = [filters.keyword, trait.words].filter(Boolean).join(' ');
   if (budget.minPrice || budget.maxPrice) {
     delete filters.minPrice;
     delete filters.maxPrice;
@@ -546,11 +562,19 @@ const lowerFirst = (value) => value.charAt(0).toLowerCase() + value.slice(1);
 
 // "bao nhiêu", "bao lâu", "so với" are question words; "bao" alone may be a product ("bao da").
 const extractKeyword = (normalizedText) => stripBudget(normalizedText)
-  .replace(/\b(?:bao nhieu|bao lau|so voi)\b/g, ' ')
+  .replace(/\b(?:bao nhieu|bao lau|so voi|cap [123])\b/g, ' ')
   .split(/\s+/)
   .map((word) => word.replace(/[^a-z0-9]/g, ''))
   .filter((word) => word.length > 1 && !STOPWORDS.has(word) && !BRAND_ALIASES[word])
   .join(' ');
+
+// The accessory asked for, with its maker, model and capacity: "tai nghe Sony giá bao nhiêu" → "tai nghe sony".
+const ACCESSORY_CHATTER = new Set(['tien', 'tong', 'cong', 'voi', 'hoi', 'dang', 'oi', 'luon', 'xiu', 'vay', 'dum', 'kem', 'nay', 'kia', 'tot', 'nghe']);
+const accessoryKeyword = (text, type) => [type.replace(/^(?:du phong|power bank)$/, 'sac du phong'), ...stripBudget(text)
+  .replace(new RegExp(`\\b${type}\\b`), ' ')
+  .replace(/\b(?:bao nhieu|bao lau|re nhat|dat nhat|ban chay|thong minh)\b/g, ' ')
+  .split(/[^a-z0-9]+/)
+  .filter((word) => word && !STOPWORDS.has(word) && !ACCESSORY_CHATTER.has(word) && (word.length > 1 || /\d/.test(word)))].join(' ');
 
 class ChatService {
   constructor() {
@@ -633,7 +657,8 @@ class ChatService {
     const text = String(message || '').trim();
     if (!text) throw new AppError('Vui lòng nhập nội dung tin nhắn', 422);
     if (!user && !visitorId) throw new AppError('Thiếu mã khách truy cập', 422);
-    const config = await this.getConfig();
+    const [config, phoneNames] = await Promise.all([this.getConfig(), productRepository.activeNames()]);
+    learnModels(phoneNames);
     if (!config.enabled) {
       throw new AppError('Chatbot đang tạm ngưng. Vui lòng liên hệ hotline để được hỗ trợ.', 503);
     }
@@ -1019,11 +1044,18 @@ class ChatService {
     }
 
     const listPromotions = async (prefix = '') => {
-      const { result } = await run('list_promotions', {});
+      // "Đơn 12 triệu dùng mã nào lợi nhất?": what each code takes off that order.
+      const subtotal = /\b(?:don(?: hang)?|hoa don|mua|tong|gio hang)\b/.test(normalized) && !/\bcon \d/.test(normalized) ? parseAmount(normalized) : 0;
+      const { result } = await run('list_promotions', subtotal ? { subtotal } : {});
       const lines = result.vouchers?.length
-        ? ['Các mã giảm giá đang áp dụng:', ...result.vouchers.map((voucher) => {
-          return `- **${voucher.code}**: ${describeVoucherBenefit(voucher)}, đơn từ ${formatVnd(voucher.minOrder)}`;
-        })]
+        ? [
+          ...(result.best ? [`Với đơn ${formatVnd(subtotal)}, mã **${result.best.code}** giảm nhiều nhất: **${formatVnd(result.best.discount)}**.`] : []),
+          'Các mã giảm giá đang áp dụng:',
+          ...result.vouchers.map((voucher) => `- **${voucher.code}**: ${describeVoucherBenefit(voucher)}`
+            + (voucher.type === 'percent' && voucher.maxDiscount ? `, tối đa ${formatVnd(voucher.maxDiscount)}` : '')
+            + `, đơn từ ${formatVnd(voucher.minOrder)}`
+            + (voucher.discount ? ` (đơn này giảm ${formatVnd(voucher.discount)})` : voucher.usable === false ? ' (đơn này chưa đủ mức)' : '')),
+        ]
         : ['Hiện cửa hàng chưa có mã giảm giá nào đang áp dụng.'];
       return done([prefix, ...lines].filter(Boolean).join('\n'));
     };
@@ -1083,10 +1115,20 @@ class ChatService {
       return done('Mình chưa có thông tin về việc xuất hóa đơn VAT. Bạn liên hệ hotline ' + (store.hotline || 'của cửa hàng') + ' để được xác nhận nhé.');
     }
     if (TRADE_IN.test(normalized)) {
+      const { result } = await run('search_store_policies', { query: 'thu cũ đổi mới' });
+      const article = (result.articles || []).find((item) => TRADE_IN.test(normalize(`${item.title} ${item.content}`)));
+      if (article) return done(`**${article.title}**\n${article.content}`);
       const store = await this.getStoreInfo();
       return done(`Mình chưa có thông tin về chương trình thu cũ đổi mới. Bạn gọi hotline ${store.hotline || 'của cửa hàng'} để được tư vấn nhé.`);
     }
 
+    if (STORE_VISIT.test(normalized) && !STORE_ADDRESS.test(normalized)) {
+      const store = await this.getStoreInfo();
+      if (store.address) {
+        return done(`${store.storeName || 'Cửa hàng'} ở **${store.address}**. Mình chưa có thông tin về việc xem hoặc nhận máy trực tiếp tại cửa hàng, `
+          + `bạn gọi hotline ${store.hotline || 'của cửa hàng'} để hỏi trước khi đến nhé. Đơn đặt trên web được giao tận nơi.`);
+      }
+    }
     if (STORE_ADDRESS.test(normalized)) {
       const store = await this.getStoreInfo();
       if (store.address) {
@@ -1127,7 +1169,7 @@ class ChatService {
       return done('Mình cần hai mẫu máy để so sánh. Bạn cho mình thêm tên máy nhé.');
     }
     if (query?.name || query?.productId) {
-      const { spec, specOnly, ...lookup } = query;
+      const { spec, specOnly, asksColor, ...lookup } = query;
       const output = await run('get_product_details', lookup);
       if (!output.ok) return done('Mình chưa kiểm tra được kho lúc này. Bạn thử lại giúp mình nhé.');
       if (!output.result.found) {
@@ -1136,12 +1178,16 @@ class ChatService {
         return done('Mình chưa tìm thấy mẫu ' + (query.name ? displayName(query.name) : 'vừa chọn') + ' trong danh mục đang bán.'
           + (similar.length ? ' Mẫu cùng dòng cửa hàng đang bán: ' + similar.map((name) => `**${name}**`).join(', ') + '.' : ''));
       }
+      const detail = describePhone(output.result.product, output.cards[0], { ...lookup, asksColor });
+      // A phone sold in one version has no other to remember: "còn mấy máy" after "có bản 512GB không" is about that one.
+      if (!output.result.product.variants.length) for (const field of ['storage', 'ram', 'color', 'storageRange']) delete lookup[field];
       toolCalls.at(-1).args = { ...lookup, name: output.result.product.name, productId: output.result.product.id };
-      const detail = describePhone(output.result.product, output.cards[0], lookup);
+      const others = describeOthers(output.result.alsoSold);
+      const withOthers = (reply) => [reply, others].filter(Boolean).join('\n');
       // "iPhone 15 pin bao nhiêu mAh?": the specification asked, from the product data (with the prices only when
       // they were asked too). On 24/12/2026 it got the list of versions.
-      if (spec) return done(specOnly ? describeSpecs(output.result.product, spec) : `${describeSpecs(output.result.product, spec)}\n\n${detail.text}`, detail.cards);
-      return done(detail.text, detail.cards);
+      if (spec) return done(withOthers(specOnly ? describeSpecs(output.result.product, spec) : `${describeSpecs(output.result.product, spec)}\n\n${detail.text}`), detail.cards);
+      return done(withOthers(detail.text), detail.cards);
     }
     const explicitCompare = normalized.includes('so sanh');
     // "So với iPhone 16 Pro Max 512GB thì chênh bao nhiêu?" right after one phone was shown: compare that
@@ -1159,7 +1205,12 @@ class ChatService {
       : null;
     // "Trừ Xiaomi với Samsung ra, máy nào..." lists refused brands, it is not a comparison.
     const refusesBrands = !explicitCompare && brandPreferences(normalized).excluded.length > 0;
-    if ((explicitCompare || COMPARE_ASK.test(normalized) || versus || choice) && !refusesBrands) {
+    // "iPhone Air vs iPhone 17", "Fold8 với Fold8 Ultra": two or three models joined and nothing else but what differs.
+    const pair = modelsIn(normalized);
+    const severalModels = [2, 3].includes(pair.length) && new Set(pair.map(({ name }) => name)).size === pair.length
+      && /^(?:voi|va|vs|hay|so voi| )*$/.test(pair.reduce((rest, { text: words }) => rest.replace(words, ' '), normalized.replace(/[^a-z0-9]+/g, ' '))
+        .replace(/\b\d+(?:gb|tb)\b|\b(?:thi|khac|gi|nhau|sao|cai|con|may|nao|hon|tot|ngon|re|nen|mua|chon|lay|gia|chenh|lech|bao nhieu|tien|5g)\b/g, ' ').replace(/\s+/g, ' ').trim());
+    if ((explicitCompare || COMPARE_ASK.test(normalized) || versus || choice || severalModels) && !refusesBrands) {
       const asked = versus || choice || query?.compare || text.replace(/so sánh|so sanh/gi, '').replace(COMPARE_HEAD, '').replace(COMPARE_TAIL, '').replace(/[?!.]+\s*$/, '')
         .split(/\s+(?:và|va|với|voi|vs|hay)\s+|,/i)
         .map((name) => name.trim()).filter(Boolean);
@@ -1180,7 +1231,7 @@ class ChatService {
         if (items.length === 1 && !missing.length) return done('Hai tên này cùng chỉ **' + items[0].name + '**. Bạn muốn so với mẫu nào khác?', output.cards);
         // Prices are those of the version named ("iPhone 16 Pro Max 512GB" at its 512GB price); on
         // 23/12/2026 the comparison quoted each phone's cheapest version.
-        const label = (item) => `${item.name}${item.version ? ` ${item.version}` : ''}`;
+        const label = nameWithVersion;
         const stock = (item) => (item.inStock ? `còn hàng (${item.stock} máy)` : 'tạm hết hàng');
         const describe = (item) => `- **${label(item)}**: ${priceText(item)} | ${item.chip || 'chip ?'} | RAM ${item.ram || '?'} | ${item.storage || ''} | pin ${item.battery || '?'} | camera ${item.camera || '?'} | ${stock(item)}`;
         const unavailable = items.filter((item) => item.versionUnavailable)
@@ -1214,16 +1265,19 @@ class ChatService {
 
     const { brand, excluded } = brandPreferences(normalized);
     // "cao cấp" (premium) must not be read as "cáp" (cable).
-    const accessoryText = normalized.replace(/cao cap/g, ' ')
+    const accessoryText = normalized.replace(/\b(?:cao cap|cung cap|cap (?:[123]|nhat))\b/g, ' ')
       .replace(/\bsac khong day\b/g, /\b(dien thoai|may|smartphone|esim)\b/.test(normalized) ? ' ' : 'sac');
     if (ACCESSORY_WORDS.some((word) => hasPhrase(accessoryText, word))) {
       const output = await run('search_accessories', {
-        keyword: ACCESSORY_WORDS.find((word) => hasPhrase(accessoryText, word)),
+        keyword: accessoryKeyword(accessoryText, ACCESSORY_WORDS.find((word) => hasPhrase(accessoryText, word))),
         ...parseBudget(normalized),
+        ...(sortOf(accessoryText) ? { sortBy: sortOf(accessoryText) } : {}),
       });
       const items = output.result.accessories || [];
       if (items.length) {
-        return done(['Một số phụ kiện phù hợp:', ...items.map((item) => `- **${item.name}**: ${formatVnd(item.price)}${item.inStock ? '' : ' (tạm hết hàng)'}`)].join('\n'), output.cards);
+        const heading = output.result.matched === false ? 'Cửa hàng chưa có phụ kiện đúng như bạn hỏi. Các phụ kiện cùng loại đang bán:'
+          : output.result.outOfBudget ? 'Phụ kiện bạn hỏi có giá ngoài mức bạn đưa ra:' : 'Một số phụ kiện phù hợp:';
+        return done([heading, ...items.map((item) => `- **${item.name}**: ${formatVnd(item.price)}${item.inStock ? '' : ' (tạm hết hàng)'}`)].join('\n'), output.cards);
       }
       return done('Hiện cửa hàng chưa có phụ kiện bạn hỏi. Bạn xem các phụ kiện đang bán ở trang **Phụ kiện** nhé.');
     }
@@ -1307,8 +1361,7 @@ class ChatService {
     let afterList = '';
     if (output.result.ramUnavailable && output.result.ramOutsideBudget) {
       heading = `Trong mức ${budgetWords} chưa có điện thoại RAM ${askedRam}GB. RAM cao nhất trong mức giá này là ${output.result.criteria.maxRamAvailable}GB:`;
-      afterList = `Có RAM ${askedRam}GB nhưng ngoài mức giá: ${output.result.ramOutsideBudget.map((item) => `${item.name}${item.version
-        ? ` ${item.version}` : ''} ${formatVnd(item.price)}${item.inStock ? '' : ' (tạm hết hàng)'}`).join(', ')}.`;
+      afterList = `Có RAM ${askedRam}GB nhưng ngoài mức giá: ${output.result.ramOutsideBudget.map((item) => `${nameWithVersion(item)} ${formatVnd(item.price)}${item.inStock ? '' : ' (tạm hết hàng)'}`).join(', ')}.`;
     } else if (output.result.ramUnavailable) {
       heading = `Hiện cửa hàng chưa có điện thoại RAM ${askedRam}GB. RAM cao nhất đang bán là ${output.result.criteria.maxRamAvailable}GB:`;
     } else if (output.result.modelUnavailable) {
@@ -1318,6 +1371,8 @@ class ChatService {
     } else if (output.result.soldOutsideBudget) {
       heading = `Máy bạn hỏi có giá ngoài mức ${budgetWords || 'bạn đưa ra'}:`;
       if (fitting.length) afterList = `Trong mức giá này có: ${fitting.join('; ')}.`;
+    } else if (output.result.trait && !output.result.outOfBudget) {
+      heading = `Cửa hàng đang bán ${output.result.total} máy ${output.result.trait}${understood ? ` (${lowerFirst(understood).replace(/^điện thoại,? /, '')})` : ''}:`;
     } else if (output.result.outOfBudget) heading = `Hiện cửa hàng chưa có ${lowerFirst(understood)}. Các mẫu có giá gần nhất:`;
     // The words asked for matched no phone ("điện thoại gập"): say so instead of pretending the list fits.
     else if (output.result.keywordMatched === false && keyword && !understood && !sortBy) heading = 'Cửa hàng chưa có mẫu đúng như bạn hỏi. Các mẫu bán chạy để bạn tham khảo:';
@@ -1336,7 +1391,7 @@ class ChatService {
       const store = await this.getStoreInfo();
       unrecordedNote = `Dữ liệu sản phẩm của cửa hàng chưa ghi thông tin **${unrecorded.join(', ')}** nên mình chưa khẳng định được máy nào đáp ứng. Bạn gọi hotline ${store.hotline || 'của cửa hàng'} để được kiểm tra giúp nhé.`;
     }
-    const shown = output.result.outOfBudget && excludedBrands.length ? 1 : 3;
+    const shown = output.result.outOfBudget && excludedBrands.length ? 1 : output.result.trait ? items.length : 3;
     return done([
       unrecordedNote,
       heading,
@@ -1344,7 +1399,7 @@ class ChatService {
         const first = needDetail(item, criteria.need);
         const details = [first, item.chip, item.ram && `RAM ${item.ram}`, item.storage, item.battery && `pin ${item.battery}`]
           .filter((detail, index, all) => detail && all.indexOf(detail) === index);
-        return `- **${item.name}${item.version ? ` ${item.version}` : ''}**: ${priceText(item)} — ${details.join(', ')}${item.inStock ? ` — còn hàng (${item.stock} máy)` : ' (tạm hết hàng)'}`;
+        return `- **${nameWithVersion(item)}**: ${priceText(item)} — ${details.join(', ')}${item.inStock ? ` — còn hàng (${item.stock} máy)` : ' (tạm hết hàng)'}`;
       }),
       afterList,
       'Bạn muốn mình so sánh chi tiết hay tư vấn thêm theo nhu cầu (chơi game, chụp ảnh, pin trâu) không?',
