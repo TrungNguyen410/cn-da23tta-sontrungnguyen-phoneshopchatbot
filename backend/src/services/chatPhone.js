@@ -151,12 +151,19 @@ const SPECS = [
   ['ram', /\bram\b(?! ?\d)/],
   ['storage', /\b(bo nho(?: trong)?|rom)\b(?! ?\d)/],
   ['screen', /\b(man hinh|\d*inch|tan so quet|\d*hz)\b/],
-  ['camera', /\b(camera|megapixel|\d*mp|ong kinh)\b/],
+  ['frontCamera', /\b(camera (?:truoc|selfie)|cam truoc)\b/],
+  ['camera', /\b(camera(?! (?:truoc|selfie))|megapixel|\d*mp|ong kinh)\b/],
   ['battery', /\b(pin|\d*mah)\b/],
-  ['connectivity', /\b(ket noi|wifi|wi fi|bluetooth|5g)\b/],
+  ['connectivity', /\b(ket noi|wifi|wi fi|bluetooth|5g|4g|mang)\b/],
+  ['sim', /\b(e ?sim|sim|the nho)\b/],
+  ['nfc', /\bnfc\b/],
+  ['os', /\b(he dieu hanh|android may|ios may|chay android|chay ios)\b/],
+  ['gpu', /\bgpu\b/],
+  ['resolution', /\bdo phan giai\b/],
+  ['released', /\b(ra mat|doi nam nao)\b/],
 ];
 const ALL_SPECS = /\b(thong so|cau hinh)\b/;
-const SPEC_ASK = /\b(bao nhieu|bn|gi|nao|la gi|ra sao|the nao|nhu nao|thong so|cau hinh|may (?:inch|mp|gb|hz|mah|camera|ong kinh))\b|\b(?:khong|ko|k|hong|may)$/;
+const SPEC_ASK = /\b(bao nhieu|bn|gi|nao|la gi|ra sao|the nao|nhu nao|thong so|cau hinh|may (?:inch|mp|gb|hz|mah|camera|ong kinh))\b|\b(?:khong|ko|k|hong|may)$|\bco (?:nfc|e ?sim|khe the nho)\b/;
 const SPEC_JUDGED = /\b(tot|dep|xin|ngon|on|manh|yeu|muot|net|trau|kem|du dung|thay|sua|ep kinh)\b/;
 const specAsked = text => {
   if (SPEC_JUDGED.test(text) || (!ALL_SPECS.test(text) && !SPEC_ASK.test(text))) return undefined;
@@ -183,7 +190,7 @@ function phoneQuestion(normalized, history) {
   // "iPhone 15 pin và camera bao nhiêu?" asks two specifications of one phone; it compares nothing.
   const spec = models.length <= 1 && !/\b(so sanh|vs)\b/.test(text) ? specAsked(text) : undefined;
   if (!spec && /\b(so sanh|vs|voi|hay|va)\b/.test(text)) return null;
-  if (/\b(duoi|tren|trieu|ngan sach|tu van|doi tra|bao hanh|tra gop|ship|phu kien|op lung|cu sac|tai nghe|cap|sac|chong nuoc|esim|nfc|khong lay|khong thich|khong muon|khong xai|dung lay|dung mua|thi thoi|thi khoi|tru|gap)\b/.test(text)) return null;
+  if (/\b(duoi|tren|trieu|ngan sach|tu van|doi tra|bao hanh|tra gop|ship|phu kien|op lung|cu sac|tai nghe|cap|sac|chong nuoc|khong lay|khong thich|khong muon|khong xai|dung lay|dung mua|thi thoi|thi khoi|tru|gap)\b/.test(text)) return null;
 
   // Avoid treating numbers in a budget, a voucher or a shipping address as a model.
   const model = found?.text;
@@ -236,6 +243,7 @@ function phoneQuestion(normalized, history) {
 // the shop has not recorded is said to be missing, never read as 0. mAh is the battery's capacity, not hours of use.
 const SPEC_LABELS = {
   chip: 'Chip', ram: 'RAM', storage: 'Bộ nhớ trong', screen: 'Màn hình', camera: 'Camera sau', battery: 'Pin', connectivity: 'Kết nối',
+  frontCamera: 'Camera trước', sim: 'SIM', nfc: 'NFC', os: 'Hệ điều hành', gpu: 'GPU', resolution: 'Độ phân giải', released: 'Ra mắt',
 };
 function describeSpecs(product, asked) {
   const specifications = product.specifications || {};
@@ -249,9 +257,18 @@ function describeSpecs(product, asked) {
     screen: product.screen || specifications.Display,
     camera: product.camera || specifications.Camera,
     battery: specifications.Battery || product.battery,
-    connectivity: specifications.Connectivity,
+    connectivity: specifications.Connectivity || specifications['Mạng'] || (/\b5G\b/.test(product.name) ? '5G' : undefined),
+    frontCamera: specifications['Camera trước'],
+    sim: specifications.SIM,
+    nfc: specifications.NFC,
+    os: specifications['Hệ điều hành'],
+    gpu: specifications.GPU,
+    resolution: specifications['Độ phân giải'],
+    released: specifications['Ra mắt'],
   };
-  const lines = asked.map(field => '- ' + SPEC_LABELS[field] + ': ' + (values[field] || 'cửa hàng chưa có thông tin'));
+  // A full sheet leaves out what is not recorded; a value asked by name is said to be missing.
+  const shown = asked.length > 3 ? asked.filter(field => values[field]) : asked;
+  const lines = shown.map(field => '- ' + SPEC_LABELS[field] + ': ' + (values[field] || 'cửa hàng chưa có thông tin'));
   const note = asked.includes('battery') && /\d\s*mah\b/i.test(values.battery || '')
     ? 'Số mAh là dung lượng pin, chưa phải thời gian dùng: thời gian thực tế còn tùy độ sáng màn hình, mạng và ứng dụng bạn dùng.' : '';
   return ['Thông số **' + product.name + '**:', ...lines, note].filter(Boolean).join('\n');

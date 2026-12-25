@@ -18,6 +18,7 @@
     "migrate:payment-deadlines": "node src/scripts/migrateBankPaymentDeadlines.js",
     "migrate:labels": "node src/scripts/migrateVietnameseLabels.js",
     "migrate:remove-pickup-invoice": "node src/scripts/migrateRemovePickupInvoice.js",
+    "sync:knowledge": "node src/scripts/syncKnowledgeArticles.js",
     "eval:chatbot": "node scripts/evaluateChatbot.mjs",
     "smoke": "node scripts/smokeTest.mjs",
     "test": "jest --runInBand",

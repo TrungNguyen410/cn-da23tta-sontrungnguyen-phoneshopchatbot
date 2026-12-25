@@ -1,12 +1,16 @@
 // Customer needs ("pin trâu", "chụp ảnh đẹp"...) read from accent-stripped text, and how each need ranks phones.
 
 const NEED_WORDS = {
-  battery: ['pin trau', 'pin khoe', 'pin lau', 'pin tot', 'pin ben', 'dung lau'],
+  battery: ['pin trau', 'pin khoe', 'pin lau', 'pin tot', 'pin ben', 'dung lau',
+    // The customer's day rather than the phone: "chạy xe cả ngày", "hay quên sạc", "đi công tác nhiều".
+    'chay grab', 'chay xe ca ngay', 'chay xe om', 'shipper', 'ca ngay ngoai duong', 'quen sac', 'it sac', 'di cong tac', 'mau het pin', 'nhanh het pin'],
   // Making videos ("youtuber", "quay vlog") is a camera need too.
-  camera: ['chup anh', 'chup hinh', 'chup dem', 'camera', 'quay phim', 'selfie', 'quay video', 'ghi hinh', 'vlog', 'youtuber', 'youtube', 'tiktok', 'livestream', 'lam video'],
-  gaming: ['choi game', 'game', 'hieu nang', 'cau hinh manh', 'manh'],
-  big_screen: ['man hinh lon', 'man hinh to', 'man lon', 'man to', 'xem phim'],
-  compact: ['nho gon', 'gon nhe', 'cam vua tay', 'mot tay'],
+  camera: ['chup anh', 'chup hinh', 'chup dem', 'camera', 'quay phim', 'selfie', 'quay video', 'ghi hinh', 'vlog', 'youtuber', 'youtube', 'tiktok', 'livestream', 'lam video',
+    'song ao', 'check in', 'du lich', 'chup con', 'quay con', 'ban hang online'],
+  gaming: ['choi game', 'game', 'hieu nang', 'cau hinh manh', 'manh', 'choi lien quan', 'lien quan mobile', 'pubg', 'free fire', 'genshin', 'toc chien'],
+  big_screen: ['man hinh lon', 'man hinh to', 'man lon', 'man to', 'xem phim',
+    'mat kem', 'mat yeu', 'lao thi', 'nguoi lon tuoi', 'nguoi gia', 'chu to', 'doc bao'],
+  compact: ['nho gon', 'gon nhe', 'cam vua tay', 'mot tay', 'tay nho', 'bo tui'],
 };
 
 const NEED_LABELS = {

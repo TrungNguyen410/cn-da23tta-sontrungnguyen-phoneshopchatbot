@@ -3,6 +3,7 @@ const brandRepository = require('../repositories/brandRepository');
 const categoryRepository = require('../repositories/categoryRepository');
 const knowledgeArticleRepository = require('../repositories/knowledgeArticleRepository');
 const productRepository = require('../repositories/productRepository');
+const reviewRepository = require('../repositories/reviewRepository');
 const settingRepository = require('../repositories/settingRepository');
 const voucherRepository = require('../repositories/voucherRepository');
 const { DAY_MS, vietnamDayStart } = require('../utils/vietnamTime');
@@ -73,7 +74,7 @@ const declarations = [
   },
   {
     name: 'get_product_details',
-    description: 'Lấy thông số chi tiết, giá, tồn kho của một điện thoại theo tên hoặc mã sản phẩm.',
+    description: 'Lấy toàn bộ thông tin trên trang của một điện thoại: thông số (chip, màn hình, camera trước/sau, SIM/eSIM, NFC, mạng, hệ điều hành...), tình trạng máy, bảo hành, giá, tồn kho, đánh giá của khách.',
     parameters: {
       type: 'object',
       properties: {
@@ -95,7 +96,7 @@ const declarations = [
   },
   {
     name: 'search_accessories',
-    description: 'Tìm phụ kiện (ốp lưng, sạc, tai nghe, cáp, sạc dự phòng, đồng hồ thông minh như Apple Watch) đang bán.',
+    description: 'Tìm phụ kiện (ốp lưng, sạc, tai nghe, cáp, sạc dự phòng, đồng hồ thông minh như Apple Watch) đang bán, kèm thông số (pin, chống nước, công suất, màu, tương thích...), bảo hành, giá, tồn kho.',
     parameters: {
       type: 'object',
       properties: {
@@ -155,8 +156,14 @@ const declarations = [
     },
   },
   {
+    name: 'get_store_overview',
+    description: 'Tổng quan cửa hàng: các hãng đang bán, số mẫu điện thoại và phụ kiện, khoảng giá, loại phụ kiện, đánh giá của khách về cửa hàng.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
     name: 'search_store_policies',
-    description: 'Tra cứu chính sách cửa hàng: bảo hành, đổi trả, giao hàng, thanh toán, trả góp, địa chỉ, hotline, giờ mở cửa.',
+    description: 'Tra cứu thông tin cửa hàng: bảo hành, đổi trả, giao hàng, thanh toán, trả góp, thu cũ đổi mới, hàng chính hãng/nguyên seal, cách đặt hàng, '
+      + 'theo dõi và hủy đơn, tài khoản, quyền riêng tư, xóa dữ liệu, địa chỉ, hotline, giờ mở cửa.',
     parameters: {
       type: 'object',
       properties: {
@@ -572,8 +579,18 @@ const BATTERY_FLOOR = /\b(?:(?:dung luong )?pin )?(?:tu |tren |hon |toi thieu |i
 // A foldable by its name, or by the inner and the outer screen the shop records ("Chính 8.12 inch - Phụ 6.62 inch").
 const isFoldable = (product) => /\b(?:fold|flip)\s?\d/.test(plain(product.name))
   || /\b(?:chinh|trong)\b.*\d.*\b(?:phu|ngoai)\b.*\d/.test(plain(product.screen));
+// Features the shop records for some phones only (NFC for 23 of 75 on 25/12/2026): a phone without the field is not
+// said to lack it. label is the customer's word, field where it is recorded.
+const has = (product, field, pattern) => pattern.test(plain(product.specifications?.[field]));
+const FEATURES = [
+  { pattern: /\b(?:co )?nfc\b/, label: 'có NFC', words: 'NFC', test: (product) => has(product, 'NFC', /^co\b/) },
+  { pattern: /\b(?:co |ho tro )?e ?-?sim\b/, label: 'có eSIM', words: 'eSIM', test: (product) => has(product, 'SIM', /e-?\W?sim/) },
+  { pattern: /\b(?:co |khe )?(?:khe )?the nho\b/, label: 'có khe thẻ nhớ', words: 'thẻ nhớ', test: (product) => has(product, 'SIM', /the nho/) },
+];
 const phoneTrait = (keyword) => {
   const text = plain(keyword);
+  const feature = FEATURES.find(({ pattern }) => pattern.test(text));
+  if (feature) return { ...feature, partial: true, rest: text.replace(feature.pattern, ' ').trim() };
   if (FOLD_WORDS.test(text)) return { label: 'gập', test: isFoldable, words: 'gập', rest: text.replace(FOLD_WORDS, ' ').trim() };
   const battery = BATTERY_FLOOR.exec(text);
   if (!battery) return null;
@@ -593,6 +610,14 @@ const soldTrait = async (trait, { brandIds, excluded }) => {
   return phones.some((product) => trait.test(product) && (!brandIds || brandIds.includes(product.brandId))
     && !excluded.includes(product.brandId)) ? trait : null;
 };
+
+// Approved customer reviews, newest first.
+const REVIEW_LIMIT = 3;
+const reviewsOf = async (filter) => (await reviewRepository.findAll({ status: 'approved', ...filter }, { sort: { createdAt: -1 }, limit: REVIEW_LIMIT }))
+  .map(({ rating, comment }) => ({ rating, comment: String(comment).slice(0, 200) }));
+// Specifications as the product page lists them, long values cut so five accessories do not slow the answer.
+const shortSpecs = (specifications) => Object.fromEntries(Object.entries(specifications || {})
+  .filter(([, value]) => value).map(([field, value]) => [field, String(value).slice(0, 160)]));
 
 // The words of an accessory question besides its type: maker, model, capacity ("đồng hồ Garmin" → garmin, "AirPods Pro
 // 3" → airpods pro 3). Until 25/12/2026 only the type was read, so Garmin watches were answered with Apple Watches and
@@ -763,7 +788,12 @@ const handlers = {
     // The words asked for ("chống nước", "quay 8K") are in no phone's data: the phones below only fit
     // the other criteria, and the model must not present them as having that feature (15/12/2026 it
     // called the Galaxy S25 Ultra waterproof from such a list).
-    if (!keywordHits.length && words.trim()) {
+    // "Máy gập nào đang bán": the trait is what was asked, the other words describe nothing. Until 25/12/2026 every phone
+    // of the shop was returned here and called foldable.
+    if (!keywordHits.length && words.trim() && trait) {
+      keywordHits = (await find(base, { sort, limit })).filter(ofBrandInBudget);
+      products = keywordHits.filter(matches).map(withRam).filter(Boolean);
+    } else if (!keywordHits.length && words.trim()) {
       keywordMatched = false;
       // Phones of the price and brand asked, whatever their name ("iPhone 17": no model of its line is sold).
       keywordHits = (await find(base, { sort, limit })).filter(inBrandBudget);
@@ -818,7 +848,8 @@ const handlers = {
     const total = products.length;
     const room = trait && total <= MAX_TRAIT_RESULTS ? MAX_TRAIT_RESULTS : MAX_RESULTS;
     if (trait && !outOfBudget && total) {
-      notes.push(`Có ${total} máy ${trait.label} đúng tiêu chí khách hỏi${total > room ? `, dưới đây là ${room} máy` : ''}. Nói rõ có ${total} máy.`);
+      notes.push(`Có ${total} máy ${trait.label} đúng tiêu chí khách hỏi${total > room ? `, dưới đây là ${room} máy` : ''}. Nói rõ có ${total} máy.`
+        + (trait.partial ? ` Đây là các máy được ghi rõ ${trait.label}; máy khác chưa ghi thông tin này, không được nói là không có.` : ''));
     }
     if (trait?.need && !need && !args.sortBy && !outOfBudget) products = rankByNeed(products, trait.need).slice(0, room);
     else if (need && !outOfBudget) products = rankByNeed(products, need).slice(0, room);
@@ -848,7 +879,7 @@ const handlers = {
       criteria,
       ...(notes.length ? { note: notes.join(' ') } : {}),
       ...(orderRequest ? { orderRequest } : {}),
-      ...(trait ? { trait: trait.label, total } : {}),
+      ...(trait ? { trait: trait.label, total, ...(trait.partial ? { traitPartial: true } : {}) } : {}),
       ...(keywordMatched ? {} : { keywordMatched }),
       ...(outOfBudget ? { outOfBudget } : {}),
       ...(ramUnavailable ? { ramUnavailable } : {}),
@@ -889,7 +920,7 @@ const handlers = {
     if (!product || product.status !== 'active') {
       return { found: false, ...(args.name ? { orderRequest: await orderRequestFor(args.name) } : {}) };
     }
-    const names = await brandNameMap();
+    const [names, reviews] = await Promise.all([brandNameMap(), reviewsOf({ productId: product.id })]);
     // The version named in the question ("512GB", "màu đen"): its own price and stock, next to the list
     // of every version.
     const wanted = wantedVersion(args, args.name);
@@ -910,6 +941,7 @@ const handlers = {
         ...(versionAsked && !asked ? { versionUnavailable: versionAsked } : {}),
         description: String(product.description || '').slice(0, 600),
         specifications: product.specifications || {},
+        ...(reviews.length ? { reviews } : {}),
       },
       // "Redmi Note 15 Pro" is also sold as a 5G phone, at another price: both are told to the customer.
       ...(others.length ? { alsoSold: others.slice(0, 2).map((item) => {
@@ -996,6 +1028,8 @@ const handlers = {
         name: item.name,
         price: item.price,
         inStock: item.stock > 0,
+        stock: item.stock,
+        specifications: shortSpecs(item.specifications),
         url: `/accessories/${item.id}`,
       })),
       ...(matched ? {} : { matched, note: best > 0
@@ -1163,14 +1197,35 @@ const handlers = {
     };
   },
 
+  async get_store_overview() {
+    const active = { status: 'active' };
+    const [phones, accessories, names, categories, reviews] = await Promise.all([
+      productRepository.findAll(active), accessoryRepository.findAll(active), brandNameMap(), categoryRepository.findAll({}),
+      reviewsOf({ productId: 'general', accessoryId: null }),
+    ]);
+    const count = (items, nameOf) => Object.entries(items.reduce((all, item) => {
+      const name = nameOf(item);
+      return name ? { ...all, [name]: (all[name] || 0) + 1 } : all;
+    }, {})).sort((a, b) => b[1] - a[1]).map(([name, total]) => ({ name, total }));
+    const prices = (items) => (items.length ? { min: Math.min(...items.map(({ price }) => price)), max: Math.max(...items.map(({ price }) => price)) } : null);
+    const categoryNames = Object.fromEntries(categories.map((category) => [category.id, category.name]));
+    return {
+      phones: { total: phones.length, brands: count(phones, (item) => names[item.brandId]), priceRange: prices(phones) },
+      accessories: {
+        total: accessories.length, types: count(accessories, (item) => categoryNames[item.categoryId]),
+        brands: count(accessories, (item) => names[item.brandId]), priceRange: prices(accessories),
+      },
+      ...(reviews.length ? { storeReviews: reviews } : {}),
+    };
+  },
+
   async search_store_policies(args = {}) {
     const [articles, settings] = await Promise.all([
       knowledgeArticleRepository.search(args.query, { limit: 3 }),
       settingRepository.findAll({ group: 'general' }),
     ]);
     return {
-      // On 25/12/2026 Gemini read no word about trade-ins here and still told a customer the shop takes old phones.
-      note: 'Chỉ trả lời điều có ghi trong articles. Điều khách hỏi không được ghi (ví dụ thu cũ đổi mới, máy nguyên seal, quà tặng) '
+      note: 'Chỉ trả lời điều có ghi trong articles. Điều khách hỏi không được ghi (ví dụ quà tặng, dịch vụ khác) '
         + 'thì nói cửa hàng chưa có thông tin và mời gọi hotline; không khẳng định là có hay không có.',
       articles: articles.map((article) => ({ title: article.title, content: article.content })),
       store: Object.fromEntries(settings.map((setting) => [setting.key, setting.value])),

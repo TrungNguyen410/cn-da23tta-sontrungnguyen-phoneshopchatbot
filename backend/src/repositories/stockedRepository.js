@@ -4,6 +4,11 @@ const toResource = (doc) => (doc && typeof doc.toJSON === 'function' ? doc.toJSO
 
 // Shared stock handling for sellable catalog items (products and accessories).
 class StockedRepository extends BaseRepository {
+  // Names of the items on sale, from which the chatbot learns the models customers may name.
+  activeNames() {
+    return this.model.distinct('name', { status: 'active', isDeleted: false });
+  }
+
   async findOne(filter = {}) {
     const doc = await this.model.findOne({ ...filter, isDeleted: false });
     return toResource(doc);
