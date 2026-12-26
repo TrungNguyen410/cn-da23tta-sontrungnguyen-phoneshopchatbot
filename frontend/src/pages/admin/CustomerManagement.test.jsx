@@ -1,12 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { adminApi } from '../../api/adminApi';
+import { toast } from 'react-toastify';
 import CustomerManagement from './CustomerManagement';
 
 vi.mock('../../api/adminApi', () => ({
   adminApi: { getCustomers: vi.fn(), updateCustomer: vi.fn() },
 }));
-vi.mock('react-toastify', () => ({ toast: { success: vi.fn() } }));
+vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const customer = {
   id: 'customer-1',
@@ -41,6 +42,14 @@ describe('CustomerManagement pagination', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Trang 2' }));
 
     await waitFor(() => expect(adminApi.getCustomers).toHaveBeenLastCalledWith({ page: 2, limit: 20, search: '' }));
+  });
+
+  it('says why an account could not be locked', async () => {
+    adminApi.updateCustomer.mockRejectedValue(new Error('Bạn không có quyền'));
+    render(<CustomerManagement />);
+    fireEvent.click(await screen.findByRole('button', { name: /khóa/i }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Bạn không có quyền'));
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('debounces server search and resets pagination to page one', async () => {

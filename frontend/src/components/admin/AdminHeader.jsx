@@ -10,6 +10,8 @@ const titles = {
   accessories: 'Quản lý phụ kiện',
   orders: 'Quản lý đơn hàng',
   'special-orders': 'Đặt hàng theo yêu cầu',
+  returns: 'Yêu cầu đổi trả',
+  installments: 'Tư vấn trả góp',
   customers: 'Quản lý khách hàng',
   contacts: 'Quản lý liên hệ hỗ trợ',
   reviews: 'Quản lý đánh giá',

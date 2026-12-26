@@ -14,6 +14,19 @@ class StockedRepository extends BaseRepository {
     return toResource(doc);
   }
 
+  // Saves an admin edit only if no order or other edit touched the item since `seen` was read;
+  // returns null otherwise so the caller can read it again.
+  async updateIfUnchanged(id, seen, payload) {
+    // Records written before a field existed read as 0 but hold nothing.
+    const count = (value) => value || { $in: [0, null] };
+    const doc = await this.model.findOneAndUpdate(
+      { _id: id, isDeleted: false, stock: count(seen.stock), sold: count(seen.sold), updatedAt: seen.updatedAt ?? null },
+      payload,
+      { returnDocument: 'after', runValidators: true },
+    );
+    return toResource(doc);
+  }
+
   // Atomically takes `quantity` out of stock; returns null when the item is unavailable or short.
   // With a variantId the version's stock is checked and both it and the product total move together.
   async reserveStock(id, quantity, session, variantId = null) {

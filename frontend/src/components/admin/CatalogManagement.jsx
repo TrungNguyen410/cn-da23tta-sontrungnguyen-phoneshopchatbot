@@ -152,7 +152,7 @@ export default function CatalogManagement({ api, kind = 'product' }) {
       </div>
       <div className="admin-table-card"><div className="admin-table-title"><div><h2>Danh sách {kind === 'product' ? 'sản phẩm' : 'phụ kiện'}</h2><span>{view ? `${VIEWS[view]} · ` : ''}{view === 'slow' && !slowItems ? 'đang tải…' : `${sorted.length} mục hiển thị`}</span></div></div><DataTable columns={columns} rows={sorted} /></div>
       <ProductFormModal open={formOpen} item={editing} kind={kind} saving={mutationKey.startsWith('save:')} onClose={() => { setFormOpen(false); setEditing(null); }} onSubmit={save} />
-      <ConfirmModal open={Boolean(deleteId)} title="Xóa dữ liệu này?" message="Thao tác sẽ xóa mục khỏi danh sách quản trị trong chế độ mock." onCancel={() => setDeleteId(null)} onConfirm={remove} busy={mutationKey === `delete:${deleteId}`} />
+      <ConfirmModal open={Boolean(deleteId)} title="Xóa dữ liệu này?" message={`${kind === 'product' ? 'Sản phẩm' : 'Phụ kiện'} sẽ bị gỡ khỏi cửa hàng và danh sách quản trị.`} onCancel={() => setDeleteId(null)} onConfirm={remove} busy={mutationKey === `delete:${deleteId}`} />
     </>
   );
 }

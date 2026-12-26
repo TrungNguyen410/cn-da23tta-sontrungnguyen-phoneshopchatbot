@@ -228,6 +228,8 @@
 }
 
 .variant-editor {
+  grid-column: 1 / -1;
+  min-width: 0;
   margin: 0;
   padding: 14px;
   border: 1px dashed var(--color-rule);
@@ -243,8 +245,18 @@
   font-weight: 600;
 }
 
-.variant-editor-hint,
-.variant-summary-note {
+.variant-price-summary strong {
+  color: var(--color-ink);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.variant-price-summary small {
+  color: var(--color-ink-muted);
+  font-size: 13px;
+}
+
+.variant-editor-hint {
   margin: 0 0 10px;
   color: var(--color-ink-muted);
   font-size: 13px;
@@ -270,12 +282,64 @@
 
 .variant-editor-table input {
   width: 100%;
-  min-width: 80px;
+  min-width: 72px;
   padding: 6px 8px;
   border: 1px solid var(--color-rule);
   border-radius: 8px;
   background: var(--color-paper-raised);
   color: var(--color-ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Prices need room for nine digits. */
+.variant-editor-table td:nth-child(3) input,
+.variant-editor-table td:nth-child(4) input,
+.variant-editor-table td:nth-child(5) input {
+  min-width: 112px;
+}
+
+/* On phones each version becomes a small card, so its price is never scrolled out of view. */
+@media (max-width: 767.98px) {
+  .variant-editor-table,
+  .variant-editor-table tbody {
+    display: block;
+  }
+
+  .variant-editor-table thead {
+    display: none;
+  }
+
+  .variant-editor-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .variant-editor .variant-editor-table td {
+    border: 0;
+    background: transparent;
+  }
+
+  .variant-editor-table td[data-label]::before {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--color-ink-subtle);
+    content: attr(data-label);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .variant-editor-table td input,
+  .variant-editor-table td:nth-child(n) input {
+    min-width: 0;
+  }
+
+  .variant-editor-table td:last-child {
+    grid-column: 1 / -1;
+    text-align: right;
+  }
 }
 
 .variant-remove {

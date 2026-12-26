@@ -61,6 +61,18 @@ describe('mock product versions', () => {
       .rejects.toThrow(/512GB · Đen.*không đủ/);
   });
 
+  it('keeps the stock and sales of an order placed while the admin form was open', async () => {
+    const opened = stored();
+    await mockDb.createOrder({ items: [{ productId: 'v-phone', variantId: '256gb-den', quantity: 1 }], customer: receiver });
+    await mockDb.save('products', {
+      ...opened, baseStock: opened.stock, variants: opened.variants.map((variant) => ({ ...variant, baseStock: variant.stock })),
+    });
+
+    expect(stored()).toMatchObject({ stock: 2, sold: 1 });
+    expect(stored().variants[0]).toMatchObject({ stock: 1, sold: 1 });
+    expect(stored()).not.toHaveProperty('baseStock');
+  });
+
   it('recomputes price and stock when the admin saves versions', async () => {
     setSession({ id: 'user-admin', role: 'admin', status: 'active' });
     const saved = await mockDb.save('products', {

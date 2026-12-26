@@ -54,6 +54,18 @@ describe('OrderManagement payment method', () => {
     expect(screen.getAllByText('Chuyển khoản ngân hàng')).toHaveLength(2);
   });
 
+  it('breaks the total down into subtotal, shipping and voucher discount', async () => {
+    adminApi.getOrders.mockResolvedValue({
+      items: [{ ...pendingOrder, subtotal: 1000000, shippingFee: 30000, discount: 200000, voucherCode: 'GIAM200K', total: 830000 }],
+      pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+    });
+    const { container } = render(<OrderManagement />);
+    await screen.findByText('Chuyển khoản ngân hàng');
+    fireEvent.click(container.querySelector('.table-view-button'));
+    const lines = container.querySelector('.order-price-lines').textContent.replace(/\s/g, ' ');
+    expect(lines).toBe('Tạm tính1.000.000 ₫Phí vận chuyển30.000 ₫Giảm giá (mã GIAM200K)-200.000 ₫');
+  });
+
   it('offers only legal next states and restores the current state after a failed update', async () => {
     orderApi.updateStatus.mockRejectedValue(Object.assign(new Error('Transition rejected'), {
       friendlyMessage: 'Transition rejected',

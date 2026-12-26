@@ -1,7 +1,10 @@
 const AppError = require('../utils/AppError');
 const { buildRegex, parsePagination } = require('../utils/query');
-const { hasVariants, normalizeVariants, variantTotals } = require('../utils/productVariants');
+const { editedStock, hasVariants, mergeVariantEdits, normalizeVariants, variantTotals } = require('../utils/productVariants');
 const stockAlertService = require('./stockAlertService');
+
+// Orders can touch an item while the admin saves it; read it again and retry this many times.
+const SAVE_ATTEMPTS = 5;
 
 const sortMap = {
   newest: { createdAt: -1 },
@@ -103,13 +106,18 @@ class CatalogService {
   // Versions only exist on phones (products). When the admin sends them, the product-level price
   // and stock are recomputed from them; when a product already has versions and the admin edits
   // other fields, a stray price/stock in the payload must not overwrite the computed summaries.
-  async applyVariants(payload, existing = null) {
+  async applyVariants({ baseStock, ...fields }, existing = null) {
+    const payload = existing && Object.hasOwn(fields, 'stock')
+      ? { ...fields, stock: editedStock(fields.stock, baseStock, existing.stock) }
+      : fields;
     if (!this.supportsVariants) {
       const { variants: _ignored, ...rest } = payload;
       return rest;
     }
     if (Array.isArray(payload.variants)) {
-      const variants = normalizeVariants(payload.variants);
+      const variants = existing
+        ? mergeVariantEdits(payload.variants, existing.variants)
+        : normalizeVariants(payload.variants);
       return { ...payload, variants, ...variantTotals(variants) };
     }
     if (hasVariants(existing)) {
@@ -125,11 +133,15 @@ class CatalogService {
   }
 
   async update(id, payload) {
-    const existing = this.supportsVariants && !Array.isArray(payload.variants)
-      ? await this.repository.findById(id)
-      : null;
-    const data = await this.applyVariants(this.normalizeImages(payload), existing);
-    const updated = await this.denormalize(await this.repository.update(id, data));
+    let saved = null;
+    for (let attempt = 0; attempt < SAVE_ATTEMPTS && !saved; attempt += 1) {
+      const existing = await this.repository.findById(id);
+      if (!existing) throw new AppError('Không tìm thấy dữ liệu yêu cầu', 404);
+      const data = await this.applyVariants(this.normalizeImages(payload), existing);
+      saved = await this.repository.updateIfUnchanged(id, existing, data);
+    }
+    if (!saved) throw new AppError('Mặt hàng đang có đơn đặt liên tục, vui lòng lưu lại sau ít giây', 409);
+    const updated = await this.denormalize(saved);
     // Restocked by the admin: tell customers waiting for it ("báo tôi khi có hàng").
     if (this.itemType && updated) await stockAlertService.notifyIfAvailable(this.itemType, id);
     return updated;

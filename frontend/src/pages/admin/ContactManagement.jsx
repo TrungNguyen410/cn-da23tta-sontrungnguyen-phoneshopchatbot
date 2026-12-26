@@ -14,6 +14,8 @@ const statusLabel = {
   resolved: 'Đã giải quyết',
 };
 
+const showError = (error) => toast.error(error.friendlyMessage || error.message);
+
 export default function ContactManagement() {
   const [contacts, setContacts] = useState([]);
   const [filter, setFilter] = useState('');
@@ -21,24 +23,32 @@ export default function ContactManagement() {
   const [deleteId, setDeleteId] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const load = () => contactApi.getAllAdmin().then(setContacts).finally(() => setLoading(false));
+  const load = () => contactApi.getAllAdmin().then(setContacts).catch(showError).finally(() => setLoading(false));
   useEffect(() => { load(); }, []);
 
   const update = async (id, payload) => {
-    const contact = await contactApi.update(id, payload);
-    setContacts((current) => current.map((item) => item.id === id ? contact : item));
-    setSelected(contact);
-    window.dispatchEvent(new CustomEvent('contact-updated'));
-    toast.success('Đã cập nhật yêu cầu liên hệ');
+    try {
+      const contact = await contactApi.update(id, payload);
+      setContacts((current) => current.map((item) => item.id === id ? contact : item));
+      setSelected(contact);
+      window.dispatchEvent(new CustomEvent('contact-updated'));
+      toast.success('Đã cập nhật yêu cầu liên hệ');
+    } catch (error) {
+      showError(error);
+    }
   };
 
   const remove = async () => {
-    await contactApi.remove(deleteId);
-    setDeleteId(null);
-    setSelected(null);
-    await load();
-    window.dispatchEvent(new CustomEvent('contact-updated'));
-    toast.success('Đã xóa yêu cầu liên hệ');
+    try {
+      await contactApi.remove(deleteId);
+      setDeleteId(null);
+      setSelected(null);
+      await load();
+      window.dispatchEvent(new CustomEvent('contact-updated'));
+      toast.success('Đã xóa yêu cầu liên hệ');
+    } catch (error) {
+      showError(error);
+    }
   };
 
   if (loading) return <Loading />;
