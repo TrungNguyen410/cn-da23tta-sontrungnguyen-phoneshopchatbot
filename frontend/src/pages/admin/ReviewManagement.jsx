@@ -7,19 +7,34 @@ import ConfirmModal from '../../components/common/ConfirmModal';
 import Loading from '../../components/common/Loading';
 import { formatDate } from '../../utils/formatCurrency';
 
+const showError = (error) => toast.error(error.friendlyMessage || error.message);
+
 export default function ReviewManagement() {
   const [reviews, setReviews] = useState([]);
   const [filter, setFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [deleteId, setDeleteId] = useState(null);
-  const load = () => reviewApi.getAllAdmin().then(setReviews).finally(() => setLoading(false));
+  const load = () => reviewApi.getAllAdmin().then(setReviews).catch(showError).finally(() => setLoading(false));
   useEffect(() => { load(); }, []);
   const update = async (id, action) => {
-    await reviewApi[action](id);
-    toast.success(action === 'approve' ? 'Đã duyệt đánh giá' : 'Đã từ chối đánh giá');
-    load();
+    try {
+      await reviewApi[action](id);
+      toast.success(action === 'approve' ? 'Đã duyệt đánh giá' : 'Đã từ chối đánh giá');
+      load();
+    } catch (error) {
+      showError(error);
+    }
   };
-  const remove = async () => { await reviewApi.remove(deleteId); setDeleteId(null); toast.success('Đã xóa đánh giá'); load(); };
+  const remove = async () => {
+    try {
+      await reviewApi.remove(deleteId);
+      setDeleteId(null);
+      toast.success('Đã xóa đánh giá');
+      load();
+    } catch (error) {
+      showError(error);
+    }
+  };
   const columns = [
     { key: 'userName', label: 'Khách hàng', render: (review) => <strong>{review.userName}</strong> },
     { key: 'rating', label: 'Đánh giá', render: (review) => <span className="table-rating">{review.rating} <FiStar /></span> },

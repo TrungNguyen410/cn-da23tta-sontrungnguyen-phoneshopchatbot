@@ -280,6 +280,13 @@ export default function OrderManagement() {
             </div>
             <button className="btn btn-primary" disabled={savingTracking}>{savingTracking ? 'Đang lưu…' : 'Lưu vận đơn'}</button>
           </form>
+          <dl className="order-price-lines">
+            {Number.isFinite(selectedOrder.subtotal) && <div><dt>Tạm tính</dt><dd>{formatCurrency(selectedOrder.subtotal)}</dd></div>}
+            {Number.isFinite(selectedOrder.shippingFee) && <div><dt>Phí vận chuyển</dt><dd>{selectedOrder.shippingFee ? formatCurrency(selectedOrder.shippingFee) : 'Miễn phí'}</dd></div>}
+            {(selectedOrder.discount > 0 || selectedOrder.voucherCode) && (
+              <div><dt>Giảm giá{selectedOrder.voucherCode ? ` (mã ${selectedOrder.voucherCode})` : ''}</dt><dd>-{formatCurrency(selectedOrder.discount)}</dd></div>
+            )}
+          </dl>
           <div className="success-total"><span>Tổng thanh toán</span><strong>{formatCurrency(selectedOrder.total)}</strong></div>
         </AccessibleDialog>
       )}

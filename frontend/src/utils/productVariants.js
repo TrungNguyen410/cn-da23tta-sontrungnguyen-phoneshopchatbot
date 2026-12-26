@@ -69,6 +69,20 @@ export const normalizeVariants = (variants = []) => {
   });
 };
 
+// The admin form may have been opened before customers ordered. It sends the stock it showed
+// (baseStock) with the stock typed, so only the admin's own change is applied to today's stock.
+export const editedStock = (typed, base, current) => {
+  const hasBase = base !== undefined && base !== null && Number.isFinite(Number(base));
+  return hasBase ? Math.max(0, toCount(current) + toCount(typed) - toCount(base)) : toCount(typed);
+};
+
+// Versions as saved by the admin: "sold" always comes from the orders already recorded, never from the form.
+export const mergeVariantEdits = (variants = [], existing = []) => normalizeVariants(variants).map((variant, index) => {
+  const current = existing.find((item) => item.id === variant.id);
+  if (!current) return { ...variant, sold: 0 };
+  return { ...variant, sold: toCount(current.sold), stock: editedStock(variant.stock, variants[index]?.baseStock, current.stock) };
+});
+
 export const variantTotals = (variants = []) => {
   if (!variants.length) return {};
   const cheapest = variants.reduce((low, variant) => (variant.price < low.price ? variant : low), variants[0]);

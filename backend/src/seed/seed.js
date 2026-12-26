@@ -8,6 +8,7 @@ const ChatMessage = require('../models/ChatMessage');
 const ChatSession = require('../models/ChatSession');
 const Contact = require('../models/Contact');
 const KnowledgeArticle = require('../models/KnowledgeArticle');
+const knowledgeArticles = require('./knowledgeArticles');
 const Order = require('../models/Order');
 const OrderCounter = require('../models/OrderCounter');
 const OrderItem = require('../models/OrderItem');
@@ -326,12 +327,12 @@ const run = async () => {
     },
   ]);
   await Voucher.insertMany([
-    { _id: 'voucher-1', code: 'TECH10', type: 'percent', value: 10, minOrder: 5000000, maxDiscount: 1000000, quantity: 100, used: 12, startDate: '2026-01-01', endDate: '2026-12-31', active: true },
-    { _id: 'voucher-2', code: 'GIAM200K', type: 'fixed', value: 200000, minOrder: 3000000, maxDiscount: 200000, quantity: 200, used: 28, startDate: '2026-01-01', endDate: '2026-12-31', active: true },
-    { _id: 'voucher-3', code: 'FREESHIP', type: 'shipping', value: 0, minOrder: 500000, maxDiscount: 0, quantity: 500, used: 75, startDate: '2026-01-01', endDate: '2026-12-31', active: true },
+    { _id: 'voucher-1', code: 'TECH10', type: 'percent', value: 10, minOrder: 5000000, maxDiscount: 1000000, quantity: 100, used: 12, startDate: '2026-01-01', endDate: '2027-12-31', active: true },
+    { _id: 'voucher-2', code: 'GIAM200K', type: 'fixed', value: 200000, minOrder: 3000000, maxDiscount: 200000, quantity: 200, used: 28, startDate: '2026-01-01', endDate: '2027-12-31', active: true },
+    { _id: 'voucher-3', code: 'FREESHIP', type: 'shipping', value: 0, minOrder: 500000, maxDiscount: 0, quantity: 500, used: 75, startDate: '2026-01-01', endDate: '2027-12-31', active: true },
     { _id: 'voucher-4', code: 'EXPIRED50', type: 'percent', value: 50, minOrder: 1000000, maxDiscount: 500000, quantity: 20, used: 4, startDate: '2025-01-01', endDate: '2025-12-31', active: true },
-    { _id: 'voucher-5', code: 'USEDUP', type: 'fixed', value: 500000, minOrder: 5000000, maxDiscount: 500000, quantity: 10, used: 10, startDate: '2026-01-01', endDate: '2026-12-31', active: true },
-    { _id: 'voucher-6', code: 'OFFLINE', type: 'percent', value: 5, minOrder: 1000000, maxDiscount: 200000, quantity: 50, used: 0, startDate: '2026-01-01', endDate: '2026-12-31', active: false },
+    { _id: 'voucher-5', code: 'USEDUP', type: 'fixed', value: 500000, minOrder: 5000000, maxDiscount: 500000, quantity: 10, used: 10, startDate: '2026-01-01', endDate: '2027-12-31', active: true },
+    { _id: 'voucher-6', code: 'OFFLINE', type: 'percent', value: 5, minOrder: 1000000, maxDiscount: 200000, quantity: 50, used: 0, startDate: '2026-01-01', endDate: '2027-12-31', active: false },
     { _id: 'voucher-noel-2026', code: 'NOEL2026', type: 'percent', value: 10, minOrder: 2000000, maxDiscount: 500000, quantity: 100, used: 0, startDate: '2026-12-20T00:00:00+07:00', endDate: '2026-12-26T23:59:59+07:00', active: true },
     { _id: 'voucher-tet-2027', code: 'TET2027', type: 'fixed', value: 2027000, minOrder: 20000000, maxDiscount: 2027000, quantity: 100, used: 0, startDate: '2026-12-27T00:00:00+07:00', endDate: '2027-01-03T23:59:59+07:00', active: true },
   ]);
@@ -509,77 +510,7 @@ const run = async () => {
     { _id: 'setting-6', key: 'maintenanceMode', value: false, group: 'system', label: 'Maintenance mode' },
   ]);
 
-  await KnowledgeArticle.insertMany([
-    {
-      _id: 'kb-warranty',
-      title: 'Chính sách bảo hành',
-      category: 'warranty',
-      keywords: ['bảo hành', 'bao hanh', 'lỗi', 'hỏng', 'sửa chữa', 'warranty'],
-      content: 'Điện thoại chính hãng được bảo hành 12 tháng tại trung tâm bảo hành hãng, phụ kiện bảo hành 6-12 tháng. '
-        + 'Trong 30 ngày đầu, máy lỗi phần cứng do nhà sản xuất được đổi máy mới cùng model. '
-        + 'Không bảo hành khi máy rơi vỡ, vào nước, can thiệp phần mềm trái phép. Mang máy và hóa đơn (hoặc mã đơn) đến cửa hàng để được hỗ trợ.',
-    },
-    {
-      _id: 'kb-return',
-      title: 'Chính sách đổi trả',
-      category: 'return',
-      keywords: ['đổi trả', 'doi tra', 'trả lại', 'tra lai', 'không ưng', 'hoàn tiền', 'hoan tien', 'trả hàng', 'đổi máy'],
-      content: 'Đổi mới trong 30 ngày nếu lỗi do nhà sản xuất. Trong 7 ngày, khách có thể trả máy còn nguyên hộp, đủ phụ kiện '
-        + 'với phí 10% giá trị hóa đơn. Tiền hoàn qua tài khoản ngân hàng trong 3-5 ngày làm việc. '
-        + 'Khách gửi yêu cầu ngay trên website tại Tài khoản > Đơn hàng của tôi > Đổi trả và theo dõi ở tab Đổi trả.',
-    },
-    {
-      _id: 'kb-shipping',
-      title: 'Giao hàng và phí vận chuyển',
-      category: 'shipping',
-      keywords: ['giao hàng', 'giao hang', 'ship', 'vận chuyển', 'van chuyen', 'phí ship', 'bao lâu'],
-      content: 'Miễn phí giao hàng cho địa chỉ trong bán kính 5 km quanh cửa hàng, nhận trong 1 ngày. '
-        + 'Ngoài bán kính đó phí giao hàng đồng giá 40.000đ, 3-4 ngày. Đơn từ 10.000.000đ được miễn phí giao hàng. '
-        + 'Mã FREESHIP miễn toàn bộ phí giao hàng. Khách được kiểm tra hàng trước khi nhận.',
-    },
-    {
-      _id: 'kb-payment',
-      title: 'Phương thức thanh toán',
-      category: 'payment',
-      keywords: ['thanh toán', 'thanh toan', 'chuyển khoản', 'chuyen khoan', 'cod', 'vietqr', 'sepay', 'qr', 'momo', 'vnpay'],
-      content: 'Hỗ trợ thanh toán khi nhận hàng (COD), chuyển khoản ngân hàng qua mã VietQR (hệ thống tự động xác nhận khi nhận được tiền, '
-        + 'ghi đúng nội dung là mã đơn hàng). Đơn chuyển khoản cần thanh toán trong 15 phút kể từ khi đặt; quá hạn chưa nhận đủ tiền '
-        + 'thì đơn tự hủy và sản phẩm được trả lại kho, tiền chuyển sau khi đơn đã hủy sẽ được hoàn lại. '
-        + 'Cửa hàng không nhận thanh toán qua ví MoMo hay cổng VNPay.',
-    },
-    {
-      _id: 'kb-installment',
-      title: 'Mua trả góp',
-      category: 'installment',
-      keywords: ['trả góp', 'tra gop', 'góp', '0%', 'lãi suất', 'tư vấn trả góp'],
-      content: 'Cửa hàng chưa bán trả góp trực tiếp trên website, nhưng nhận đăng ký tư vấn trả góp cho điện thoại: '
-        + 'trên trang sản phẩm bấm "Đăng ký tư vấn trả góp", chọn mức trả trước (0-50%) và kỳ hạn (6, 9, 12, 18 hoặc 24 tháng), '
-        + 'để lại họ tên và số điện thoại; nhân viên sẽ gọi lại báo gói trả góp thực tế của công ty tài chính. '
-        + 'Số tiền mỗi tháng hiển thị trên web chỉ là giá chia đều theo kỳ hạn, chưa gồm lãi và phí; '
-        + 'lãi suất, phí và hồ sơ (CCCD...) do công ty tài chính báo khi tư vấn. Cửa hàng không có chương trình trả góp 0%.',
-    },
-    {
-      _id: 'kb-special-order',
-      title: 'Đặt hàng theo yêu cầu',
-      category: 'faq',
-      keywords: ['đặt hàng theo yêu cầu', 'đặt trước', 'đặt cọc', 'tiền cọc', 'hoàn cọc', 'nhập máy', 'order máy', 'máy không có'],
-      content: 'Máy cửa hàng chưa bán có thể đặt theo yêu cầu: khi trợ lý AI báo cửa hàng chưa có máy bạn hỏi, bấm nút "Gửi yêu cầu đặt hàng" '
-        + '(cần đăng nhập), nhập tên máy, phiên bản/màu và địa chỉ nhận. Cửa hàng báo giá kèm phí giao hàng (tính như đơn thường) '
-        + 'và tiền cọc 30% giá máy; báo giá có hiệu lực 3 ngày, quá hạn chưa cọc thì yêu cầu tự hủy. Bạn chuyển khoản cọc theo mã QR '
-        + '(nội dung là mã yêu cầu bắt đầu bằng YC), hệ thống tự xác nhận. Cửa hàng đặt máy với nhà cung cấp, máy về thì giao tận nơi '
-        + 'và bạn trả phần còn lại khi nhận hàng. Cửa hàng không nhập được máy hoặc bạn hủy trước khi cửa hàng đặt máy thì được hoàn 100% '
-        + 'tiền cọc (nhập tài khoản nhận tiền trên web); hủy sau khi cửa hàng đã đặt máy hoặc không nhận máy thì không được hoàn cọc. '
-        + 'Theo dõi tại Tài khoản > Đặt hàng theo yêu cầu.',
-    },
-    {
-      _id: 'kb-store',
-      title: 'Thông tin cửa hàng',
-      category: 'store',
-      keywords: ['địa chỉ', 'dia chi', 'hotline', 'giờ mở cửa', 'mo cua', 'liên hệ', 'cửa hàng'],
-      content: 'Cửa hàng mở cửa 8:00-21:30 tất cả các ngày trong tuần. Hotline 1900 6868, email support@phoneshopai.vn, '
-        + 'địa chỉ 123 Nguyễn Huệ, Phường Sài Gòn, TP. Hồ Chí Minh.',
-    },
-  ]);
+  await KnowledgeArticle.insertMany(knowledgeArticles);
 
   console.log('PhoneShopAI seed data inserted successfully.');
   await disconnectDB();

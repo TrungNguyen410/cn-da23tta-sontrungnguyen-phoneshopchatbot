@@ -6,6 +6,8 @@ import { adminApi } from '../../api/adminApi';
 import AdminImageUpload from './AdminImageUpload';
 import AccessibleDialog from '../common/AccessibleDialog';
 import VariantEditor from './VariantEditor';
+import { formatCurrency } from '../../utils/formatCurrency';
+import { accessorySpecifications, phoneSpecifications } from '../../utils/productSpecs';
 import { normalizeVariants, variantTotals } from '../../utils/productVariants';
 
 const emptyProduct = {
@@ -28,6 +30,14 @@ const emptyProduct = {
   variants: [],
 };
 
+// "30.990.000 ₫ đến 42.990.000 ₫" over the versions that already have a price.
+const priceRange = (variants) => {
+  const prices = variants.map((variant) => Number(variant.price)).filter((price) => price > 0);
+  if (!prices.length) return 'Chưa nhập giá';
+  const [low, high] = [Math.min(...prices), Math.max(...prices)];
+  return low === high ? formatCurrency(low) : `${formatCurrency(low)} đến ${formatCurrency(high)}`;
+};
+
 export default function ProductFormModal({
   open,
   item,
@@ -46,7 +56,15 @@ export default function ProductFormModal({
       return;
     }
     const images = [...new Set([item.image, ...(item.images || [])].filter(Boolean))].slice(0, 5);
-    setForm({ ...emptyProduct, ...item, image: images[0] || '', images, variants: item.variants || [] });
+    // baseStock: the stock shown when the form opened, so orders placed meanwhile are not undone.
+    setForm({
+      ...emptyProduct,
+      ...item,
+      image: images[0] || '',
+      images,
+      baseStock: item.stock,
+      variants: (item.variants || []).map((variant) => ({ ...variant, baseStock: variant.stock })),
+    });
   }, [item, kind, open]);
 
   useEffect(() => {
@@ -67,7 +85,12 @@ export default function ProductFormModal({
       return;
     }
     // Versions decide price, stock, RAM and storage, as the backend does when saving.
-    const variants = kind === 'product' ? normalizeVariants(form.variants) : [];
+    const variants = kind === 'product'
+      ? normalizeVariants(form.variants).map((variant, index) => {
+        const { baseStock } = form.variants[index];
+        return baseStock === undefined ? variant : { ...variant, baseStock };
+      })
+      : [];
     const totals = variantTotals(variants);
     const price = variants.length ? totals.price : Number(form.price);
     const oldPrice = variants.length ? totals.oldPrice || totals.price : Number(form.oldPrice || form.price);
@@ -100,15 +123,8 @@ export default function ProductFormModal({
       sold: form.sold || 0,
       specifications:
         kind === 'accessory'
-          ? { 'Thương hiệu': brand?.name || '', 'Loại phụ kiện': category?.name || '', 'Bảo hành': '12 tháng' }
-          : {
-              'Màn hình': form.screen,
-              RAM: ram,
-              'Bộ nhớ trong': storage,
-              Pin: form.battery,
-              Camera: form.camera,
-              Chip: form.chip,
-            },
+          ? accessorySpecifications(item, { brand: brand?.name ?? item?.brand, category: category?.name ?? item?.category })
+          : phoneSpecifications(item, { ...form, ram, storage }),
     });
   };
 
@@ -131,7 +147,11 @@ export default function ProductFormModal({
           <label className="form-field"><span>Thương hiệu *</span><select required value={form.brandId || taxonomies.brands.find((entry) => entry.name === form.brand)?.id || ''} onChange={(event) => update('brandId', event.target.value)}><option value="">Chọn thương hiệu</option>{taxonomies.brands.map((entry) => <option value={entry.id} key={entry.id}>{entry.name}</option>)}</select></label>
           <label className="form-field"><span>Danh mục *</span><select required value={form.categoryId || taxonomies.categories.find((entry) => entry.name === form.category)?.id || ''} onChange={(event) => update('categoryId', event.target.value)}><option value="">Chọn danh mục</option>{taxonomies.categories.map((entry) => <option value={entry.id} key={entry.id}>{entry.name}</option>)}</select></label>
           {usesVariants ? (
-            <p className="form-field full variant-summary-note">Giá bán, giá cũ và tồn kho được tính từ bảng phiên bản bên dưới.</p>
+            <div className="form-field variant-price-summary">
+              <span>Giá bán</span>
+              <strong>{priceRange(form.variants)}</strong>
+              <small>{form.variants.length} phiên bản, tồn kho {variantTotals(normalizeVariants(form.variants)).stock}. Sửa giá ở bảng bên dưới.</small>
+            </div>
           ) : <>
             <label className="form-field"><span>Giá bán *</span><input required min="0" type="number" value={form.price} onChange={(event) => update('price', event.target.value)} /></label>
             <label className="form-field"><span>Giá cũ</span><input min="0" type="number" value={form.oldPrice} onChange={(event) => update('oldPrice', event.target.value)} /></label>
@@ -139,13 +159,13 @@ export default function ProductFormModal({
           </>}
           <label className="form-field"><span>Trạng thái</span><select value={form.status} onChange={(event) => update('status', event.target.value)}><option value="active">Đang bán</option><option value="inactive">Ngừng bán</option></select></label>
           {kind === 'product' && <>
+            <VariantEditor value={form.variants} onChange={(variants) => update('variants', variants)} />
             <label className="form-field"><span>RAM</span><input value={form.ram} onChange={(event) => update('ram', event.target.value)} /></label>
             <label className="form-field"><span>Bộ nhớ</span><input value={form.storage} onChange={(event) => update('storage', event.target.value)} /></label>
             <label className="form-field"><span>Màn hình</span><input value={form.screen} onChange={(event) => update('screen', event.target.value)} /></label>
             <label className="form-field"><span>Pin</span><input value={form.battery} onChange={(event) => update('battery', event.target.value)} /></label>
             <label className="form-field"><span>Camera</span><input value={form.camera} onChange={(event) => update('camera', event.target.value)} /></label>
             <label className="form-field"><span>Chip</span><input value={form.chip} onChange={(event) => update('chip', event.target.value)} /></label>
-            <VariantEditor value={form.variants} onChange={(variants) => update('variants', variants)} />
           </>}
           <AdminImageUpload
             label={`Ảnh ${kind === 'product' ? 'sản phẩm' : 'phụ kiện'}`}

@@ -3,14 +3,9 @@ import { FiCheckCircle, FiCopy, FiGift } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import { adminApi } from '../../api/adminApi';
 import AccessibleDialog from '../common/AccessibleDialog';
+import { inDays } from '../../utils/dateInput';
 import { formatCurrency } from '../../utils/formatCurrency';
 import { describeVoucher } from '../../utils/voucherText';
-
-const inDays = (days) => {
-  const date = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 10);
-};
 
 const initialForm = () => ({
   type: 'percent',

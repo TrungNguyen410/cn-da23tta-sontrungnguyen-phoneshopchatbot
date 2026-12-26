@@ -40,7 +40,7 @@ import {
   presentSpecialOrder,
   specialOrderStatusLabel,
 } from '../utils/specialOrder';
-import { findVariant, hasVariants, normalizeVariants, variantLabel, variantTotals } from '../utils/productVariants';
+import { editedStock, findVariant, hasVariants, mergeVariantEdits, normalizeVariants, variantLabel, variantTotals } from '../utils/productVariants';
 import { normalizeVietnamesePhone } from '../utils/validators';
 import {
   addToAddressBook,
@@ -430,11 +430,17 @@ export const mockDb = {
   async save(name, payload) {
     if ((name === 'categories' || name === 'brands') && payload.name && !payload.slug) payload = { ...payload, slug: slugify(payload.name) };
     // Same as the backend: versions drive the phone's price and stock summaries.
+    // Stock is changed by the admin's own edit only, and sales and ratings are never taken from the form.
+    const items = read(name);
+    const existing = payload.id && ['products', 'accessories'].includes(name) ? items.find((item) => item.id === payload.id) : null;
+    if (existing) {
+      const { baseStock, sold: _sold, rating: _rating, reviewCount: _reviewCount, ...fields } = payload;
+      payload = Object.hasOwn(fields, 'stock') ? { ...fields, stock: editedStock(fields.stock, baseStock, existing.stock) } : fields;
+    }
     if (name === 'products' && Array.isArray(payload.variants)) {
-      const variants = normalizeVariants(payload.variants);
+      const variants = existing ? mergeVariantEdits(payload.variants, existing.variants) : normalizeVariants(payload.variants);
       payload = { ...payload, variants, ...variantTotals(variants) };
     }
-    const items = read(name);
     const now = new Date().toISOString();
     if (payload.id) {
       const updated = items.map((item) =>

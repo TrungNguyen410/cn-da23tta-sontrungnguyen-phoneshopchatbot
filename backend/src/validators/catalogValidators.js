@@ -30,6 +30,7 @@ const catalogFields = ({ priceOptional = false } = {}) => [
   body('images').optional().isArray({ max: 5 }).withMessage('Danh sách ảnh chỉ được có tối đa 5 ảnh'),
   body('images.*').optional().isString().notEmpty().withMessage('Mỗi ảnh phải là một chuỗi không rỗng'),
   body('stock').optional().isInt({ min: 0 }).withMessage('Tồn kho phải là số nguyên không âm'),
+  body('baseStock').optional().isInt({ min: 0 }).withMessage('Tồn kho lúc mở biểu mẫu phải là số nguyên không âm'),
   body('sold').optional().isInt({ min: 0 }).withMessage('Số lượng đã bán phải là số nguyên không âm'),
   body('rating').optional().isFloat({ min: 0, max: 5 }).withMessage('Điểm đánh giá phải từ 0 đến 5'),
   body('status').optional().isIn(['active', 'inactive']).withMessage('Trạng thái không hợp lệ'),
@@ -44,6 +45,7 @@ const catalogFields = ({ priceOptional = false } = {}) => [
   body('variants.*.price').isFloat({ min: 1 }).withMessage('Giá phiên bản phải lớn hơn 0'),
   body('variants.*.oldPrice').optional({ values: 'falsy' }).isFloat({ min: 0 }).withMessage('Giá gốc phiên bản phải là số không âm'),
   body('variants.*.stock').optional().isInt({ min: 0 }).withMessage('Tồn kho phiên bản phải là số nguyên không âm'),
+  body('variants.*.baseStock').optional().isInt({ min: 0 }).withMessage('Tồn kho phiên bản lúc mở biểu mẫu phải là số nguyên không âm'),
   body('variants.*').custom((variant, { req }) => {
     const keys = req.body.variants.map((item) => [item.ram, item.storage, item.color].map((part) => String(part || '').trim().toLowerCase()).join('|'));
     if (new Set(keys).size !== keys.length) throw new Error('Có hai phiên bản trùng dung lượng và màu');

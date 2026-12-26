@@ -7,6 +7,8 @@ import Loading from '../../components/common/Loading';
 import Pagination from '../../components/common/Pagination';
 import { formatCurrency, formatDate } from '../../utils/formatCurrency';
 
+const showError = (error) => toast.error(error.friendlyMessage || error.message);
+
 export default function CustomerManagement() {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -31,6 +33,9 @@ export default function CustomerManagement() {
         setCustomers(response.items);
         setPagination({ ...response.pagination, totalPages });
       })
+      .catch((error) => {
+        if (currentRequest === requestId.current) showError(error);
+      })
       .finally(() => {
         if (currentRequest === requestId.current) setLoading(false);
       });
@@ -46,9 +51,13 @@ export default function CustomerManagement() {
   }, [debouncedSearch, search]);
   const toggle = async (user) => {
     const status = user.status === 'active' ? 'locked' : 'active';
-    await adminApi.updateCustomer(user.id, { status });
-    toast.success(status === 'active' ? 'Đã mở khóa tài khoản' : 'Đã khóa tài khoản');
-    load();
+    try {
+      await adminApi.updateCustomer(user.id, { status });
+      toast.success(status === 'active' ? 'Đã mở khóa tài khoản' : 'Đã khóa tài khoản');
+      load();
+    } catch (error) {
+      showError(error);
+    }
   };
   const columns = [
     { key: 'customer', label: 'Khách hàng', render: (user) => <div className="table-user"><div>{user.fullName.charAt(0)}</div><span><strong>{user.fullName}</strong><small>{user.email}</small></span></div> },

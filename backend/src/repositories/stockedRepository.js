@@ -4,8 +4,26 @@ const toResource = (doc) => (doc && typeof doc.toJSON === 'function' ? doc.toJSO
 
 // Shared stock handling for sellable catalog items (products and accessories).
 class StockedRepository extends BaseRepository {
+  // Names of the items on sale, from which the chatbot learns the models customers may name.
+  activeNames() {
+    return this.model.distinct('name', { status: 'active', isDeleted: false });
+  }
+
   async findOne(filter = {}) {
     const doc = await this.model.findOne({ ...filter, isDeleted: false });
+    return toResource(doc);
+  }
+
+  // Saves an admin edit only if no order or other edit touched the item since `seen` was read;
+  // returns null otherwise so the caller can read it again.
+  async updateIfUnchanged(id, seen, payload) {
+    // Records written before a field existed read as 0 but hold nothing.
+    const count = (value) => value || { $in: [0, null] };
+    const doc = await this.model.findOneAndUpdate(
+      { _id: id, isDeleted: false, stock: count(seen.stock), sold: count(seen.sold), updatedAt: seen.updatedAt ?? null },
+      payload,
+      { returnDocument: 'after', runValidators: true },
+    );
     return toResource(doc);
   }
 

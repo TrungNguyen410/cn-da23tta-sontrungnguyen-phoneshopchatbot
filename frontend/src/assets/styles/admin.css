@@ -907,6 +907,30 @@
   object-fit: cover;
 }
 
+.order-price-lines {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.order-price-lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+}
+
+.order-price-lines dt {
+  color: var(--color-ink-muted);
+  font-weight: 400;
+}
+
+.order-price-lines dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .voucher-code {
   padding: 5px 8px;
   color: var(--color-accent-strong) !important;
@@ -917,6 +941,7 @@
 
 .admin-form-modal {
   width: min(780px, 100%);
+  position: relative; /* keeps the hidden file inputs inside this scroll area */
   max-height: calc(100dvh - 2.5rem);
   overflow-y: auto;
   padding: 25px;
@@ -927,6 +952,7 @@
 
 .simple-form-modal {
   width: min(680px, 100%);
+  margin: 0 auto;
 }
 
 .admin-modal-head {

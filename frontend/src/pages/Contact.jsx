@@ -7,8 +7,8 @@ import { isValidEmail, isValidVietnamesePhone, validateRequired } from '../utils
 
 const faqs = [
   ['PhoneShopAI có giao hàng toàn quốc không?', 'Có. Chúng tôi giao hàng toàn quốc, miễn phí với đơn hàng từ 10 triệu đồng.'],
-  ['Sản phẩm được bảo hành bao lâu?', 'Điện thoại và phụ kiện được bảo hành từ 6 đến 24 tháng tùy sản phẩm.'],
-  ['Tôi có thể đổi trả sản phẩm không?', 'Bạn có thể đổi trả trong 30 ngày nếu sản phẩm đáp ứng điều kiện chính sách.'],
+  ['Sản phẩm được bảo hành bao lâu?', 'Điện thoại và phụ kiện được bảo hành 12 tháng, thời hạn ghi trên trang sản phẩm.'],
+  ['Tôi có thể đổi trả sản phẩm không?', 'Đổi máy mới trong 30 ngày nếu máy lỗi do nhà sản xuất hoặc giao nhầm. Trả hàng trong 7 ngày nếu còn nguyên hộp, đủ phụ kiện, phí 10%.'],
   ['PhoneShopAI có hỗ trợ thu cũ đổi mới?', 'Có. Vui lòng mang thiết bị đến cửa hàng để được kiểm tra và định giá trực tiếp.'],
 ];
 

@@ -26,12 +26,12 @@ export default function VariantEditor({ value = [], onChange }) {
             <tbody>
               {value.map((variant, index) => (
                 <tr key={variant.id || `new-${index}`}>
-                  <td><input aria-label={`RAM phiên bản ${index + 1}`} value={variant.ram || ''} placeholder="12GB" onChange={(event) => change(index, 'ram', event.target.value)} /></td>
-                  <td><input aria-label={`Dung lượng phiên bản ${index + 1}`} value={variant.storage || ''} placeholder="256GB" onChange={(event) => change(index, 'storage', event.target.value)} /></td>
-                  <td><input aria-label={`Màu phiên bản ${index + 1}`} value={variant.color || ''} placeholder="Đen" onChange={(event) => change(index, 'color', event.target.value)} /></td>
-                  <td><input aria-label={`Giá bán phiên bản ${index + 1}`} required type="number" min="1" value={variant.price} onChange={(event) => change(index, 'price', event.target.value)} /></td>
-                  <td><input aria-label={`Giá gốc phiên bản ${index + 1}`} type="number" min="0" value={variant.oldPrice || ''} onChange={(event) => change(index, 'oldPrice', event.target.value)} /></td>
-                  <td><input aria-label={`Tồn kho phiên bản ${index + 1}`} type="number" min="0" value={variant.stock} onChange={(event) => change(index, 'stock', event.target.value)} /></td>
+                  <td data-label="RAM"><input aria-label={`RAM phiên bản ${index + 1}`} value={variant.ram || ''} placeholder="12GB" onChange={(event) => change(index, 'ram', event.target.value)} /></td>
+                  <td data-label="Dung lượng"><input aria-label={`Dung lượng phiên bản ${index + 1}`} value={variant.storage || ''} placeholder="256GB" onChange={(event) => change(index, 'storage', event.target.value)} /></td>
+                  <td data-label="Màu"><input aria-label={`Màu phiên bản ${index + 1}`} value={variant.color || ''} placeholder="Đen" onChange={(event) => change(index, 'color', event.target.value)} /></td>
+                  <td data-label="Giá bán *"><input aria-label={`Giá bán phiên bản ${index + 1}`} required type="number" min="1" value={variant.price} onChange={(event) => change(index, 'price', event.target.value)} /></td>
+                  <td data-label="Giá gốc"><input aria-label={`Giá gốc phiên bản ${index + 1}`} type="number" min="0" value={variant.oldPrice || ''} onChange={(event) => change(index, 'oldPrice', event.target.value)} /></td>
+                  <td data-label="Tồn kho"><input aria-label={`Tồn kho phiên bản ${index + 1}`} type="number" min="0" value={variant.stock} onChange={(event) => change(index, 'stock', event.target.value)} /></td>
                   <td><button type="button" className="variant-remove" aria-label={`Xoá phiên bản ${index + 1}`} onClick={() => remove(index)}><FiTrash2 /></button></td>
                 </tr>
               ))}

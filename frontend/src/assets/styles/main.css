@@ -3569,7 +3569,9 @@ dialog.accessible-dialog::backdrop {
 }
 
 dialog.accessible-dialog.admin-form-dialog {
+  width: min(780px, calc(100% - 40px));
   padding: 0;
+  overflow: hidden;
   background: transparent;
 }
 

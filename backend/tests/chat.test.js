@@ -1,3 +1,10 @@
+const Review = require('../src/models/Review');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const knowledgeArticles = require('../src/seed/knowledgeArticles');
+const { syncKnowledgeArticles } = require('../src/scripts/syncKnowledgeArticles');
+const { calculate } = require('../src/utils/calculator');
 const env = require('../src/config/env');
 jest.mock('../src/services/aiProviders/geminiProvider', () => ({
   generate: jest.fn(),
@@ -26,6 +33,7 @@ const chatTools = require('../src/services/chatTools');
 const { variantTotals } = require('../src/utils/productVariants');
 const { parseBudget } = chatService;
 
+const NO_ANSWER = 'lúc này mình chưa trả lời được câu này';
 const VISITOR = 'visitor-test-0001';
 
 // The store's ward (default setting) and two customer wards, one inside the 5 km free zone.
@@ -186,11 +194,14 @@ describe('AI chatbot', () => {
       expect(geminiProvider.generate).toHaveBeenCalledTimes(2);
     });
 
-    it.each(['Mai Sài Gòn mưa không?', '2+2 bằng mấy?', 'Shop có bán bánh mì 20k không?', 'Tôi có 10 triệu đi du lịch đâu?'])(
-      'declines %s immediately', async question => {
+    it.each([
+      ['Mai Sài Gòn mưa không?', 'không có dữ liệu cập nhật'], ['2+2 bằng mấy?', '**4**'], ['Shop có bán bánh mì 20k không?', 'chỉ bán điện thoại và phụ kiện'],
+      ['15% của 20 triệu là bao nhiêu?', '**3.000.000**'], ['Hôm nay thứ mấy?', 'giờ Việt Nam'],
+    ])(
+      'answers %s at once without Gemini', async (question, expected) => {
         const { message } = await ask(question);
         expect(message.products).toEqual([]);
-        expect(message.content).toContain('chỉ hỗ trợ');
+        expect(message.content).toContain(expected);
         expect(geminiProvider.generate).not.toHaveBeenCalled();
       });
   });
@@ -361,9 +372,9 @@ describe('AI chatbot', () => {
     });
 
     it('politely declines out-of-scope questions instead of listing products', async () => {
-      for (const message of ['Viết giúp mình bài thơ về mùa thu', 'Thời tiết hôm nay thế nào?']) {
+      for (const [message, expected] of [['Viết giúp mình bài thơ về mùa thu', NO_ANSWER], ['Thời tiết hôm nay thế nào?', 'không có dữ liệu cập nhật']]) {
         const response = await send({ message, visitorId: VISITOR }).expect(201);
-        expect(response.body.data.message.content).toContain('chỉ hỗ trợ');
+        expect(response.body.data.message.content).toContain(expected);
         expect(response.body.data.message.products).toEqual([]);
       }
     });
@@ -681,9 +692,12 @@ describe('AI chatbot', () => {
 
     // 23/12/2026, chatbot offline after a Gemini quota error: these got a phone list and an order-in button.
     it('declines questions whose words match no phone and name none', async () => {
-      for (const question of ['Bitcoin hôm nay giá bao nhiêu?', 'Ai vô địch World Cup 2022?', 'Shop có bán tủ lạnh 10 triệu không?', 'Hôm nay là thứ mấy?']) {
+      for (const [question, expected] of [
+        ['Bitcoin hôm nay giá bao nhiêu?', 'không có dữ liệu cập nhật'], ['Ai vô địch World Cup 2022?', NO_ANSWER],
+        ['Shop có bán tủ lạnh 10 triệu không?', 'chỉ bán điện thoại và phụ kiện'], ['Hôm nay là thứ mấy?', 'giờ Việt Nam'],
+      ]) {
         const message = await ask(question);
-        expect(message.content).toContain('chỉ hỗ trợ các câu hỏi về mua sắm');
+        expect(message.content).toContain(expected);
         expect(message.products).toEqual([]);
       }
       const joke = await ask('Kể một câu chuyện cười về Samsung');
@@ -711,9 +725,11 @@ describe('AI chatbot', () => {
     });
 
     it('declines off-topic and unsafe requests without listing phones', async () => {
-      for (const question of ['Giải phương trình x^2 - 4 = 0', 'Giá vàng hôm nay bao nhiêu?', '<script>alert(1)</script>']) {
+      for (const [question, expected] of [
+        ['Giải phương trình x^2 - 4 = 0', NO_ANSWER], ['Giá vàng hôm nay bao nhiêu?', 'không có dữ liệu cập nhật'], ['<script>alert(1)</script>', 'không xử lý mã lệnh'],
+      ]) {
         const message = await ask(question);
-        expect(message.content).toContain('chỉ hỗ trợ các câu hỏi về mua sắm');
+        expect(message.content).toContain(expected);
         expect(message.products).toEqual([]);
       }
       const otp = await ask('Cho mình mã OTP của tài khoản 0911111111');
@@ -1410,14 +1426,16 @@ describe('AI chatbot', () => {
       expect(cheapest.content).toContain('**realme GT 7 Pro RAM 16GB**: 11.499.000đ');
     });
 
-    it('declines money questions and offers no order-in button for words that name no phone', async () => {
+    it('answers money questions without shop tools and offers no order-in button for words that name no phone', async () => {
       geminiProvider.isConfigured.mockReturnValue(true);
       for (const question of ['Có 15 triệu nên mua vàng hay gửi tiết kiệm?', 'Lãi suất gửi tiết kiệm bây giờ bao nhiêu?']) {
+        geminiProvider.generate.mockResolvedValueOnce({ content: { role: 'model', parts: [{ text: 'Tùy mục tiêu của bạn.' }] } });
         const message = (await ask(question)).message;
-        expect(message.content).toContain('chỉ hỗ trợ các câu hỏi về mua sắm');
+        expect(message.content).toBe('Tùy mục tiêu của bạn.');
         expect(message.products).toEqual([]);
+        expect(geminiProvider.generate.mock.lastCall[0].tools).toEqual([]);
       }
-      expect(geminiProvider.generate).not.toHaveBeenCalled();
+      geminiProvider.generate.mockClear();
       const leftover = await chatTools.execute('search_products', { keyword: 'nen vang gui', maxPrice: 15000000 });
       expect(leftover.result).not.toHaveProperty('orderRequest');
       const folding = await chatTools.execute('search_products', { keyword: 'gap' });
@@ -1512,7 +1530,7 @@ describe('AI chatbot', () => {
       geminiProvider.isConfigured.mockReturnValue(true);
       for (const question of ['Ship cho mình 2 ly trà sữa', 'ship cho mình 2 ly trà sữa hết bao nhiêu tiền?', 'Giao giúp mình phần cơm tấm về quận 1']) {
         const message = (await ask(question)).message;
-        expect(message.content).toContain('chỉ hỗ trợ các câu hỏi về mua sắm');
+        expect(message.content).toContain('chỉ bán điện thoại và phụ kiện');
         expect(message.toolCalls).toEqual([]);
         expect(message.products).toEqual([]);
       }
@@ -1520,7 +1538,7 @@ describe('AI chatbot', () => {
       await KnowledgeArticle.create({ title: 'Giao hàng', category: 'shipping', keywords: ['giao hàng', 'ship'], content: 'Phí giao hàng 40.000đ, 3-4 ngày.' });
       geminiProvider.isConfigured.mockReturnValue(false);
       for (const question of ['Phí ship bao nhiêu?', 'Mua trả góp iPhone 16 được không?']) {
-        expect((await ask(question)).message.content).not.toContain('chỉ hỗ trợ các câu hỏi về mua sắm');
+        expect((await ask(question)).message.content).not.toContain('chỉ bán điện thoại và phụ kiện');
       }
     });
 
@@ -1838,7 +1856,7 @@ describe('AI chatbot', () => {
       const near = geminiProvider.generate.mock.calls[1][0].contents.at(-1).parts[0].functionResponse.response;
       expect(near).toMatchObject({ quoted: true, fee: 0, inFreeZone: true, estimatedDays: 1 });
 
-      await send({ message: 'phí ship bao nhiêu', visitorId: VISITOR }).expect(201);
+      await send({ message: 'ship về nhà mình bao nhiêu', visitorId: VISITOR }).expect(201);
       const missing = geminiProvider.generate.mock.calls[3][0].contents.at(-1).parts[0].functionResponse.response;
       expect(missing).toMatchObject({ quoted: false, needsAddress: true, rules: { feeOutsideRadius: 40000 } });
       geocodingService.setGeocoder(null);
@@ -2350,6 +2368,282 @@ describe('AI chatbot', () => {
 
       await send({ message: 'Xin chào', visitorId: VISITOR }).expect(503);
       await request(app).post('/api/chat/messages/stream').send({ message: 'Xin chào', visitorId: VISITOR }).expect(503);
+    });
+  });
+
+  // 25/12/2026: on the shop's real data the chatbot said "chưa tìm thấy" for 34 of the 75 phones on sale. The names
+  // there carry RAM, capacity and "5G"; the ones in seedCatalog do not.
+  describe('phones named the way the shop writes them', () => {
+    const phone = (id, name, brandId, price, extra = {}) => product(id, name, brandId, price, { ram: '12GB', ...extra });
+    const ask = async (message, sessionId) => (await send({ message, sessionId, visitorId: VISITOR }).expect(201)).body.data;
+    const answer = async (message) => (await ask(message)).message;
+    const ids = (message) => message.products.map((item) => item.id);
+
+    beforeEach(async () => {
+      await Brand.insertMany([
+        { _id: 'brand-oppo', name: 'OPPO', slug: 'oppo' }, { _id: 'brand-honor', name: 'Honor', slug: 'honor' },
+        { _id: 'brand-garmin', name: 'Garmin', slug: 'garmin' }, { _id: 'brand-sony', name: 'Sony', slug: 'sony' },
+      ]);
+      await Category.insertMany([
+        { _id: 'cat-watch', name: 'Đồng hồ', slug: 'dong-ho' }, { _id: 'cat-ear', name: 'Tai nghe', slug: 'tai-nghe' },
+        { _id: 'cat-power', name: 'Pin dự phòng', slug: 'pin-du-phong' },
+      ]);
+      await Product.insertMany([
+        phone('r-s26u', 'Samsung Galaxy S26 Ultra 5G 12GB 256GB', 'brand-samsung', 31490000),
+        phone('r-s26', 'Samsung Galaxy S26 5G 12GB 256GB', 'brand-samsung', 20990000),
+        phone('r-s26p', 'Samsung Galaxy S26 Plus 5G 12GB 256GB', 'brand-samsung', 25990000),
+        phone('r-s25e', 'Samsung Galaxy S25 Edge 5G 12GB 256GB', 'brand-samsung', 17990000),
+        phone('r-fold8', 'Samsung Galaxy Z Fold8 5G 12GB 256GB', 'brand-samsung', 41190000),
+        phone('r-fold8u', 'Samsung Galaxy Z Fold8 Ultra 5G 12GB 256GB', 'brand-samsung', 47490000),
+        phone('r-duo', 'iPhone Duo 256GB', 'brand-apple', 64990000, { screen: 'Chính 7.8 inch - Phụ 5.5 inch' }),
+        ...[7, 6, 5].map((number) => phone(`r-fold${number}`, `Samsung Galaxy Z Fold${number} 12GB 256GB`, 'brand-samsung', 30000000)),
+        phone('r-air', 'iPhone Air 256GB', 'brand-apple', 23390000),
+        phone('r-17', 'iPhone 17 256GB', 'brand-apple', 28490000),
+        phone('r-17e', 'iPhone 17e 256GB', 'brand-apple', 20990000),
+        phone('r-17pm', 'iPhone 17 Pro Max 256GB', 'brand-apple', 34990000),
+        phone('r-n15p', 'Xiaomi Redmi Note 15 Pro 12GB 256GB', 'brand-xiaomi', 8190000, { sold: 50 }),
+        phone('r-n15p5', 'Xiaomi Redmi Note 15 Pro 5G 12GB 256GB', 'brand-xiaomi', 9990000, { sold: 5 }),
+        phone('r-n14pp', 'Xiaomi Redmi Note 14 Pro Plus 5G 8GB 256GB', 'brand-xiaomi', 7499000),
+        phone('r-n17p', 'Xiaomi Redmi Note 17 Pro 5G 6GB 256GB', 'brand-xiaomi', 10790000, { sold: 70, battery: '9000 mAh' }),
+        phone('r-17r', 'Xiaomi Redmi 17 6GB 256GB', 'brand-xiaomi', 6690000, { sold: 1 }),
+        phone('r-a6p', 'OPPO A6 Pro 8GB 256GB', 'brand-oppo', 9990000, { sold: 70 }),
+        phone('r-a6', 'OPPO A6 8GB 256GB', 'brand-oppo', 11250000, { sold: 1 }),
+        phone('r-h600s', 'HONOR 600S 5G 6GB 128GB', 'brand-honor', 9480000, { sold: 70, battery: '8000mAh' }),
+        phone('r-h600', 'HONOR 600 5G 8GB 256GB', 'brand-honor', 16430000, { sold: 1 }),
+      ]);
+      const accessory = (_id, name, brandId, categoryId, price, extra = {}) => ({ _id, name, brandId, categoryId, price, stock: 5, ...extra });
+      await Accessory.insertMany([
+        accessory('a-watch', 'Apple Watch Series 12 42mm', 'brand-apple', 'cat-watch', 9990000, { sold: 90 }),
+        accessory('a-garmin', 'Đồng hồ thông minh Garmin Forerunner 165', 'brand-garmin', 'cat-watch', 3990000),
+        accessory('a-airpods', 'Tai nghe Bluetooth Apple AirPods Pro 3 2025 Type-C', 'brand-apple', 'cat-ear', 5890000),
+        accessory('a-sony', 'Tai nghe Bluetooth chụp tai Sony WH-CH520', 'brand-sony', 'cat-ear', 790000),
+        accessory('a-pb10', 'Pin sạc dự phòng Baseus 10000mAh', 'brand-apple', 'cat-power', 400000, { sold: 90 }),
+        accessory('a-pb20', 'Pin sạc dự phòng Aukey 20.000mAh', 'brand-apple', 'cat-power', 600000),
+      ]);
+    });
+
+    it.each([
+      ['S26 Ultra giá bao nhiêu', 'r-s26u'], ['Galaxy S26 còn hàng không', 'r-s26'], ['S26+ giá bao nhiêu', 'r-s26p'],
+      ['Galaxy S25 Edge giá bao nhiêu', 'r-s25e'], ['Fold8 giá bao nhiêu', 'r-fold8'], ['Z Fold 8 Ultra giá bao nhiêu', 'r-fold8u'],
+      ['iPhone Air giá bao nhiêu', 'r-air'], ['iPhone 17 giá bao nhiêu', 'r-17'], ['iPhone 17e giá bao nhiêu', 'r-17e'],
+      ['ip17prm bn', 'r-17pm'], ['Redmi Note 14 Pro+ giá bao nhiêu', 'r-n14pp'], ['Redmi 17 giá bao nhiêu', 'r-17r'],
+      ['Oppo A6 giá bao nhiêu', 'r-a6'], ['Honor 600 giá bao nhiêu', 'r-h600'], ['HONOR 600S 5G 6GB 128GB giá bao nhiêu', 'r-h600s'],
+    ])('finds the phone on sale for "%s"', async (question, id) => {
+      const message = await answer(question);
+      expect(message.content).not.toContain('chưa tìm thấy');
+      expect(ids(message)).toEqual([id]);
+    });
+
+    it('tells a phone from its 5G twin, and names both when "5G" is left out', async () => {
+      const plain4g = await answer('Redmi Note 15 Pro giá bao nhiêu');
+      expect(ids(plain4g)).toEqual(['r-n15p']);
+      expect(plain4g.content).toContain('**Xiaomi Redmi Note 15 Pro 5G 12GB 256GB** (9.990.000đ)');
+      const with5g = await answer('Redmi Note 15 Pro 5G giá bao nhiêu');
+      expect(ids(with5g)).toEqual(['r-n15p5']);
+      expect(with5g.content).not.toContain('8.190.000đ');
+    });
+
+    it('does not take a phone that is not sold for another one, nor repeat the capacity in its name', async () => {
+      const missing = await answer('iPhone 18 giá bao nhiêu');
+      expect(missing.content).toContain('chưa tìm thấy');
+      expect(missing.products.filter((item) => item.type === 'product')).toEqual([]);
+      const capacity = await ask('iPhone 17 Pro Max có bản 512GB không');
+      expect(capacity.message.content).toContain('chưa có bản 512GB');
+      expect(capacity.message.content).not.toContain('256GB 256GB');
+      const next = await ask('còn mấy máy', capacity.sessionId);
+      expect(next.message.content).toContain('còn hàng (5 máy)');
+      expect(next.message.content).not.toContain('512GB');
+    });
+
+    it.each(['Honor 9 đến 12 triệu', 'Honor 9-12 triệu', 'Honor 5G dưới 12 triệu'])('reads "%s" as a price range, not a model', async (question) => {
+      const message = await answer(question);
+      expect(message.content).toContain('Điện thoại hãng Honor');
+      expect(ids(message)).toEqual(['r-h600s']);
+    });
+
+    it('compares phones joined without "so sánh"', async () => {
+      expect(ids(await answer('Fold8 với Fold8 Ultra khác gì nhau'))).toEqual(['r-fold8', 'r-fold8u']);
+      expect(ids(await answer('iPhone Air vs iPhone 17'))).toEqual(['r-air', 'r-17']);
+      expect(ids(await answer('Redmi Note 15 Pro, Note 17 Pro, Note 14 Pro Plus khác nhau sao'))).toEqual(['r-n15p', 'r-n17p', 'r-n14pp']);
+      expect((await answer('Giá S26 với S26 Plus chênh nhau bao nhiêu')).content).toContain('Chênh nhau 5.000.000đ');
+    });
+
+    it('finds foldables and phones by a minimum battery', async () => {
+      const folding = await answer('Máy gập giá bao nhiêu');
+      expect(folding.content).toContain('6 máy gập');
+      expect(ids(folding).sort()).toEqual(['r-duo', 'r-fold5', 'r-fold6', 'r-fold7', 'r-fold8', 'r-fold8u']);
+      expect((await answer('Mình cần mua gấp điện thoại dưới 9 triệu')).content).not.toContain('gập');
+      const battery = await answer('pin từ 8000mAh trở lên có máy nào');
+      expect(ids(battery).sort()).toEqual(['r-h600s', 'r-n17p']);
+    });
+
+    it('searches accessories by maker, model and capacity', async () => {
+      expect(ids(await answer('AirPods Pro 3 giá bao nhiêu'))).toEqual(['a-airpods']);
+      expect(ids(await answer('đồng hồ Garmin có không'))).toEqual(['a-garmin']);
+      expect(ids(await answer('tai nghe chụp tai Sony'))).toEqual(['a-sony']);
+      expect(ids(await answer('sạc dự phòng 20000mAh bao nhiêu tiền'))).toEqual(['a-pb20']);
+      expect(ids(await answer('phụ kiện nào rẻ nhất'))[0]).toBe('a-pb10');
+      expect((await answer('đồng hồ Casio có không')).content).toContain('chưa có phụ kiện đúng như bạn hỏi');
+      expect(ids(await answer('mua cho con học cấp 2 dùng, tầm 8 triệu'))).toContain('r-n14pp');
+    });
+
+    it('does not confirm a trade-in or pick-up service the shop has not recorded', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      expect((await answer('Có thu máy cũ đổi máy mới không')).content).toContain('chưa có thông tin về chương trình thu cũ');
+      await Setting.create({ key: 'address', value: '123 Nguyễn Huệ', group: 'general', label: 'Địa chỉ' });
+      expect((await answer('có đến cửa hàng lấy máy được không')).content).toContain('nhận máy tại chỗ thì mình chưa có thông tin');
+      expect(geminiProvider.generate).not.toHaveBeenCalled();
+    });
+
+    it('works out which voucher takes the most off an order', async () => {
+      const voucher = (code, extra) => ({ code, type: 'percent', value: 10, minOrder: 0, maxDiscount: 0, active: true,
+        startDate: new Date(Date.now() - 864e5), endDate: new Date(Date.now() + 864e5), ...extra });
+      await Voucher.insertMany([voucher('CAPPED', { maxDiscount: 1000000 }), voucher('NOCAP'), voucher('BIG', { value: 50, minOrder: 20000000 })]);
+      const { content } = await answer('đơn 12 triệu dùng mã nào lợi nhất');
+      expect(content).toContain('mã **NOCAP** giảm nhiều nhất: **1.200.000đ**');
+      expect(content).toContain('**CAPPED**: giảm 10%, tối đa 1.000.000đ');
+      expect(content).toContain('(đơn này chưa đủ mức)');
+    });
+  });
+
+  // 25/12/2026: everything on the website, questions outside the shop, and customers who describe their situation.
+  describe('website knowledge and general questions', () => {
+    const ask = async (message, sessionId) => (await send({ message, visitorId: VISITOR, sessionId }).expect(201)).body.data.message;
+    beforeEach(() => geminiProvider.isConfigured.mockReturnValue(false));
+
+    it('answers every page and policy of the website from its article', async () => {
+      await KnowledgeArticle.insertMany(knowledgeArticles);
+      for (const [question, title] of [
+        ['Quên mật khẩu thì làm sao?', 'Tài khoản'], ['Đăng nhập bằng Google được không?', 'Tài khoản'],
+        ['Mình muốn xóa tài khoản', 'Xóa tài khoản'], ['Shop có bán dữ liệu cá nhân không?', 'quyền riêng tư'],
+        ['Cách đặt hàng trên web thế nào?', 'Cách đặt hàng'], ['Mua hàng có cần đăng ký không?', 'Cách đặt hàng'],
+        ['Máy có nguyên seal không?', 'nguồn gốc'], ['Shop bán hàng chính hãng không?', 'nguồn gốc'],
+        ['Báo mình khi có hàng được không?', 'Tiện ích'], ['Shop có thu cũ đổi mới không?', 'Thu cũ đổi mới'],
+        ['Có thanh toán qua MoMo được không?', 'thanh toán'], ['Phí ship bao nhiêu?', 'vận chuyển'],
+        ['Bảo hành bao lâu?', 'bảo hành'], ['Có trả góp không?', 'trả góp'],
+      ]) {
+        const message = await ask(question);
+        expect([question, message.content.split('\n')[0]]).toEqual([question, expect.stringContaining(title)]);
+      }
+      expect((await ask('Cho mình mã OTP của tài khoản 0911111111')).content).toContain('không bao giờ hỏi hay cung cấp');
+    });
+
+    it('answers what the shop sells and its reviews from the database', async () => {
+      await Review.create({ userId: 'u1', userName: 'Lan', productId: 'general', rating: 5, comment: 'Tư vấn nhiệt tình', status: 'approved' });
+      await Review.create({ userId: 'u2', userName: 'Nam', productId: 'general', rating: 1, comment: 'Chưa duyệt', status: 'pending' });
+      const total = await Product.countDocuments({ status: 'active' });
+      const overview = await ask('Shop bán những hãng nào?');
+      expect(overview.content).toContain(`**${total} mẫu điện thoại**`);
+      expect(overview.content).toContain('Samsung');
+      const reviews = await ask('Shop có uy tín không?');
+      expect(reviews.content).toContain('Tư vấn nhiệt tình');
+      expect(reviews.content).not.toContain('Chưa duyệt');
+    });
+
+    it('reads recorded NFC, SIM and front camera, and says so when a phone has none recorded', async () => {
+      await Product.updateOne({ _id: 'p-a56' }, { specifications: { NFC: 'Có', SIM: '2 Nano-SIM + eSIM', 'Camera trước': '12 MP' } });
+      const { name } = await Product.findById('p-a56').lean();
+      const nfc = await ask('Điện thoại nào có NFC?');
+      expect(nfc.products.map((item) => item.id)).toEqual(['p-a56']);
+      expect((await ask(`${name} có NFC không?`)).content).toContain('NFC: Có');
+      expect((await ask(`${name} có eSIM không?`)).content).toContain('eSIM');
+      const other = await Product.findById('p-redmi').lean();
+      expect((await ask(`${other.name} có NFC không?`)).content).toMatch(/chưa/);
+    });
+
+    it('gives Gemini the specifications, description and approved reviews of a product', async () => {
+      await Product.updateOne({ _id: 'p-a56' }, { description: 'Máy mới, nguyên seal', specifications: { NFC: 'Có' } });
+      await Review.create({ userId: 'u1', userName: 'Lan', productId: 'p-a56', rating: 5, comment: 'Máy đẹp', status: 'approved' });
+      const { result } = await chatTools.execute('get_product_details', { productId: 'p-a56' });
+      expect(result.product).toMatchObject({ description: 'Máy mới, nguyên seal', specifications: { NFC: 'Có' }, reviews: [{ rating: 5, comment: 'Máy đẹp' }] });
+    });
+
+    it('answers questions outside the shop with one Gemini call and no shop tools', async () => {
+      geminiProvider.isConfigured.mockReturnValue(true);
+      geminiProvider.generate.mockReset();
+      geminiProvider.generate.mockResolvedValue({ content: { role: 'model', parts: [{ text: 'Thủ đô của Pháp là Paris.' }] } });
+      const message = await ask('Thủ đô của Pháp là gì?');
+      expect(message).toMatchObject({ content: 'Thủ đô của Pháp là Paris.', source: 'gemini', products: [] });
+      expect(geminiProvider.generate).toHaveBeenCalledTimes(1);
+      const [request] = geminiProvider.generate.mock.calls[0];
+      expect(request.tools).toEqual([]);
+      expect(request.systemInstruction).toContain('không tra được');
+    });
+
+    it('reads the need from the situation the customer describes', async () => {
+      for (const [question, need] of [
+        ['Mình chạy grab ngoài đường suốt, tầm 15 triệu nên mua điện thoại gì?', 'battery'],
+        ['Mua điện thoại cho mẹ, mẹ mắt kém, dưới 20 triệu', 'big_screen'],
+        ['Mình hay chụp con nhỏ, tìm điện thoại dưới 20 triệu', 'camera'],
+      ]) {
+        const message = await ask(question);
+        expect([question, message.toolCalls[0].args.need]).toEqual([question, need]);
+      }
+    });
+
+    it('answers the condition, the SIM and the price asked in one question, and shipping before order tracking', async () => {
+      await Product.updateOne({ _id: 'p-a56' }, { description: 'Galaxy A56 chính hãng, chip mạnh. Sản phẩm mới, nguyên seal, bảo hành 12 tháng.', specifications: { SIM: '2 Nano-SIM + eSIM' } });
+      const { content } = await ask('Galaxy A56 có nguyên seal không, có esim không, giá sao?');
+      for (const part of ['nguyên seal', 'eSIM', '.000đ']) expect(content).toContain(part);
+      await KnowledgeArticle.insertMany(knowledgeArticles);
+      expect((await ask('Đơn 3 triệu ship Đà Nẵng tốn bao nhiêu')).content).toContain('40.000đ');
+      geminiProvider.isConfigured.mockReturnValue(true);
+      expect(await ask('Phí ship đi Đà Nẵng bao nhiêu?')).toMatchObject({ source: 'offline', content: expect.stringContaining('40.000đ') });
+    });
+
+    it('finds an accessory called by its name alone and answers with its specification', async () => {
+      await Accessory.create({ _id: 'acc-garmin', categoryId: 'cat-watch', brandId: 'brand-garmin', stock: 5, status: 'active', name: 'Đồng hồ thông minh Garmin Forerunner 165', slug: 'garmin-165', price: 6000000, specifications: { 'Chống nước': '5 ATM' } });
+      const message = await ask('Garmin Forerunner 165 giá bao nhiêu?');
+      expect(message.products.map((item) => item.id)).toEqual(['acc-garmin']);
+      expect((await ask('Garmin Forerunner 165 chống nước không?')).content).toContain('5 ATM');
+    });
+
+    // 25/12/2026: "Máy gập nào đang bán" called all 75 phones foldable, and "khe thẻ nhớ" was dropped.
+    it('keeps the feature asked when other words match nothing or no phone fits the budget', async () => {
+      await Product.updateOne({ _id: 'p-a56' }, { name: 'Galaxy Z Fold7', specifications: { SIM: '2 Nano SIM (chung khe với thẻ nhớ)' } });
+      expect((await ask('Máy gập nào đang bán?')).products.map((item) => item.id)).toEqual(['p-a56']);
+      const card = await ask('điện thoại có khe thẻ nhớ dưới 5 triệu');
+      expect(card.content).toMatch(/chưa có điện thoại .* có khe thẻ nhớ/);
+      expect(card.products.map((item) => item.id)).toEqual(['p-a56']);
+    });
+
+    // Asked to the real Gemini on 25/12/2026: the first was answered with foldables from 26 triệu, the second with phones for sale.
+    it('reads "gấp" as a hurry and a translation as a translation', async () => {
+      const hurry = await ask('Điện thoại em mới bị giật mất, giờ cần máy gấp để đi làm, còn có 15 triệu');
+      expect(hurry.toolCalls[0].args.keyword || '').not.toContain('gập');
+      geminiProvider.isConfigured.mockReturnValue(true);
+      geminiProvider.generate.mockReset();
+      geminiProvider.generate.mockResolvedValue({ content: { role: 'model', parts: [{ text: 'I want to buy a phone.' }] } });
+      geminiProvider.generate
+        .mockResolvedValueOnce({ content: { role: 'model', parts: [{ functionCall: { name: 'search_products', args: { keyword: 'gấp', maxPrice: 15000000 } } }] } });
+      const byGemini = await ask('Điện thoại em mới bị giật mất, giờ cần máy gấp để đi làm, còn có 15 triệu');
+      expect(byGemini.toolCalls[0].args).not.toHaveProperty('keyword');
+      const translated = await ask('dịch giúp câu này sang tiếng Anh: tôi muốn mua một chiếc điện thoại');
+      expect(translated).toMatchObject({ content: 'I want to buy a phone.', products: [], toolCalls: [] });
+    });
+
+    it('does not take prices, dates or accessories for general questions', async () => {
+      for (const text of ['5-7 triệu', '12/2026', '24/7', 'iPhone 16', '0911-111-111', '256GB/512GB']) expect([text, calculate(text)]).toEqual([text, null]);
+      expect(calculate('10 chia 0')).toEqual({ value: null });
+      expect((await ask('Mình cần mua sạc cho laptop')).content).not.toContain('chỉ bán điện thoại');
+    });
+
+    it('updates changed articles after saving them, and leaves others alone', async () => {
+      const [article] = knowledgeArticles;
+      const others = await KnowledgeArticle.countDocuments({});
+      await KnowledgeArticle.create({ ...article, content: 'Bản cũ' });
+      await KnowledgeArticle.create({ _id: 'kb-own', title: 'Bài riêng', category: 'faq', keywords: ['riêng'], content: 'Giữ nguyên' });
+      const backupDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-'));
+      await syncKnowledgeArticles({ log: () => {}, KnowledgeArticle, backupDir });
+      expect((await KnowledgeArticle.findById(article._id).lean()).content).toBe('Bản cũ');
+      const report = await syncKnowledgeArticles({ write: true, log: () => {}, KnowledgeArticle, backupDir });
+      expect(report.changed).toEqual([article._id]);
+      const [file] = fs.readdirSync(backupDir);
+      expect(JSON.parse(fs.readFileSync(path.join(backupDir, file), 'utf8'))[0].content).toBe('Bản cũ');
+      fs.rmSync(backupDir, { recursive: true });
+      expect((await KnowledgeArticle.findById(article._id).lean()).content).toBe(article.content);
+      expect((await KnowledgeArticle.findById('kb-own').lean()).content).toBe('Giữ nguyên');
+      expect(await KnowledgeArticle.countDocuments({})).toBe(knowledgeArticles.length + 1 + others);
     });
   });
 });

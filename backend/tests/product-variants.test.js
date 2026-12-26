@@ -181,6 +181,69 @@ describe('admin edits versions', () => {
     expect(edited.body.data).toMatchObject({ name: 'Admin Variant Phone 2', price: 21990000, stock: 7 });
   });
 
+  // The admin list was loaded before the customer ordered, then the form is saved.
+  it('keeps the stock and sales of orders placed while the form was open', async () => {
+    await seedPhone();
+    const admin = await adminToken();
+    const save = (variants) => request(app)
+      .put('/api/admin/products/variant-phone')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ name: 'Variant Phone', stock: 3, baseStock: 3, variants });
+    const opened = versions.map((variant) => ({ ...variant, baseStock: variant.stock }));
+    expect((await order(await customerToken(), [{ productId: 'variant-phone', variantId: '256-den', quantity: 1 }])).status).toBe(201);
+
+    const saved = await save(opened);
+    expect(saved.status).toBe(200);
+    expect(saved.body.data).toMatchObject({ stock: 2, sold: 1 });
+    expect(saved.body.data.variants[0]).toMatchObject({ stock: 1, sold: 1 });
+    expect(saved.body.data.variants[0]).not.toHaveProperty('baseStock');
+
+    // Restocking 2 -> 12 in the same old form adds 10 to what is left.
+    const restocked = await save([{ ...opened[0], stock: 12 }, opened[1]]);
+    expect(restocked.body.data.variants[0]).toMatchObject({ stock: 11, sold: 1 });
+    expect(restocked.body.data).toMatchObject({ stock: 12, sold: 1 });
+  });
+
+  it('applies only the change of stock on an item without versions', async () => {
+    await seedPhone({ variants: [], stock: 4, sold: 6 });
+    const token = await adminToken();
+    const save = (body) => request(app).put('/api/admin/products/variant-phone').set('Authorization', `Bearer ${token}`).send(body);
+
+    expect((await save({ stock: 5, baseStock: 5, variants: [] })).body.data).toMatchObject({ stock: 4, sold: 6 });
+    expect((await save({ stock: 8, baseStock: 5 })).body.data.stock).toBe(7);
+    expect((await save({ stock: 9 })).body.data.stock).toBe(9);
+    expect((await save({ stock: 1, baseStock: -1 })).status).toBe(422);
+  });
+
+  it('saves an old record that has no stock, sales or update date stored', async () => {
+    await seedPhone({ variants: [] });
+    await Product.collection.updateOne({ _id: 'variant-phone' }, { $unset: { stock: '', sold: '', updatedAt: '' } });
+    const saved = await request(app)
+      .put('/api/admin/products/variant-phone')
+      .set('Authorization', `Bearer ${await adminToken()}`)
+      .send({ stock: 4, baseStock: 0 });
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.stock).toBe(4);
+  });
+
+  it('reads the item again when an order lands between reading and saving', async () => {
+    await seedPhone();
+    const productRepository = require('../src/repositories/productRepository');
+    const { productService } = require('../src/services');
+    const original = productRepository.updateIfUnchanged.bind(productRepository);
+    const spy = jest.spyOn(productRepository, 'updateIfUnchanged').mockImplementationOnce(async (...args) => {
+      await productRepository.reserveStock('variant-phone', 1, undefined, '256-den');
+      return original(...args);
+    });
+
+    const saved = await productService.update('variant-phone', {
+      description: 'mới', variants: versions.map((variant) => ({ ...variant, baseStock: variant.stock })),
+    });
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(saved).toMatchObject({ description: 'mới', stock: 2, sold: 1 });
+    spy.mockRestore();
+  });
+
   it('rejects versions without price or with duplicate storage and colour', async () => {
     const { brandId, categoryId } = await ensureTaxonomy();
     const token = await adminToken();
