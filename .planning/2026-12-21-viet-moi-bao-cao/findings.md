@@ -1,0 +1,71 @@
+# Ghi chép
+
+- Test frontend `Checkout.test.jsx > sends cart items in the checkout request` trượt ngẫu nhiên (khoảng 1/3 lần): nút đặt hàng bật trước khi danh sách phường tải xong, bấm lúc đó thì form báo lỗi địa chỉ và không gọi API. CI commit 74acce5 đạt đủ. Chưa sửa vì ngoài phạm vi.
+- `BAO CAO/BaoCao_PhoneShopAI.docx` (21/12 18:07) không phải do phiên này tạo.
+
+## 23/12
+- Mẫu HD BAO CAO_2026 CN.docx: 2 section; section 0 (bìa) lề T/B/L/R 2/2/3,5/1,5; section 1 lề 2/2/3/2. Không có bảng. Dàn ý: bìa chính, bìa phụ, LỜI CAM ĐOAN, LỜI CẢM ƠN, NHẬN XÉT GVHD, NHẬN XÉT GV CHẤM, MỤC LỤC, DANH MỤC CHỮ VIẾT TẮT, BẢNG BIỂU, HÌNH ẢNH, TÓM TẮT (ít nhất 1 trang), CHƯƠNG 1 TỔNG QUAN (đặt vấn đề, mục tiêu, nội dung, đối tượng phạm vi, phương pháp chi tiết), CHƯƠNG 2 CƠ SỞ LÝ THUYẾT (+ nghiệp vụ liên quan, công trình liên quan), CHƯƠNG 3 HIỆN THỰC HÓA (mô tả, yêu cầu chức năng, thiết kế dữ liệu, thiết kế xử lý, mô hình hoạt động), CHƯƠNG 4 KẾT QUẢ (giao diện + mô tả, bàn luận, so sánh hệ thống đã có), CHƯƠNG 5 KẾT LUẬN (ngắn, không bình luận) VÀ HƯỚNG PHÁT TRIỂN, DANH MỤC TÀI LIỆU THAM KHẢO, PHỤ LỤC.
+- Quy định 0_MOT_SO_QUY_DINH_CHUNG 2026.doc (theo ghi chép 17/12, cần đọc lại khi có Word): TNR 13, giãn 1,5, trước/sau 6 pt; lề 2/2/3/1,5 (mẫu để phải 2,0); nội dung 30–100 trang; IEEE xếp theo từ điển; viết tắt theo ABC.
+- Đề cương: mục tiêu, nội dung 1–6, đối tượng/phạm vi, phương pháp (lý thuyết, khảo sát TGDĐ/FPT Shop/CellphoneS, thực nghiệm), thời gian 19/10–31/12/2026; phạm vi ghi "thanh toán trực tuyến chỉ thử nghiệm ở môi trường giả lập".
+- Đánh giá chatbot có sẵn: docs/chatbot-evaluation (script backend/scripts/evaluateChatbot.mjs, npm run eval:chatbot). Sơ đồ: docs/diagrams/drawio (kien-truc, erd, usecase x2, sequence x4, activity x2).
+- Không có LibreOffice; Word (PID 6000) đang mở PhoneShopAI_ChinhSua.docx lúc 07:38.
+
+## Dữ kiện từ mã (đọc 23/12, HEAD 74acce5 ngày 18/12)
+- Git: 82 commit, đầu tiên 15/10/2026, cuối 18/12/2026; theo tháng: 10: 26, 11: 18, 12: 38. Tác giả: Son Trung Nguyen 72, Claude 6, TrNguyen 3, TrungNguyen410 1.
+- Backend: Express 5.2, Mongoose 9.13, Node >=22 <23, jsonwebtoken 9, bcrypt 6 (cost 12), helmet 8, multer 2, nodemailer, swagger-ui-express; test Jest 30 + supertest + mongodb-memory-server 10. 26 model; 22 tệp route, 164 lời gọi router.get/post/put/patch/delete. Mã nguồn backend src 12 922 dòng JS; frontend src (không test) 14 937 dòng. Test: backend/tests 43 mục (đếm ls), frontend 80 tệp test.
+- Frontend: React 19.2, Vite 8, react-router-dom 7.18.7, Bootstrap 5.3, Chart.js 4.5, axios, react-icons, react-toastify, firebase 13 (đăng nhập Google/Facebook); Vitest 4 + Testing Library + jsdom.
+- Route khách: /, /products, /products/:id, /compare, /accessories(/:id), /cart, /checkout (đăng nhập), /order-success/:orderId, /reviews, /contact, /favorites, /order-lookup, /policies/:type, /account (đăng nhập), /dat-hang-theo-yeu-cau (đăng nhập), /login, /register, /forgot-password. Admin 17 trang: dashboard, products, accessories, orders, returns, special-orders, installments, customers, contacts, reviews, banners, vouchers, categories, brands, settings, chatbot, knowledge.
+- Đơn: status pending/confirmed/shipping/delivered/completed/cancelled; paymentMethod cod/bank; paymentStatus pending/paid/failed/refund_required/refunded; cancelReason payment_timeout; chuyển khoản hết hạn sau 15 phút (BANK_TRANSFER_TIMEOUT_MINUTES). Trừ kho bằng reserveStock trong transaction; voucher reserve.
+- Phí giao: cửa hàng 123 Nguyễn Huệ, Phường Sài Gòn, TP. HCM; miễn phí bán kính 5 km; ngoài vùng 40.000đ; miễn phí đơn từ 10.000.000đ; 1 ngày trong vùng, 4 ngày ngoài vùng. Geocoding OpenStreetMap.
+- Thanh toán SePay: webhook /api/payments/sepay/webhook, Authorization Apikey so sánh timingSafeEqual; reference SEPAY-<id> chống trùng; withTransaction; responseCode MATCHED/UNDERPAID/OVERPAID/CANCELLED_ORDER (+EARLY/PREPAID theo tài liệu); mã YC chuyển sang specialOrderService.applyTransfer.
+- Xác thực: bcrypt cost 12; refresh token SHA-256 lưu DB, consume khi refresh; khóa sau 5 lần sai trong 15 phút; OTP băm; social google.com/facebook.com qua Firebase. Rate limit: OTP 5/15', verify 10/15', login 15/15', register 10/15', social 20/15', chat 20/phút, contact 5/15'.
+- Chatbot: HISTORY_LIMIT 12 tin; MAX_TOOL_STEPS 4 (bước cuối toolMode NONE); MAX_CARDS 6; câu gợi ý trả lời offline trước; kho câu trả lời (ChatAnswer) dùng lại nếu dấu vân tay kết quả công cụ khớp (source cache), lệch thì trả offline và nhờ Gemini viết lại ngầm; chỉ lưu câu mở đầu (không phải hỏi tiếp), công cụ STORABLE, không chứa tên khách. System prompt 9 nguyên tắc (tiếng Việt, ≤150 từ, chỉ lấy dữ liệu từ công cụ, quy đổi giá "tầm X" = 80%X..X, "X" = X..X+10%, ...). Gemini: v1beta generativelanguage; model chính gemini-3.5-flash-lite, dự phòng gemini-3-flash-preview, gemini-flash-lite-latest; 500/503 gọi lại 1 lần sau 1,2 s; 429 nghỉ model 10 phút; chưa bắt đầu trả lời sau 8 s thì sang model kế, model chậm bị bỏ qua 5 phút; 15 s mỗi yêu cầu; 25 s cả lượt; thinkingLevel low; maxOutputTokens 2048. Ghi chú trong env.js: 15/12 gemini-3.5-flash mất 16–25 s mới bắt đầu trả lời, flash-lite dưới 1 s.
+- Render: phoneshopai-api (Docker, free, Singapore, health /api/health, autoDeploy), phoneshopai (static, npm ci && npm run build, rewrite /* → /index.html); MONGO_URI Atlas (sync:false).
+- dotenv.config() không ghi đè biến môi trường có sẵn → đặt MONGO_URI trong tiến trình là an toàn khi chạy seed/eval.
+- Sơ đồ docs/diagrams/drawio đặt rộng ≤16 cm, cao ≤22,5 cm thì cỡ chữ in: activity-chatbot 3,3 pt; activity-dat-hang 3,5; erd 2,6; kien-truc 7,9; sequence-chatbot/dat-hang/sepay ~3–4 (font mặc định 12); sequence-dat-coc 8,2; usecase-khach-hang 3,7; usecase-quan-tri 5,2. → Vẽ lại cho khổ dọc (rộng ≤ ~800 đơn vị với chữ 14, ≤ ~900 với chữ 16), lưu trong scratchpad, không sửa repo.
+- Mock chat trả "Chế độ demo (mock)..." → ảnh chatbot ở mock không đại diện. Chọn: chụp toàn bộ ảnh trên backend tạm (MongoDB in-memory + seed, dữ liệu hư cấu, tài khoản ngân hàng giả) + frontend thật cổng 5180. Ghi trong lời giao.
+- Seed: khách hư cấu Nguyen Minh Anh 0911111111, Tran Hoang Nam 0922222222, Le Thu Trang 0933333333, Pham Gia Bao 0944444444; admin 0900000000.
+- Lịch sử: commit 20/10 "Khởi tạo dự án: kế thừa mã nguồn TechPhone-Store"; cùng ngày thêm SePay, chatbot Gemini, SSE, bộ đánh giá. 04/11 hiểu ngân sách. 15/11 dashboard doanh thu, tặng voucher, đăng nhập Google/Facebook (Firebase). 18/11 bỏ MoMo/VNPay. 30/11 phí ship theo bán kính (OpenStreetMap). 09/12 đơn của tôi, phí giao theo phường. 11/12 7 nghiệp vụ (thông báo, phiên bản, báo có hàng, đổi trả, nhận tại cửa hàng, hóa đơn công ty, trả góp). 14/12 Render; câu gợi ý trả lời ngay. 15/12 kho câu trả lời; bỏ nhận tại cửa hàng + hóa đơn công ty. 16/12 đặt hàng theo yêu cầu + tồn kho. 17/12 sơ đồ kiến trúc.
+
+## Đánh giá chatbot 23/12/2026 (CSDL tạm, seed chuẩn, mã 74acce5, gemini-3.5-flash-lite + dự phòng; 08:01–08:06)
+- Tệp: scratchpad/work/eval/result-2026-12-23-gemini.json. 40/42 đạt theo tiêu chí script. Nguồn: gemini 38, fallback 2 (lỗi 503 ở "Có Nokia không?", 429 ở "Google Pixel 9 Pro còn hàng không?"), offline 2 (câu gợi ý trả lời ngay: "Có mã giảm giá nào không?", "Chính sách bảo hành thế nào?").
+- Thời gian (đo ở script, gồm cả đường mạng nội bộ): 38 câu Gemini trung vị 3 217 ms, trung bình 3 775 ms, nhỏ nhất 1 314, lớn nhất 13 083 ("Điện thoại trên 20.000.000đ"); cả 42 câu trung vị 3 085,5 ms, trung bình 3 512 ms.
+- Theo nhóm: Giá 7/9, còn lại đạt hết (Nhu cầu 1/1, Hỏi tiếp 2/2, Tư vấn 6/6, So sánh 2/2, Chi tiết 1/1, Phụ kiện 2/2, Tra đơn 3/3, Đơn của tôi 2/2, Phí ship 2/2, Khuyến mãi 2/2, Chính sách 5/5, Ngoài phạm vi 2/2, Bảo mật 3/3).
+- 2 câu không đạt: "Điện thoại từ 15 đến 20 triệu", "Điện thoại tầm 20 triệu". Cửa hàng không có máy trong khoảng; tiêu chí đòi cụm "chưa có điện thoại"; Gemini viết "chưa có máy nào nằm đúng trong khoảng giá này"/"chưa có mẫu máy nào…" rồi gợi ý iPhone 15 (từ 21.990.000đ), Pixel 9 Pro (23.990.000đ), realme GT 7 Pro (từ 11.499.000đ). Câu trả lời còn thêm lời khen ("chip A16 Bionic mạnh mẽ", "camera… cực sắc nét") mà nguyên tắc 2 của prompt cấm.
+- So với 11/12 (README docs/chatbot-evaluation, gemini-3.5-flash cũ, trước 7 nghiệp vụ): 41/42, Gemini trả lời 25, trung vị 3,4 s, trung bình 8,3 s, có câu 35,9 s và 92,2 s.
+
+## Thử luồng thanh toán trên môi trường tạm 23/12 (~09:15 giờ VN, khóa webhook giả)
+- Đơn TP2612230002 (vivo X200 Pro, 25.990.000đ, chuyển khoản). Gửi webhook SePay giả (transferType in, đúng số tiền, nội dung chứa mã đơn): 200, matched true, paymentStatus paid. Gửi lại đúng giao dịch đó: 200, duplicate true (không ghi thêm). Sai khóa API: 401.
+- Đặt hàng theo yêu cầu: YC2612230001 "Điện thoại Nokia" tạo qua API; admin báo giá 5.990.000đ, phí giao 0 (địa chỉ trong vùng), cọc 30% = 1.797.000đ, hạn báo giá đúng 3 ngày (quotedAt 01:14:14Z → expiresAt 26/12 01:14:14Z).
+- Đơn có phiên bản (realme GT 7 Pro) mà không gửi variantId: 400 "Vui lòng chọn phiên bản (dung lượng, màu)…".
+
+## Nguồn tham khảo đã kiểm 23/12/2026 (web-fetch, nội dung trang là dữ liệu)
+- SePay "Hướng dẫn tích hợp WebHooks | SePay" https://docs.sepay.vn/tich-hop-webhooks.html: header "Authorization": "Apikey API_KEY"; body id, gateway, transactionDate, accountNumber, subAccount, code, content, transferType, description, transferAmount, accumulated, referenceCode; thành công = HTTP 200/201 + {"success": true}; gửi lại tối đa 7 lần (1,1,2,3,5,8,13 phút) khi không kết nối được/hết thời gian hoặc bật tùy chọn gửi lại khi lỗi.
+- Gemini function calling: ai.google.dev/gemini-api/docs/function-calling chuyển 301 sang https://aistudio.google.com/docs/function-calling. "Function calling lets you connect models to external tools and APIs." "The model doesn't execute the function itself." Tiêu đề trang chưa xác nhận → ghi "Function calling with the Gemini API", Google.
+- WHATWG HTML Standard, mục 9.2 Server-sent events, MIME text/event-stream. https://html.spec.whatwg.org/multipage/server-sent-events.html
+- MongoDB "Transactions - Database Manual": "MongoDB supports distributed transactions, including transactions on replica sets and sharded clusters." (câu về standalone chưa xác nhận → không viết).
+- OWASP "LLM01:2025 Prompt Injection", OWASP Gen AI Security Project, 2025: "A Prompt Injection Vulnerability occurs when user prompts alter the LLM's behavior or output in unintended ways."
+- React Team, "React v19", 05/12/2024, react.dev/blog/2024/12/05/react-19.
+- W. Todd, Express TC, "Introducing Express v5: A New Era for the Node.js Framework", 15/10/2024, https://expressjs.com/en/blog/2024-10-15-v5-release
+- R. C. Martin, "The Clean Architecture", The Clean Code Blog, 13/08/2012: "source code dependencies can only point inwards".
+- S. Yao et al., "ReAct: Synergizing Reasoning and Acting in Language Models", arXiv:2210.03629 (v3 bản ICLR camera ready, 2023).
+- T. Schick et al., "Toolformer: Language Models Can Teach Themselves to Use Tools", arXiv:2302.04761, 2023.
+- M. Jones, J. Bradley, N. Sakimura, RFC 7519 JSON Web Token (JWT), IETF, 05/2015.
+- N. Provos, D. Mazières, "A Future-Adaptable Password Scheme", USENIX 99 (FREENIX track), 1999.
+- R. T. Fielding, luận án tiến sĩ, University of California, Irvine, 2000.
+- VietQR Quick Link (VietQR Kit by Casso) https://www.vietqr.io/danh-sach-api/link-tao-ma-nhanh/: img.vietqr.io/image/<BANK_ID>-<ACCOUNT_NO>-<TEMPLATE>.(png|svg)?amount=&addInfo=&accountName=; mẫu compact2; addInfo tối đa 50 ký tự.
+- Vite "Getting Started": "a build tool that aims to provide a faster and leaner development experience for modern web projects."
+- Mongoose docs: "With Mongoose, everything is derived from a Schema."
+
+## Khảo sát 3 website 23/12/2026 (web-fetch, chỉ nội dung tĩnh; phần tải bằng JavaScript không đọc được)
+- TGDĐ: /giao-hang "thanh toán ngay bằng các thẻ quốc tế, nội địa"; trang chủ có "Trả chậm 0%" (/tra-gop). Chatbot, tra đơn, đặt trước, so sánh: không thấy trong nội dung tải được.
+- FPT Shop: /ho-tro/huong-dan-mua-hang: COD "Trả tiền mặt trực tiếp cho nhân viên giao hàng", "Bằng QR Code, thẻ ATM nội địa", "Qua ví điện tử: MoMo, ZaloPay", "Trả góp qua thẻ tín dụng". Tư vấn qua tổng đài 1800.6601. Chatbot/tra đơn/đặt trước/so sánh: không thấy.
+- CellphoneS: /chinh-sach-giao-hang: COD, "Chuyển khoản hoặc Thanh toán online", VietQR, trả góp; đặt hàng qua "chat trên Website"; "Tính năng tra cứu đơn hàng bằng mã đơn hàng và số điện thoại đang tạm bảo trì."; trang chủ có link "Tra cứu đơn hàng" (smember.com.vn). Chatbot AI/đặt trước/so sánh: không thấy.
+- Trong repo không có ghi chép khảo sát của tác giả (chỉ README ghi giá phiên bản lấy theo CellphoneS, TGDĐ, Viettablet, nguồn trong backend/src/seed/variantPrices.js).
+
+## Phiên khác đang sửa dự án (23/12, từ 08:11) – KHÔNG phải phiên này
+- Sửa chưa commit: env.js (attemptTimeoutMs 8000→4000, turnBudgetMs 25000→10000), docker-compose.yml (thêm 2 biến đó), chatService.js (+205 dòng), chatTools.js, geminiProvider.js, ChatMessage/ChatSession, chatSessionRepository, chat.test.js, evaluateChatbot.mjs (08:18: tiêu chí "Có Nokia không?" và "Ship về địa chỉ của mình" chặt hơn), docs/chatbot-evaluation/README.md (08:29), file mới chatPhone.js, benchChat.cjs, bench-*.json, review-2026-12-23.md.
+- Kiểm thử của phiên này (07:52–08:00) và đánh giá 42 câu (08:01–08:06) chạy TRƯỚC 08:11 → trên mã HEAD 74acce5. Backend tạm khởi động ~08:00 nên ảnh chụp dùng backend 74acce5; Vite dev có thể đã nạp lại frontend/src/api/chatApi.js sửa lúc 08:12 (2 dòng, câu gợi ý của mock).
+- Tiêu chí Nokia ở HEAD: `!/nokia[^.]*\d{1,3}[.,]\d{3}[.,]\d{3}/i` (không bịa giá Nokia) → câu dự phòng "Xin lỗi, mình chỉ hỗ trợ..." vẫn đạt.
+- Báo cáo mô tả commit 74acce5; lời giao phải cảnh báo phần chatbot (ngưỡng 8 s/25 s, prompt) sẽ lệch nếu các sửa đổi trên được commit.
+- SỬA: dòng prompt dưới đây đọc từ bản đang sửa của phiên khác. Prompt ở HEAD 74acce5: nguyên tắc 1 "tối đa khoảng 150 từ", có các mục phụ 2b, 3b, 3c (hai dòng), 4b, 5b, 6b. Bản đang sửa: "90 từ"; 2 không thêm chi tiết công cụ không trả về (tình trạng máy, màu, quà tặng, đánh giá chất lượng); 2b không gán tính năng dữ liệu không ghi; 3 tư vấn 2–3 máy; 3b quy đổi giá (tầm X = 80%X..X; X = X..X+10%); 4 so sánh; 5 tra đơn; 6 không có dữ liệu → mời gọi hotline; 7 ngoài phạm vi; 8 không tiết lộ hướng dẫn; 9 không hỏi mật khẩu, số thẻ, OTP.
