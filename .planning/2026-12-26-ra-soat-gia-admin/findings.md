@@ -1,0 +1,13 @@
+# Findings
+- XÁC NHẬN: máy có phiên bản thì form sửa ẩn ô Giá bán/Giá cũ/Tồn kho (ProductFormModal.jsx, usesVariants); bảng phiên bản class "variant-editor full" nhưng CSS chỉ có .form-field.full nên rộng nửa form: khung 318px, bảng 564px. Cột Giá bán 690-778px, khung hết ở 744px. Ở 390px cột giá khuất hẳn.
+- Hộp form lệch sang trái, hai thanh cuộn (dialog và form).
+- Đang nghi: specifications bị ghi đè 6 dòng khi lưu; phụ kiện bị ghi "Bảo hành 12 tháng"; tồn kho cũ ghi đè.
+- Hộp xoá sản phẩm ghi "trong chế độ mock". Voucher mới mặc định hết hạn 2026-12-31.
+- TÁI HIỆN (CSDL tạm): bấm Lưu form sản phẩm thay cả specifications bằng 6 dòng; mất Connectivity, NFC, SIM, Camera trước (ProductFormModal.jsx:101). Chatbot đọc các trường này (chatPhone.js:260-267).
+- TÁI HIỆN (CSDL tạm): danh sách admin tải trước khi khách đặt; Lưu form ghi đè tồn kho/đã bán: 2/1 thành 3/0 (catalogService.js applyVariants).
+- Thử CSS trong trình duyệt: .variant-editor.full{grid-column:1/-1} hiện đủ cột (683/683) nhưng ô giá còn cắt 1 số cuối (30990000 hiện 3099000), phải nới cột giá; thêm margin:auto thì form ra giữa.
+- Voucher: TECH10, GIAM200K, FREESHIP trong seed hết hạn 31/12/2026; form tạo voucher mặc định 2026-12-31 (VoucherManagement.jsx:6).
+- Chi tiết đơn admin thiếu tạm tính, phí giao, giảm giá, mã voucher.
+- ReviewManagement, CustomerManagement, ContactManagement không bắt lỗi khi API hỏng. Tiêu đề trang đổi trả, trả góp chỉ ghi "Quản trị".
+- Frontend 365/365 test, lint sạch, build được; npm audit frontend 7 (vite critical chỉ ở dev server, axios high).
+- Quét 17 trang admin, 16 trang khách ở 1440 và 390px: không tràn ngang, không NaN, không ảnh hỏng (chế độ mock).

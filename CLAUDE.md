@@ -28,6 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | `brandkit` | Tạo ảnh bộ nhận diện thương hiệu (logo, brand board) |
 | `drawio-skill` | Vẽ sơ đồ (kiến trúc, ERD, UML, sequence, flowchart) ra `.drawio`/PNG/SVG; cần cài draw.io desktop |
 | `design-poster` | Thiết kế/sửa poster in (poster đồ án, A0/A1/A2): nội dung, bố cục, cỡ chữ, QR, thông số in; dựng trong Figma |
+| `gc-minimal-zine-poster-v0-3` | Phong cách poster zine tối giản: nền giấy, 70–90% khoảng trắng, một hình ẩn dụ nhỏ, chữ ít, một màu nhấn, hiệu ứng in riso/halftone. Bản gốc viết cho Codex (có công cụ sinh ảnh sẵn); dùng cùng `design-poster` khi làm poster đồ án |
 
 ## Project Overview
 

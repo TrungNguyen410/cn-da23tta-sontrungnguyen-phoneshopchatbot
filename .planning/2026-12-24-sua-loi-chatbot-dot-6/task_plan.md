@@ -8,7 +8,7 @@ seed.js (nguồn chính hãng; CellphoneS/TGDĐ cho thông số hãng không cô
 lưu kết quả kèm mã commit cho báo cáo.
 
 ## Next Step
-Push c6c1982 và commit B lên main, kiểm tra CI.
+Xong. Chatbot đóng băng; việc tiếp theo là đồng bộ báo cáo với kết quả thực nghiệm, kịch bản demo, câu hỏi phản biện.
 
 ## Current Phase
 Phase 8
@@ -63,9 +63,9 @@ Phase 8
 - [x] benchChat --all-live trên c6c1982 (backend sạch): bench-all-live-1798127955521.json, 42/42; các tệp cũ giữ nguyên
 - [x] Đọc lại 122 câu trả lời: sai dữ liệu 0, đúng và đủ ý 119/122, đạt cả ba tiêu chí 115/122
 - [x] README: mục "Đánh giá bản cuối, commit c6c1982"
-- [ ] Commit B: kết quả + README + kế hoạch; push main; CI
+- [x] Commit B e5b7f85: kết quả + README + kế hoạch; push main (0341364..e5b7f85); CI đạt
 - [x] Jira: không có issue SCRUM khớp, không kéo
-- **Status:** in_progress
+- **Status:** complete
 
 ## Decisions Made
 | Decision | Rationale |
