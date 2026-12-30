@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { FiCheck, FiSearch } from 'react-icons/fi';
+import { FiSearch } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import { orderApi } from '../../api/orderApi';
 import { formatCurrency, formatDate } from '../../utils/formatCurrency';
-import { getOrderStatus, ORDER_TIMELINE } from '../../utils/orderStatus';
+import { getOrderStatus } from '../../utils/orderStatus';
 import { isValidVietnamesePhone } from '../../utils/validators';
+import OrderTimeline from './OrderTimeline';
 
 export default function OrderLookupPanel({ initialPhone = '' }) {
   const [form, setForm] = useState({ orderNumber: '', phone: initialPhone });
@@ -26,7 +27,6 @@ export default function OrderLookupPanel({ initialPhone = '' }) {
     }
   };
 
-  const currentIndex = order ? ORDER_TIMELINE.indexOf(order.status) : -1;
   const status = order ? getOrderStatus(order.status) : null;
 
   return (
@@ -70,14 +70,7 @@ export default function OrderLookupPanel({ initialPhone = '' }) {
           {order.status === 'cancelled' ? (
             <div className="cancelled-notice">Đơn hàng này đã được hủy.</div>
           ) : (
-            <div className="order-timeline">
-              {ORDER_TIMELINE.map((item, index) => (
-                <div className={index <= currentIndex ? 'active' : ''} key={item}>
-                  <span>{index <= currentIndex ? <FiCheck /> : index + 1}</span>
-                  <strong>{getOrderStatus(item).label}</strong>
-                </div>
-              ))}
-            </div>
+            <OrderTimeline status={order.status} />
           )}
           <div className="lookup-details">
             <div>

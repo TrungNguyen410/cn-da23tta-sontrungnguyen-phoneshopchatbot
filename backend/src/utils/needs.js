@@ -60,6 +60,19 @@ const rankByNeed = (phones, need) => {
     .map(({ phone }) => phone);
 };
 
+// "Rẻ, pin trâu": the phones good at the need, cheapest first, then the others by how well they fit. Good means at least
+// the middle of the phones considered; on 29/12/2026 the need alone decided and "giá rẻ" got the largest battery at
+// 9.480.000đ. Gaming is read from the RAM alone, as its score also counts the price.
+const cheapestForNeed = (phones, need) => {
+  const level = need === 'gaming' ? (phone) => numberIn(phone.ram) : SCORES[need];
+  const ranked = rankByNeed(phones, need);
+  const known = level ? ranked.map(level).filter(Boolean).sort((a, b) => a - b) : [];
+  if (!known.length) return ranked;
+  const middle = known[Math.floor((known.length - 1) / 2)];
+  const good = (phone) => Boolean(level(phone)) && level(phone) >= middle;
+  return [...ranked.filter(good).sort((a, b) => a.price - b.price), ...ranked.filter((phone) => !good(phone))];
+};
+
 const DETAILS = {
   battery: (phone) => phone.battery && `pin ${phone.battery}`,
   camera: (phone) => phone.camera && `camera ${phone.camera}`,
@@ -73,4 +86,4 @@ const needDetail = (phone, need) => (DETAILS[need] ? DETAILS[need](phone) || '' 
 
 const NEEDS = Object.keys(NEED_WORDS);
 
-module.exports = { mahIn, NEEDS, NEED_LABELS, NEED_WORDS, needDetail, parseNeed, rankByNeed };
+module.exports = { cheapestForNeed, mahIn, NEEDS, NEED_LABELS, NEED_WORDS, needDetail, parseNeed, rankByNeed };

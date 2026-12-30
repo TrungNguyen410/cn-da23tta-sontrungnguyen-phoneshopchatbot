@@ -2918,9 +2918,11 @@ h4 {
   align-items: start;
 }
 
+/* min-width: five thumbnails in a row must not widen the column past a phone screen. */
 .gallery {
   position: sticky;
   top: 104px;
+  min-width: 0;
   padding: 0;
   background: none;
   border: 0;
@@ -3040,6 +3042,7 @@ h4 {
   display: flex;
   gap: 10px;
   margin-top: 14px;
+  flex-wrap: wrap;
 }
 
 .thumbnail-row button {

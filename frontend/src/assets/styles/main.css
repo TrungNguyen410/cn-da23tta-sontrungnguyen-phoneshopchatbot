@@ -2365,6 +2365,7 @@ p {
   line-height: 1.6;
 }
 
+.order-detail-modal .bank-transfer-section,
 .success-card .bank-transfer-section {
   margin-top: 18px;
   text-align: left;
@@ -3426,7 +3427,8 @@ p {
 .order-timeline {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* --steps is set by OrderTimeline; the line runs from the middle of the first step to the middle of the last. */
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
   margin: 35px 0;
 }
 
@@ -3434,8 +3436,8 @@ p {
   position: absolute;
   z-index: var(--z-underlay);
   top: 18px;
-  right: 12.5%;
-  left: 12.5%;
+  right: calc(50% / var(--steps));
+  left: calc(50% / var(--steps));
   height: 3px;
   content: "";
   background: var(--border);

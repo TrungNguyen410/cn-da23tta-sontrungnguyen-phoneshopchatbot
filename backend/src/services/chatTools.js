@@ -14,13 +14,13 @@ const userRepository = require('../repositories/userRepository');
 const { savedAddressesOf } = require('../utils/shippingAddress');
 const voucherService = require('./voucherService');
 const { normalizePriceArgs } = require('../utils/budget');
-const { NEEDS, mahIn, rankByNeed } = require('../utils/needs');
+const { NEEDS, NEED_LABELS, cheapestForNeed, mahIn, rankByNeed } = require('../utils/needs');
 const { buildRegex } = require('../utils/query');
 const { normalizeVi } = require('../utils/vietnamese');
 const { depositPercentFrom } = require('../utils/specialOrder');
 const { variantLabel } = require('../utils/productVariants');
 const { withoutModel, modelIn, versionOf, storageOf, joinUnits, ramGb, fitsVersion } = require('./chatPhone');
-const { nameWithVersion, otherModel, pickPhone, sameModel, versionToAdd } = require('./chatModels');
+const { makerOfModel, nameWithVersion, otherModel, pickPhone, sameModel, versionToAdd } = require('./chatModels');
 const { RETURN_STATUS_LABELS, returnDeadlines } = require('../utils/returnPolicy');
 const returnRequestRepository = require('../repositories/returnRequestRepository');
 
@@ -151,7 +151,7 @@ const declarations = [
       type: 'object',
       properties: {
         code: { type: 'string' },
-        subtotal: { type: 'number', description: 'Giá trị đơn hàng bằng đồng. Truyền không kèm code để biết mã nào giảm nhiều nhất' },
+        subtotal: { type: 'number', description: 'Giá trị đơn hàng bằng đồng (hỏi mã cho một máy thì là giá máy đó). Truyền không kèm code để biết mã nào giảm nhiều nhất' },
       },
     },
   },
@@ -624,11 +624,25 @@ const shortSpecs = (specifications) => Object.fromEntries(Object.entries(specifi
 // the AirPods Pro 3 on sale were called unavailable.
 const ACCESSORY_TYPE_WORDS = /\b(?:pin sac du phong|sac du phong|pin du phong|power ?bank|dong ho(?: thong minh)?|smart ?watch|tai nghe|earbuds|headphones?|cu sac|bo sac|charger|phu kien)\b/g;
 const ACCESSORY_FILLERS = new Set(['bluetooth', 'nhanh', 'loai', 'chinh', 'hang', 'xin', 'tot', 're', 'nhat', 'nao', 'cho', 'cua', 'co', 'khong',
+  'nen', 'xai', 'dung', 'thi', 'la', 'voi', 'minh', 'toi', 'em', 'can', 'muon', 'hop', 'duoc',
   'ban', 'mua', 'tim', 'cai', 'chiec', 'dien', 'thoai', 'gia', 'bao', 'nhieu', 'tien', 'kien', 'phu', 'sac', 'pin']);
 const accessoryText = (value) => plain(value).replace(/(\d)[.,](?=\d{3}\b|\d{3} ?mah)/g, '$1').replace(/(\d) (?=mah\b|w\b)/g, '$1')
   .replace(/[^a-z0-9]+/g, ' ').trim();
 const accessoryWords = (keyword) => accessoryText(keyword).replace(ACCESSORY_TYPE_WORDS, ' ').split(' ')
   .filter((word) => word && !ACCESSORY_FILLERS.has(word));
+// Noise cancelling is read from the name and the specifications: on 29/12/2026 "tai nghe chống ồn dưới 2 triệu" missed
+// two pairs with ANC because only names were read. Noise removed from the caller's voice (ENC, "chống ồn đàm thoại",
+// "micro chống ồn") is another feature, so it is taken out before the text is tested for noise cancelling.
+const CALL_NOISE = /\benc\b|\bmic(?:ro)? chong on\b(?! chu)|\b(?:chong|khu|giam|loc) (?:tieng )?on (?:tot )?(?:(?:cho|khi|trong|luc) )?(?:mic(?:ro)?|dam thoai|cuoc goi|nghe goi|goi)\b(?: (?:dien|thoai|video))*/g;
+const ACTIVE_NOISE = /\banc\b|\badaptive nc\b|\bnoise cancel\w*|\b(?:chong|khu) (?:tieng )?on\b(?: chu\b(?: dong\b)?)?/g;
+const LACKS_NOISE = /\b(?:khong|chua) (?:co |ho tro )?(?:anc|enc|chong on|khu on)\b/g;
+const holds = (value, pattern) => value.search(pattern) >= 0;
+const NOISE_FEATURES = [
+  { label: 'chống ồn khi gọi', in: (value) => holds(value, CALL_NOISE) },
+  { label: 'chống ồn chủ động', in: (value) => holds(value.replace(CALL_NOISE, ' '), ACTIVE_NOISE) },
+];
+const recordsNoise = (item, feature) => [item.name, ...Object.entries(item.specifications || {}).map(([field, value]) => `${field} ${value}`)]
+  .some((value) => feature.in(accessoryText(value).replace(LACKS_NOISE, ' ')));
 // Sold only as a part of other accessories ("Sạc ... kèm cáp"): the name must start with the type to be one.
 const ACCESSORY_NAME_TYPES = /^(?:op(?: lung)?|bao da|cap|kinh cuong luc|cuong luc|mieng dan|dan man hinh)\b/;
 
@@ -852,7 +866,10 @@ const handlers = {
         + (trait.partial ? ` Đây là các máy được ghi rõ ${trait.label}; máy khác chưa ghi thông tin này, không được nói là không có.` : ''));
     }
     if (trait?.need && !need && !args.sortBy && !outOfBudget) products = rankByNeed(products, trait.need).slice(0, room);
-    else if (need && !outOfBudget) products = rankByNeed(products, need).slice(0, room);
+    else if (need && args.sortBy === 'price_asc' && !outOfBudget) {
+      products = cheapestForNeed(products, need).slice(0, room);
+      notes.push(`Khách muốn giá rẻ và ưu tiên ${NEED_LABELS[need]}: đã chọn các máy đáp ứng tốt nhu cầu này rồi xếp giá từ thấp lên. Giới thiệu theo đúng thứ tự.`);
+    } else if (need && !outOfBudget) products = rankByNeed(products, need).slice(0, room);
     // Price, rating or RAM order stays exact; only a best-seller list is spread across brands.
     else if (!brandIds && !outOfBudget && !ramUnavailable && !['price_asc', 'price_desc', 'rating'].includes(args.sortBy)) {
       products = spreadBrands(products, room);
@@ -999,20 +1016,49 @@ const handlers = {
     // "Cáp sạc" is a cable: its own type decides, not the "Sạc" category.
     const ownType = ACCESSORY_NAME_TYPES.exec(accessoryText(args.keyword))?.[0];
     const [categoryIds, brandNames] = await Promise.all([matchingCategoryIds(ownType || args.keyword), brandNameMap()]);
-    const words = accessoryWords(args.keyword);
+    const keyword = accessoryText(args.keyword);
+    const feature = NOISE_FEATURES.find((item) => item.in(keyword));
+    let words = accessoryWords(feature ? keyword.replace(CALL_NOISE, ' ').replace(ACTIVE_NOISE, ' ') : keyword);
     const nameType = categoryIds.length ? null : ownType;
     const everything = /\bphu kien\b/.test(accessoryText(args.keyword)) && !words.length;
     const sort = { price_asc: { price: 1 }, price_desc: { price: -1 } }[args.sortBy] || { sold: -1 };
     // A keyword naming an accessory type searches that category only; otherwise name and description.
-    const ofType = (await accessoryRepository.findAll(
+    const sold = (await accessoryRepository.findAll(
       { status: 'active', ...(categoryIds.length && !everything ? { categoryId: { $in: categoryIds } } : {}) },
       { sort },
     )).filter((item) => !nameType || accessoryText(item.name).startsWith(nameType));
-    const scored = ofType.map((item) => {
+    const recorded = feature ? sold.filter((item) => recordsNoise(item, feature)) : [];
+    let ofType = recorded.length ? recorded : sold;
+    const scoreAll = () => ofType.map((item) => {
       const own = new Set(accessoryText(`${item.name} ${brandNames[item.brandId] || ''} ${categoryIds.length ? '' : item.description || ''}`).split(' '));
       return { item, score: words.filter((word) => own.has(word)).length };
     });
-    const named = scored.filter(({ score }) => score === words.length).map(({ item }) => item);
+    const allWords = (list) => list.filter(({ score }) => score === words.length).map(({ item }) => item);
+    let scored = scoreAll();
+    let named = allWords(scored);
+    // "WH-CH520 có chống ồn không?": sold, but not recorded as noise cancelling. It is shown and said so, not replaced
+    // by another pair.
+    if (feature && words.length && recorded.length && !named.length) {
+      ofType = sold;
+      const all = scoreAll();
+      if (allWords(all).length) [scored, named] = [all, allWords(all)];
+      else ofType = recorded;
+    }
+    const featureRecorded = recorded.length > 0 && ofType === recorded;
+    // "Củ sạc cho iPhone 17": no charger is called that, the phone is the one to charge. On 29/12/2026 the customer was
+    // told there was no such charger. The phone's own brand comes first; which phones an accessory fits is not recorded.
+    let forDevice;
+    const device = !named.length && ofType.length && (categoryIds.length || nameType) ? modelIn(keyword) : undefined;
+    if (device) {
+      words = accessoryWords(withoutModel(keyword));
+      scored = scoreAll();
+      named = allWords(scored);
+      if (named.length) {
+        forDevice = device;
+        const ownBrand = (item) => plain(brandNames[item.brandId]) === makerOfModel(device);
+        named = [...named.filter(ownBrand), ...named.filter((item) => !ownBrand(item))];
+      }
+    }
     const best = Math.max(0, ...scored.map(({ score }) => score));
     // Nothing is called that: the closest names of the type, and the answer says they are something else.
     const closest = categoryIds.length ? scored.filter(({ score }) => score === best).map(({ item }) => item) : [];
@@ -1021,8 +1067,20 @@ const handlers = {
     const outOfBudget = matched && !accessories.length;
     const shown = outOfBudget
       ? [...named].sort((a, b) => budgetDistance(a.price, budget) - budgetDistance(b.price, budget)).slice(0, 3) : accessories;
+    const notes = [
+      feature && featureRecorded && `Các phụ kiện này có ghi thông tin ${feature.label}. Phụ kiện khác cửa hàng chưa ghi thông tin này, không được nói là không có.`,
+      feature && !featureRecorded && `Cửa hàng chưa ghi thông tin ${feature.label} cho các phụ kiện này: nói rõ điều đó, không khẳng định là có hay không có.`,
+      forDevice && `"${forDevice}" là máy khách cần dùng, không phải tên phụ kiện. Cửa hàng chưa ghi danh sách máy tương thích: nói rõ điều đó, `
+        + 'chỉ nêu cổng và công suất có trong tên hoặc thông số; phụ kiện cùng hãng với máy đứng trước.',
+      !matched && (best > 0
+        ? `Các phụ kiện này chỉ khớp một phần với "${args.keyword || ''}". Giới thiệu chúng theo tên và giá, nói phần nào chưa có thông tin.`
+        : `Cửa hàng không có phụ kiện nào tên "${args.keyword || ''}". Nói rõ điều đó; các phụ kiện trong kết quả (nếu có) chỉ là cùng loại.`),
+      outOfBudget && 'Cửa hàng có bán các phụ kiện này nhưng giá nằm ngoài mức khách nói. Báo đúng giá đang bán.',
+    ].filter(Boolean);
     return {
       criteria: budget,
+      ...(feature ? { feature: feature.label, featureRecorded } : {}),
+      ...(forDevice ? { forDevice } : {}),
       accessories: shown.map((item) => ({
         id: item.id,
         name: item.name,
@@ -1030,12 +1088,13 @@ const handlers = {
         inStock: item.stock > 0,
         stock: item.stock,
         specifications: shortSpecs(item.specifications),
+        // The WH-CH520 cancels noise on calls only: said beside "chưa ghi chống ồn chủ động".
+        ...(feature && !featureRecorded ? { recordsInstead: NOISE_FEATURES.find((other) => other !== feature && recordsNoise(item, other))?.label } : {}),
         url: `/accessories/${item.id}`,
       })),
-      ...(matched ? {} : { matched, note: best > 0
-        ? `Các phụ kiện này chỉ khớp một phần với "${args.keyword || ''}". Giới thiệu chúng theo tên và giá, nói phần nào chưa có thông tin.`
-        : `Cửa hàng không có phụ kiện nào tên "${args.keyword || ''}". Nói rõ điều đó; các phụ kiện trong kết quả (nếu có) chỉ là cùng loại.` }),
-      ...(outOfBudget ? { outOfBudget, note: 'Cửa hàng có bán các phụ kiện này nhưng giá nằm ngoài mức khách nói. Báo đúng giá đang bán.' } : {}),
+      ...(matched ? {} : { matched }),
+      ...(outOfBudget ? { outOfBudget } : {}),
+      ...(notes.length ? { note: notes.join(' ') } : {}),
       cards: shown.map((item) => toProductCard(item, 'accessory')),
     };
   },
@@ -1161,7 +1220,7 @@ const handlers = {
         const voucher = await voucherService.validate(args.code, Number(args.subtotal) || Number.MAX_SAFE_INTEGER);
         const discount = args.subtotal && voucher.type !== 'shipping'
           ? orderService.calculateDiscount(voucher, Number(args.subtotal), 0) : null;
-        return { valid: true, voucher: publicVoucher(voucher), discount };
+        return { valid: true, voucher: publicVoucher(voucher), discount, ...(discount ? { remaining: Number(args.subtotal) - discount } : {}) };
       } catch (error) {
         return { valid: false, message: error.message };
       }
@@ -1183,17 +1242,16 @@ const handlers = {
     if (!subtotal) return { vouchers: usable.map(publicVoucher) };
     // "Đơn 12 triệu dùng mã nào lợi nhất?": the discounts are worked out as checkout does. On 25/12/2026 Gemini called
     // TECH10 (1.000.000đ) the best code while another, without a cap, gave 1.200.000đ.
-    const priced = usable.map((voucher) => ({
-      ...publicVoucher(voucher),
-      usable: subtotal >= (voucher.minOrder || 0),
-      ...(voucher.type === 'shipping' ? {} : { discount: subtotal >= (voucher.minOrder || 0)
-        ? orderService.calculateDiscount(voucher, subtotal, 0) : 0 }),
-    })).sort((a, b) => (b.discount || 0) - (a.discount || 0));
+    const priced = usable.map((voucher) => {
+      const fits = subtotal >= (voucher.minOrder || 0);
+      const discount = fits ? orderService.calculateDiscount(voucher, subtotal, 0) : 0;
+      return { ...publicVoucher(voucher), usable: fits, ...(voucher.type === 'shipping' ? {} : { discount, ...(discount ? { remaining: subtotal - discount } : {}) }) };
+    }).sort((a, b) => (b.discount || 0) - (a.discount || 0));
     return {
       subtotal,
       vouchers: priced,
-      ...(priced[0]?.discount ? { best: { code: priced[0].code, discount: priced[0].discount } } : {}),
-      note: 'discount là số tiền giảm đã tính cho đơn này; best là mã giảm nhiều nhất. Dùng đúng các số này, không tự tính lại.',
+      ...(priced[0]?.discount ? { best: { code: priced[0].code, discount: priced[0].discount, remaining: priced[0].remaining } } : {}),
+      note: 'discount là số tiền giảm đã tính cho đơn này, remaining là số còn phải trả (chưa tính phí giao hàng); best là mã giảm nhiều nhất. Dùng đúng các số này, không tự tính lại.',
     };
   },
 

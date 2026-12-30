@@ -212,6 +212,7 @@ export default function OrderManagement() {
             <div><small>Khách hàng</small><strong>{selectedOrder.customer.fullName}</strong><span>{selectedOrder.customer.phone}</span></div>
             <div><small>Địa chỉ giao hàng</small><strong>{[selectedOrder.customer.address, selectedOrder.customer.ward, selectedOrder.customer.district, selectedOrder.customer.province].filter(Boolean).join(', ')}</strong></div>
             <div><small>Phương thức thanh toán</small><strong>{paymentMethodLabel(selectedOrder.paymentMethod)}</strong></div>
+            {selectedOrder.note && <div className="admin-order-note"><small>Ghi chú của khách</small><strong>{selectedOrder.note}</strong></div>}
           </div>
           {selectedOrder.items.map((item) => (
             <div className="modal-order-item" key={`${item.id}:${item.variantId || ''}`}>

@@ -1,5 +1,6 @@
 const AppError = require('../utils/AppError');
 const settingRepository = require('../repositories/settingRepository');
+const { normalizeVi } = require('../utils/vietnamese');
 const geocodingService = require('./geocodingService');
 
 const { distanceKm, GeocodingUnavailableError } = geocodingService;
@@ -22,6 +23,9 @@ const nonNegative = (value, fallback) => {
   const number = Number(value);
   return Number.isFinite(number) && number >= 0 ? number : fallback;
 };
+
+// "TP. Hồ Chí Minh", "Thành phố Hồ Chí Minh" and "Hồ Chí Minh" are one province.
+const provinceKey = (value) => normalizeVi(value).replace(/[^a-z0-9]+/g, ' ').trim().replace(/^(?:tinh|thanh pho|tp) /, '');
 
 class ShippingService {
   async settings() {
@@ -84,7 +88,9 @@ class ShippingService {
       ]);
     } catch (error) {
       if (error instanceof GeocodingUnavailableError) {
-        throw new AppError('Chưa tính được phí vận chuyển lúc này. Vui lòng thử lại sau ít phút.', 503);
+        // Whether that matters depends on the order: feeFor decides, for the quote and for the order alike.
+        const storeProvince = provinceKey(config.storeProvince);
+        return { inZone: false, distanceKm: null, unavailable: true, sameProvince: !storeProvince || storeProvince === provinceKey(province) };
       }
       throw error;
     }
@@ -101,6 +107,11 @@ class ShippingService {
     // A threshold of 0 means "no threshold", not "everything ships free".
     if (settings.freeShippingThreshold > 0 && Number(subtotal) >= settings.freeShippingThreshold) {
       return { fee: 0, days: zone.inZone ? IN_ZONE_DAYS : OUT_OF_ZONE_DAYS };
+    }
+    // The map service is down. Only an address in the store's own province may lie inside the free radius, so only it has
+    // to wait. Until 29/12/2026 every order was refused, those that always ship free included.
+    if (zone.unavailable && zone.sameProvince) {
+      throw new AppError('Chưa tính được phí vận chuyển lúc này. Vui lòng thử lại sau ít phút.', 503);
     }
     if (zone.inZone) return { fee: 0, days: IN_ZONE_DAYS };
     return { fee: settings.provinceShippingFee, days: OUT_OF_ZONE_DAYS };

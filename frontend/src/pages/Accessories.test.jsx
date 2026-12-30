@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { accessoryApi } from '../api/accessoryApi';
@@ -30,6 +30,33 @@ describe('Accessories URL state', () => {
     await router.navigate('/accessories?brand=Anker&category=S%E1%BA%A1c');
     await waitFor(() => expect(brand).toHaveValue('Anker'));
     expect(category).toHaveValue('Sạc');
+  });
+
+  // 29/12/2026: the page wrote its old keyword back over the one searched from the header.
+  it('keeps the keyword searched from elsewhere while the page is open', async () => {
+    accessoryApi.getAll.mockResolvedValue([]);
+    const router = createMemoryRouter(
+      [{ path: '/accessories', element: <Accessories /> }],
+      { initialEntries: ['/accessories?q=iphone'] },
+    );
+    render(<RouterProvider router={router} />);
+    const search = await screen.findByPlaceholderText(/tìm phụ kiện theo tên/i);
+    await act(() => new Promise((resolve) => { setTimeout(resolve, 450); }));
+
+    await act(() => router.navigate('/accessories?q=samsung'));
+    await act(() => new Promise((resolve) => { setTimeout(resolve, 450); }));
+    expect(router.state.location.search).toBe('?q=samsung');
+    expect(search).toHaveValue('samsung');
+
+    // The filter box still drives the address, and clearing it drops the keyword.
+    fireEvent.change(search, { target: { value: 'oppo' } });
+    await waitFor(() => expect(router.state.location.search).toBe('?q=oppo'));
+    fireEvent.change(search, { target: { value: '' } });
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    await act(() => router.navigate('/accessories?q=xiaomi'));
+    await act(() => new Promise((resolve) => { setTimeout(resolve, 450); }));
+    expect(router.state.location.search).toBe('?q=xiaomi');
+    expect(search).toHaveValue('xiaomi');
   });
 
   it('shows a retry action when accessory loading fails', async () => {

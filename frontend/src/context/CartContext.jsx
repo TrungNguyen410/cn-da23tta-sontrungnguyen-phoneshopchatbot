@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 import { voucherApi } from '../api/voucherApi';
 import { AuthContext } from './AuthContext';
@@ -15,13 +15,20 @@ export function CartProvider({ children }) {
   const [voucher, setVoucher] = useState(() => storage.get(STORAGE_KEYS.voucher));
   const isAdmin = useContext(AuthContext)?.user?.role === 'admin';
 
-  useEffect(() => storage.set(STORAGE_KEYS.cart, cartItems), [cartItems]);
+  // The cart as of the last add, read before React renders again.
+  const latestItems = useRef(cartItems);
+
+  useEffect(() => {
+    latestItems.current = cartItems;
+    storage.set(STORAGE_KEYS.cart, cartItems);
+  }, [cartItems]);
   useEffect(() => {
     if (voucher) storage.set(STORAGE_KEYS.voucher, voucher);
     else storage.remove(STORAGE_KEYS.voucher);
   }, [voucher]);
 
-  // Returns false when nothing could be added, so callers skip their success message.
+  // Returns how many were added, which stock may cut short (0 when the cart already holds all of it), or false when
+  // the product cannot be put in the cart at all; either way callers skip their success message.
   // A phone with versions is added as one version (price and stock of that version); with a
   // single version it is picked automatically, with several the caller must pass `variant`.
   const addToCart = useCallback((product, quantity = 1, type = 'product', variant = null) => {
@@ -40,20 +47,25 @@ export function CartProvider({ children }) {
     const maxStock = Number(chosen ? chosen.stock : product.stock) || 0;
     if (maxStock <= 0) return false;
     const lineId = cartLineId(product.id, chosen?.id);
-    trackEvent('add_to_cart', {
-      item_id: product.id,
-      item_type: type,
-      quantity,
-      value: Number(price) * quantity,
-      currency: 'VND',
-    });
-    setCartItems((current) => {
-      const safeQuantity = Math.min(quantity, maxStock);
+    const inCart = latestItems.current.find((item) => item.id === lineId)?.quantity || 0;
+    const added = Math.max(0, Math.min(quantity, maxStock - inCart));
+    if (added > 0) {
+      trackEvent('add_to_cart', {
+        item_id: product.id,
+        item_type: type,
+        quantity: added,
+        value: Number(price) * added,
+        currency: 'VND',
+      });
+    } else {
+      toast.info(`Giỏ hàng đã có đủ ${maxStock} sản phẩm còn lại trong kho`);
+    }
+    const withProduct = (current) => {
       const existing = current.find((item) => item.id === lineId);
       if (existing) {
         return current.map((item) =>
           item.id === lineId
-            ? { ...item, stock: maxStock, quantity: Math.min(item.quantity + safeQuantity, maxStock) }
+            ? { ...item, stock: maxStock, quantity: Math.min(item.quantity + quantity, maxStock) }
             : item,
         );
       }
@@ -68,12 +80,14 @@ export function CartProvider({ children }) {
           price,
           oldPrice: chosen ? chosen.oldPrice : product.oldPrice,
           stock: maxStock,
-          quantity: safeQuantity,
+          quantity: Math.min(quantity, maxStock),
           type,
         },
       ];
-    });
-    return true;
+    };
+    latestItems.current = withProduct(latestItems.current);
+    setCartItems(withProduct);
+    return added;
   }, [isAdmin]);
 
   const removeFromCart = useCallback(

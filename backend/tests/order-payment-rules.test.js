@@ -146,6 +146,24 @@ describe('order and payment rules from the code review', () => {
     expect(orderService.calculateDiscount({ type: 'shipping', value: 20000 }, 2000000, 40000)).toBe(20000);
   });
 
+  it('takes orders while the map service is down unless the fee depends on the distance', async () => {
+    await createUser({ email: 'map-down@test.com', phone: '0912345678' });
+    const token = await login('0912345678');
+    const cheap = await seedProduct('map-down-cheap');
+    const premium = await seedProduct('map-down-premium', { price: 34990000 });
+    geocodingService.setGeocoder(() => { throw new Error('HTTP 429'); });
+    const order = (product, place) => request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ items: [{ productId: product.id, quantity: 1 }], customer: customer(place) });
+    const home = { province: 'TP. Hồ Chí Minh', ward: 'Phường Sài Gòn' };
+
+    expect((await order(premium, home).expect(201)).body.data).toMatchObject({ shippingFee: 0, total: 34990000 });
+    expect((await order(cheap, { province: 'Cần Thơ', ward: 'Phường Ninh Kiều' }).expect(201)).body.data.shippingFee).toBe(40000);
+    await order(cheap, home).expect(503);
+    expect((await Product.findById(cheap.id)).stock).toBe(4);
+  });
+
   it('validates admin vouchers and ignores system-managed fields', async () => {
     await createUser({ email: 'voucher-admin@test.com', phone: '0900000000', role: 'admin' });
     const token = await login('0900000000');

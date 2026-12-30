@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { productApi } from '../../api/productApi';
 import { accessoryApi } from '../../api/accessoryApi';
@@ -14,6 +14,52 @@ vi.mock('../../hooks/useCart', () => ({ useCart: () => ({ cartCount: 0 }) }));
 vi.mock('../../hooks/useStoreSettings', () => ({
   useStoreSettings: () => ({ hotline: '0900000000', storeName: 'PhoneShopAI' }),
 }));
+
+function Address() {
+  const { pathname, search } = useLocation();
+  return <output data-testid="address">{decodeURIComponent(pathname + search)}</output>;
+}
+
+describe('Header search page', () => {
+  const phone = { id: 'phone-1', name: 'Samsung Galaxy S26', brand: 'Samsung', category: 'Điện thoại', price: 100, image: 'phone.png' };
+  const earbuds = { id: 'ear-1', name: 'Tai nghe Samsung Galaxy Buds 4', brand: 'Samsung', category: 'Tai nghe', price: 10, image: 'ear.png' };
+  // Enter right after typing, before the suggestions have loaded.
+  const searchFor = async (text) => {
+    render(<MemoryRouter><Header /><Address /></MemoryRouter>);
+    const box = screen.getByPlaceholderText(/điện thoại nào/i);
+    fireEvent.change(box, { target: { value: text } });
+    fireEvent.submit(box.closest('form'));
+    await waitFor(() => expect(screen.getByTestId('address')).not.toHaveTextContent(/^\/$/));
+    return screen.getByTestId('address').textContent;
+  };
+  afterEach(cleanup);
+
+  // 29/12/2026: "tai nghe" opened an empty phone list while the shop sells 23 of them.
+  it('opens the accessories when only accessories match the keyword', async () => {
+    productApi.getAll.mockResolvedValue([phone]);
+    accessoryApi.getAll.mockResolvedValue([earbuds]);
+    expect(await searchFor(' tai nghe ')).toBe('/accessories?q=tai nghe');
+  });
+
+  // The server compares accents: "dong ho" finds nothing there, though the shop sells "Đồng hồ".
+  it('finds a keyword typed without accents', async () => {
+    const watch = { id: 'watch-1', name: 'Đồng hồ Garmin', brand: 'Garmin', category: 'Đồng hồ', price: 10, image: 'watch.png' };
+    productApi.getAll.mockImplementation(async ({ q } = {}) => (q ? [] : [phone]));
+    accessoryApi.getAll.mockImplementation(async ({ q } = {}) => (q ? [] : [watch]));
+    expect(await searchFor('dong ho')).toBe('/accessories?q=dong ho');
+  });
+
+  it('opens the phones when a phone matches, nothing matches or the lookup fails', async () => {
+    productApi.getAll.mockResolvedValue([phone]);
+    accessoryApi.getAll.mockResolvedValue([earbuds]);
+    expect(await searchFor('samsung')).toBe('/products?q=samsung');
+    cleanup();
+    expect(await searchFor('nokia 3310')).toBe('/products?q=nokia 3310');
+    cleanup();
+    accessoryApi.getAll.mockRejectedValue(new Error('offline'));
+    expect(await searchFor('tai nghe')).toBe('/products?q=tai nghe');
+  });
+});
 
 describe('Header search suggestions', () => {
   afterEach(cleanup);

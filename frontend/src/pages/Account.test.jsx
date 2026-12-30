@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,6 +32,13 @@ vi.mock('../hooks/useCart', () => ({ useCart: () => cartMock }));
 vi.mock('../api/orderApi', () => ({ orderApi: orderApiMock }));
 vi.mock('../api/productApi', () => ({ productApi: productApiMock }));
 vi.mock('../api/accessoryApi', () => ({ accessoryApi: accessoryApiMock }));
+vi.mock('../components/common/BankTransferPanel', () => ({
+  default: ({ order, onChange }) => (
+    <button type="button" onClick={() => onChange({ ...order, status: 'confirmed', paymentStatus: 'paid' })}>
+      QR {order.orderNumber} {order.paymentStatus}
+    </button>
+  ),
+}));
 vi.mock('../components/order/OrderLookupPanel', () => ({ default: () => null }));
 vi.mock('../components/common/ConfirmModal', () => ({
   default: ({ open, onConfirm }) => open && <button type="button" onClick={onConfirm}>Confirm cancellation</button>,
@@ -250,6 +257,50 @@ describe('Account profile', () => {
     expect(await screen.findByText('TPCONFIRMED')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Hủy đơn/i })).not.toBeInTheDocument();
     expect(screen.getByText(/không thể tự hủy/)).toBeInTheDocument();
+  });
+
+  // 29/12/2026: a customer who left the confirmation page could not see the QR again before the order was cancelled.
+  describe('payment of a waiting bank transfer', () => {
+    const bankOrder = (extra = {}) => ({
+      id: 'order-bank',
+      orderNumber: 'TPBANK',
+      createdAt: '2026-12-29T08:00:00.000Z',
+      paymentMethod: 'bank',
+      paymentStatus: 'pending',
+      status: 'pending',
+      total: 12000000,
+      items: [{ id: 'phone-1', image: '/phone.png', name: 'Phone', price: 12000000, quantity: 1, type: 'product' }],
+      ...extra,
+    });
+    const openDetail = async (order) => {
+      const user = userEvent.setup();
+      orderApiMock.getMyOrders.mockResolvedValue([order]);
+      render(<MemoryRouter initialEntries={['/account?tab=orders']}><Account /></MemoryRouter>);
+      await user.click(await screen.findByRole('button', { name: /Chi tiết/ }));
+      return user;
+    };
+
+    it('shows the transfer panel in the order detail and follows the payment', async () => {
+      const user = await openDetail(bankOrder());
+      await user.click(screen.getByRole('button', { name: 'QR TPBANK pending' }));
+
+      // The panel stays to confirm the payment, and the order behind the dialog is updated too.
+      expect(screen.getByRole('button', { name: 'QR TPBANK paid' })).toBeInTheDocument();
+      expect(screen.getByText('Đã xác nhận')).toBeInTheDocument();
+      await act(() => user.click(screen.getByRole('button', { name: 'Đóng chi tiết đơn' })));
+      expect(screen.queryByRole('button', { name: /Hủy đơn/ })).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['cash on delivery', { paymentMethod: 'cod' }],
+      ['a paid transfer', { paymentStatus: 'paid', status: 'confirmed' }],
+      ['a cancelled transfer', { status: 'cancelled' }],
+      ['a delivered transfer', { status: 'delivered' }],
+    ])('does not ask to pay for %s', async (_case, extra) => {
+      await openDetail(bankOrder(extra));
+      expect(screen.getAllByText(/Chi tiết đơn TPBANK/).length).toBeGreaterThan(0);
+      expect(screen.queryByRole('button', { name: /^QR/ })).not.toBeInTheDocument();
+    });
   });
 
   it('shows the friendly cancellation error from the server', async () => {

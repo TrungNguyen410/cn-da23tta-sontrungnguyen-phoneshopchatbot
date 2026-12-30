@@ -18,17 +18,27 @@ import { accessoryApi } from '../../api/accessoryApi';
 import { productApi } from '../../api/productApi';
 import { STORAGE_KEYS } from '../../utils/constants';
 import { formatCurrency } from '../../utils/formatCurrency';
+import { searchText } from '../../utils/searchText';
 import { storage } from '../../utils/storage';
 import StoreBrand from './StoreBrand';
 import AccessibleDialog from './AccessibleDialog';
 import NotificationBell from './NotificationBell';
 import { trackEvent } from '../../utils/analytics';
 
-const normalizeSearch = (value = '') => value
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .replaceAll('đ', 'd')
-  .toLowerCase();
+// Products and accessories whose name, brand or category holds the text, as the catalogue pages filter them.
+const findMatches = async (text) => {
+  const term = searchText(text);
+  const matching = async (params) => {
+    const [products, accessories] = await Promise.all([productApi.getAll(params), accessoryApi.getAll(params)]);
+    return [
+      ...products.map((item) => ({ ...item, type: 'product' })),
+      ...accessories.map((item) => ({ ...item, type: 'accessory' })),
+    ].filter((item) => searchText(`${item.name} ${item.brand} ${item.category}`).includes(term));
+  };
+  const found = await matching({ q: text });
+  // The server compares accents, so a keyword typed without them ("dong ho") is looked for in the whole catalogue.
+  return found.length ? found : matching();
+};
 
 const displayName = (user) => user?.fullName || user?.email || user?.phone || '';
 const shortName = (user) => displayName(user).split(' ').slice(-2).join(' ');
@@ -41,6 +51,9 @@ export default function Header() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const mobileCloseRef = useRef(null);
+  const lastSubmission = useRef(0);
+  // Matches of the text just suggested, so Enter opens the page at once.
+  const suggested = useRef({ text: '', matches: [] });
   const [wishlistCount, setWishlistCount] = useState(
     () => storage.get(STORAGE_KEYS.wishlist, []).length,
   );
@@ -67,20 +80,10 @@ export default function Header() {
       setActiveSuggestion(-1);
       return undefined;
     }
-    Promise.all([
-      productApi.getAll({ q: debouncedSearch }),
-      accessoryApi.getAll({ q: debouncedSearch }),
-    ]).then(([products, accessories]) => {
+    findMatches(debouncedSearch).then((matches) => {
       if (!active) return;
-      const term = normalizeSearch(debouncedSearch);
-      const matches = [
-        ...products.map((item) => ({ ...item, type: 'product' })),
-        ...accessories.map((item) => ({ ...item, type: 'accessory' })),
-      ]
-        .filter((item) =>
-          normalizeSearch(`${item.name} ${item.brand} ${item.category}`).includes(term))
-        .slice(0, 6);
-      setSuggestions(matches);
+      suggested.current = { text: debouncedSearch, matches };
+      setSuggestions(matches.slice(0, 6));
       setActiveSuggestion(-1);
     }).catch(() => {
       if (active) setSuggestions([]);
@@ -119,12 +122,19 @@ export default function Header() {
     }
   };
 
-  const submitSearch = (event) => {
+  // "tai nghe" is sold among the accessories only, so it opens that page; anything else opens the phones.
+  const submitSearch = async (event) => {
     event.preventDefault();
-    trackEvent('search', { query_length: search.trim().length });
-    navigate(`/products?q=${encodeURIComponent(search.trim())}`);
+    const text = search.trim();
+    const submission = ++lastSubmission.current;
+    trackEvent('search', { query_length: text.length });
     setSearchFocused(false);
     setMobileOpen(false);
+    const known = suggested.current.text === text ? suggested.current.matches : null;
+    const matches = known || (text ? await findMatches(text).catch(() => []) : []);
+    if (submission !== lastSubmission.current) return;
+    const accessoriesOnly = matches.length > 0 && matches.every((item) => item.type === 'accessory');
+    navigate(`${accessoriesOnly ? '/accessories' : '/products'}?q=${encodeURIComponent(text)}`);
   };
 
   return (
