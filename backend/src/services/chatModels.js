@@ -138,4 +138,18 @@ const findModels = (value) => {
   return found;
 };
 
-module.exports = { findModels, learnModels, nameWithVersion, otherModel, pickPhone, sameModel, versionToAdd };
+// "iPhone 17 với 17e khác gì?": the second model named by its number alone gets the line of the first. The number must
+// end the question or be followed by a comparing word, so an amount ("17 triệu") or a quantity ("2 ốp lưng") stays as is.
+const BARE_MODEL = new RegExp('((?:iphone|pixel|xiaomi|(?:redmi )?note|redmi|reno|honor|fold|flip)\\s+)(\\d{1,3}[a-z]?(?:\\s+(?:pro max|pro plus|pro|plus|ultra|mini|max|fe|lite|256gb|512gb|128gb|1tb))*'
+  + '(?:\\s+(?:với|voi|và|va|vs|hay|hoặc|hoac|so với|so voi)\\s+|\\s*,\\s*))(?=\\d{1,3}[a-z]?(?:\\s+(?:pro max|pro plus|pro|plus|ultra|mini|max|fe|lite))?'
+  + '(?:\\s*(?:$|[?.!,])|\\s+(?:với|voi|và|va|vs|hay|thì|thi|khác|khac|chênh|chenh|nên|nen|hơn|hon|giá|gia|có gì|co gi|cái nào|cai nao|con nào|con nao|máy nào|may nao)(?![\\p{L}\\d])))', 'iu');
+const expandModels = (text) => {
+  let value = String(text || '').normalize('NFC');
+  // Each pass names one more model ("iPhone 17, 17e và 17 Pro").
+  for (let pass = 0; pass < 3; pass += 1) value = value.replace(BARE_MODEL, (all, line, rest) => `${line}${rest}${line}`);
+  return value;
+};
+// The maker of a phone from its name: "iPhone 17" → "apple".
+const makerOfModel = (name) => makerOf(tokensOf(name));
+
+module.exports = { expandModels, findModels, learnModels, makerOfModel, nameWithVersion, otherModel, pickPhone, sameModel, versionToAdd };

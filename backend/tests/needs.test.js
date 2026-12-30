@@ -1,4 +1,4 @@
-const { needDetail, parseNeed, rankByNeed } = require('../src/utils/needs');
+const { cheapestForNeed, needDetail, parseNeed, rankByNeed } = require('../src/utils/needs');
 const { normalizeVi } = require('../src/utils/vietnamese');
 
 const need = (text) => parseNeed(normalizeVi(text));
@@ -48,6 +48,19 @@ describe('rankByNeed', () => {
     expect(ids(rankByNeed(phones, null))).toEqual(['a', 'b', 'c']);
     rankByNeed(phones, 'battery');
     expect(ids(phones)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('puts the cheapest phone good at the need first when a low price is asked', () => {
+    const list = [
+      { id: 'big', battery: '8000 mAh', ram: '12GB', price: 9480000 }, { id: 'small', battery: '5000 mAh', ram: '4GB', price: 2690000 },
+      { id: 'good', battery: '6700 mAh', ram: '8GB', price: 3890000 }, { id: 'fair', battery: '6000 mAh', ram: '8GB', price: 4790000 },
+      { id: 'unknown', battery: 'Hãng không công bố', ram: '', price: 1990000 },
+    ];
+    // Good is the middle capacity (6000 mAh) or more; a phone without a recorded capacity comes last.
+    expect(ids(cheapestForNeed(list, 'battery'))).toEqual(['good', 'fair', 'big', 'small', 'unknown']);
+    expect(ids(cheapestForNeed(list, 'gaming')).slice(0, 3)).toEqual(['good', 'fair', 'big']);
+    expect(ids(cheapestForNeed([{ id: 'x', price: 2 }, { id: 'y', price: 1 }], 'battery'))).toEqual(['x', 'y']);
+    expect(ids(cheapestForNeed(phones, null))).toEqual(['a', 'b', 'c']);
   });
 
   it('describes the spec behind a need', () => {

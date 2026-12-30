@@ -148,13 +148,15 @@ export default function ProductDetail() {
   };
   const add = () => {
     if (isOutOfStock) return toast.error('Sản phẩm đã hết hàng');
-    if (!addToCart(product, quantity, 'product', variant)) return;
-    toast.success(`Đã thêm ${quantity} sản phẩm${variant ? ` (${variantLabel(variant)})` : ''} vào giỏ hàng`);
+    const added = addToCart(product, quantity, 'product', variant);
+    if (!added) return;
+    toast.success(`Đã thêm ${added} sản phẩm${variant ? ` (${variantLabel(variant)})` : ''} vào giỏ hàng`);
   };
   const buyNow = () => {
     if (isOutOfStock) return toast.error('Sản phẩm đã hết hàng');
     if (!isAuthenticated) return requireLogin();
-    if (!addToCart(product, quantity, 'product', variant)) return;
+    // 0 added: the cart already holds everything in stock, which can be paid for.
+    if (addToCart(product, quantity, 'product', variant) === false) return;
     navigate('/checkout');
   };
 

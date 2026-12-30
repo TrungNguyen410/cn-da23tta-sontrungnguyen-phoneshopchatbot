@@ -92,15 +92,15 @@ module.exports = [
       + 'tiền cọc (nhập tài khoản nhận tiền trên web); hủy sau khi cửa hàng đã đặt máy hoặc không nhận máy thì không được hoàn cọc. '
       + 'Theo dõi tại Tài khoản > Đặt hàng theo yêu cầu.',
   },
-  // Contact page (hours, hotline hours, "Đón tiếp trực tiếp tại cửa hàng"). The address is not repeated here: the
-  // chatbot reads it from the store settings, as the website does.
+  // Contact page (hours, hotline hours, "Đón tiếp trực tiếp tại cửa hàng"). The address, the hotline and the email are
+  // not repeated here: the chatbot reads them from the store settings, as the website does.
   {
     _id: 'kb-store',
     title: 'Thông tin cửa hàng',
     category: 'store',
     keywords: ['địa chỉ', 'dia chi', 'hotline', 'giờ mở cửa', 'mo cua', 'liên hệ', 'cửa hàng', 'email'],
     content: 'Cửa hàng mở cửa 8:00-21:30 từ Thứ Hai đến Chủ Nhật và đón tiếp trực tiếp tại cửa hàng. '
-      + 'Hotline 1900 6868 nhận cuộc gọi 8:00-22:00 mỗi ngày. Email support@phoneshopai.vn, phản hồi trong 24 giờ. '
+      + 'Hotline nhận cuộc gọi 8:00-22:00 mỗi ngày, email được phản hồi trong 24 giờ. '
       + 'Bạn cũng có thể gửi yêu cầu ở trang Liên hệ.',
   },
   // Cart, Checkout; POST /api/orders requires login; one voucherCode per order.

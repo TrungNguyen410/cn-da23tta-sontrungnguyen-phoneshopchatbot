@@ -8,7 +8,8 @@ import Pagination from '../components/common/Pagination';
 import SearchBox from '../components/common/SearchBox';
 import ProductGrid from '../components/product/ProductGrid';
 import ProductSort from '../components/product/ProductSort';
-import { useDebounce } from '../hooks/useDebounce';
+import { useUrlSearch } from '../hooks/useUrlSearch';
+import { searchText } from '../utils/searchText';
 
 const initialFilters = { brand: '', category: '', price: '' };
 const PAGE_SIZE = 9;
@@ -18,7 +19,7 @@ export default function Accessories() {
   const [accessories, setAccessories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [search, setSearch] = useState(searchParams.get('q') || '');
+  const { keyword, search, setSearch } = useUrlSearch(searchParams, setSearchParams);
   const [filters, setFilters] = useState({
     ...initialFilters,
     brand: searchParams.get('brand') || '',
@@ -27,7 +28,6 @@ export default function Accessories() {
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
   const [mobileFilter, setMobileFilter] = useState(false);
-  const debouncedSearch = useDebounce(search);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -39,28 +39,16 @@ export default function Accessories() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      if (debouncedSearch) next.set('q', debouncedSearch);
-      else next.delete('q');
-      return next;
-    }, { replace: true });
-    setPage(1);
-  }, [debouncedSearch, setSearchParams]);
-
-  const urlSearch = searchParams.get('q') || '';
   const urlBrand = searchParams.get('brand') || '';
   const urlCategory = searchParams.get('category') || '';
   useEffect(() => {
-    setSearch(urlSearch);
     setFilters((current) => (
       current.brand === urlBrand && current.category === urlCategory
         ? current
         : { ...current, brand: urlBrand, category: urlCategory }
     ));
     setPage(1);
-  }, [urlBrand, urlCategory, urlSearch]);
+  }, [keyword, urlBrand, urlCategory]);
 
   const updateFilters = (updates) => {
     const next = { ...filters, ...updates };
@@ -85,12 +73,12 @@ export default function Accessories() {
   );
 
   const filtered = useMemo(() => {
-    const keyword = debouncedSearch.trim().toLowerCase();
+    const term = searchText(keyword).trim();
     const result = accessories.filter((accessory) => {
       const [minPrice, maxPrice] = filters.price ? filters.price.split('-').map(Number) : [0, Infinity];
       return (
         accessory.status === 'active' &&
-        (!keyword || `${accessory.name} ${accessory.brand} ${accessory.category}`.toLowerCase().includes(keyword)) &&
+        (!term || searchText(`${accessory.name} ${accessory.brand} ${accessory.category}`).includes(term)) &&
         (!filters.brand || accessory.brand === filters.brand) &&
         (!filters.category || accessory.category === filters.category) &&
         (!filters.price || (accessory.price >= minPrice && accessory.price <= maxPrice))
@@ -104,7 +92,7 @@ export default function Accessories() {
       if (sort === 'rating') return b.rating - a.rating;
       return new Date(b.createdAt) - new Date(a.createdAt);
     });
-  }, [accessories, debouncedSearch, filters, sort]);
+  }, [accessories, filters, keyword, sort]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const visibleAccessories = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);

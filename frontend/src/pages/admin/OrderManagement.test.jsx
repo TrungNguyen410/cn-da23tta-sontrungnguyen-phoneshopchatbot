@@ -66,6 +66,22 @@ describe('OrderManagement payment method', () => {
     expect(lines).toBe('Tạm tính1.000.000 ₫Phí vận chuyển30.000 ₫Giảm giá (mã GIAM200K)-200.000 ₫');
   });
 
+  // 29/12/2026: the note was stored with the order but shown nowhere in the admin pages.
+  it('shows the note the customer left, and nothing when there is none', async () => {
+    adminApi.getOrders.mockResolvedValue({
+      items: [{ ...pendingOrder, note: 'Giao giờ hành chính' }, { ...pendingOrder, id: 'order-2', orderNumber: 'TP260602', note: '' }],
+      pagination: { page: 1, limit: 20, total: 2, totalPages: 1 },
+    });
+    render(<OrderManagement />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem đơn TP260601' }));
+    expect(screen.getByText('Ghi chú của khách')).toBeInTheDocument();
+    expect(screen.getByText('Giao giờ hành chính')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng chi tiết đơn' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Xem đơn TP260602' }));
+    expect(screen.queryByText('Ghi chú của khách')).not.toBeInTheDocument();
+  });
+
   it('offers only legal next states and restores the current state after a failed update', async () => {
     orderApi.updateStatus.mockRejectedValue(Object.assign(new Error('Transition rejected'), {
       friendlyMessage: 'Transition rejected',

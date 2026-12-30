@@ -108,6 +108,39 @@ describe('shipping fee by distance from the store', () => {
       .expect(503);
   });
 
+  // 29/12/2026: with Nominatim overloaded nobody could check out, not even a 35 triệu order that always ships free.
+  describe('when the map service is down', () => {
+    beforeEach(() => geocodingService.setGeocoder(() => { throw new Error('HTTP 429'); }));
+
+    it('still quotes every fee that does not depend on the distance', async () => {
+      const large = await shippingService.quote({ province: 'TP. Hồ Chí Minh', ward: 'Phường Sài Gòn' }, 10000000);
+      expect(large).toMatchObject({ fee: 0, inZone: false, distanceKm: null });
+      const otherProvince = await shippingService.quote({ province: 'Cần Thơ', ward: 'Phường Ninh Kiều' }, 1000000);
+      expect(otherProvince).toMatchObject({ fee: 40000, days: 4, inZone: false, distanceKm: null });
+      const response = await request(app)
+        .get('/api/orders/shipping-quote')
+        .query({ province: 'Cần Thơ', ward: 'Phường Ninh Kiều', subtotal: 1000000 })
+        .expect(200);
+      expect(response.body.data).not.toHaveProperty('unavailable');
+    });
+
+    it.each(['TP. Hồ Chí Minh', 'Thành phố Hồ Chí Minh', 'tp hồ chí minh', 'Hồ Chí Minh'])(
+      'asks to retry for a small order in the province of the store, written "%s"',
+      async (province) => {
+        await expect(shippingService.quote({ province, ward: 'Phường Sài Gòn' }, 9999999)).rejects.toMatchObject({ statusCode: 503 });
+      },
+    );
+
+    it('asks to retry when the province of the store is not set, and without a threshold in its province', async () => {
+      await Setting.create({ key: 'freeShippingThreshold', value: 0 });
+      await expect(shippingService.quote({ province: 'TP. Hồ Chí Minh', ward: 'Phường Sài Gòn' }, 50000000))
+        .rejects.toMatchObject({ statusCode: 503 });
+      await Setting.create({ key: 'storeProvince', value: '' });
+      await expect(shippingService.quote({ province: 'Cần Thơ', ward: 'Phường Ninh Kiều' }, 1000000))
+        .rejects.toMatchObject({ statusCode: 503 });
+    });
+  });
+
   it('uses the store address when the store ward is not on the map', async () => {
     await Setting.create({ key: 'storeWard', value: 'Phường Mới Đổi Tên' });
     await Setting.create({ key: 'address', value: '123 Nguyễn Huệ, TP. Hồ Chí Minh' });

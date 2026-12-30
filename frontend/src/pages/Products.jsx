@@ -10,8 +10,9 @@ import ProductFilter from '../components/product/ProductFilter';
 import Phone3D from '../components/common/Phone3D';
 import ProductGrid from '../components/product/ProductGrid';
 import ProductSort from '../components/product/ProductSort';
-import { useDebounce } from '../hooks/useDebounce';
+import { useUrlSearch } from '../hooks/useUrlSearch';
 import { trackEvent } from '../utils/analytics';
+import { searchText } from '../utils/searchText';
 
 const initialFilters = { brand: '', price: '', ram: '', storage: '', battery: '' };
 const PAGE_SIZE = 9;
@@ -21,12 +22,11 @@ export default function Products() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [search, setSearch] = useState(searchParams.get('q') || '');
+  const { keyword, search, setSearch } = useUrlSearch(searchParams, setSearchParams);
   const [filters, setFilters] = useState({ ...initialFilters, brand: searchParams.get('brand') || '' });
   const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1);
   const [mobileFilter, setMobileFilter] = useState(false);
-  const debouncedSearch = useDebounce(search);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -38,25 +38,13 @@ export default function Products() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  useEffect(() => {
-    setSearchParams((current) => {
-      const next = new URLSearchParams(current);
-      if (debouncedSearch) next.set('q', debouncedSearch);
-      else next.delete('q');
-      return next;
-    }, { replace: true });
-    setPage(1);
-  }, [debouncedSearch, setSearchParams]);
-
-  const urlSearch = searchParams.get('q') || '';
   const urlBrand = searchParams.get('brand') || '';
   useEffect(() => {
-    setSearch(urlSearch);
     setFilters((current) => (
       current.brand === urlBrand ? current : { ...current, brand: urlBrand }
     ));
     setPage(1);
-  }, [urlBrand, urlSearch]);
+  }, [keyword, urlBrand]);
 
   const updateFilters = (next) => {
     setFilters(next);
@@ -74,8 +62,8 @@ export default function Products() {
   const resetFilters = () => updateFilters(initialFilters);
 
   useEffect(() => {
-    if (debouncedSearch) trackEvent('search', { query_length: debouncedSearch.length });
-  }, [debouncedSearch]);
+    if (keyword) trackEvent('search', { query_length: keyword.length });
+  }, [keyword]);
 
   const options = useMemo(
     () => ({
@@ -87,13 +75,13 @@ export default function Products() {
   );
 
   const filtered = useMemo(() => {
-    const keyword = debouncedSearch.trim().toLowerCase();
+    const term = searchText(keyword).trim();
     const result = products.filter((product) => {
       const [minPrice, maxPrice] = filters.price ? filters.price.split('-').map(Number) : [0, Infinity];
       const battery = Number.parseInt(product.battery, 10);
       return (
         product.status === 'active' &&
-        (!keyword || `${product.name} ${product.brand}`.toLowerCase().includes(keyword)) &&
+        (!term || searchText(`${product.name} ${product.brand} ${product.category}`).includes(term)) &&
         (!filters.brand || product.brand === filters.brand) &&
         (!filters.price || (product.price >= minPrice && product.price <= maxPrice)) &&
         (!filters.ram || product.ram === filters.ram) &&
@@ -108,7 +96,7 @@ export default function Products() {
       if (sort === 'rating') return b.rating - a.rating;
       return new Date(b.createdAt) - new Date(a.createdAt);
     });
-  }, [debouncedSearch, filters, products, sort]);
+  }, [filters, keyword, products, sort]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const visibleProducts = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);

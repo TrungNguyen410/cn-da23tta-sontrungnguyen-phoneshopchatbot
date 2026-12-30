@@ -17,4 +17,15 @@ const vietnamDatePart = (value = new Date()) => (
   new Date(new Date(value).getTime() + VIETNAM_OFFSET_MS).toISOString().slice(2, 10).replaceAll('-', '')
 );
 
-module.exports = { DAY_MS, vietnamDatePart, vietnamDayEnd, vietnamDayStart };
+// The same data with its timestamps written out in Vietnam time, for Gemini, which repeats a date as it reads it: an
+// order placed at 01:00 on 29/12 is stored as 18:00 UTC on 28/12 and was told to the customer as the 28th (29/12/2026).
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
+const ZONE = { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' };
+const withVietnamDates = (data) => JSON.parse(JSON.stringify(data), (key, value) => {
+  if (typeof value !== 'string' || !ISO_DATE.test(value)) return value;
+  return key === 'createdAt'
+    ? new Date(value).toLocaleString('vi-VN', { ...ZONE, hour: '2-digit', minute: '2-digit' })
+    : new Date(value).toLocaleDateString('vi-VN', ZONE);
+});
+
+module.exports = { DAY_MS, vietnamDatePart, vietnamDayEnd, vietnamDayStart, withVietnamDates };

@@ -803,6 +803,16 @@
   flex-direction: column;
 }
 
+/* The customer's own words, line breaks included. */
+.admin-order-customer > .admin-order-note {
+  grid-column: 1 / -1;
+}
+
+.admin-order-note strong {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
 .admin-order-customer small {
   color: var(--color-ink-subtle);
   font-size: 8px;
